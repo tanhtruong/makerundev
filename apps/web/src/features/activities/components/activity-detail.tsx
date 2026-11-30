@@ -150,11 +150,14 @@ function Loading() {
     <Page>
       <div aria-busy="true" aria-label="Loading the activity">
         <div className="mb-6 h-10 w-96 max-w-full bg-muted" />
-        <div className="grid grid-cols-2 border-t border-rule sm:grid-cols-3 lg:grid-cols-6">
+        <div className="border-b border-rule pb-2">
+          <div className="h-3 w-28 bg-muted" />
+        </div>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap">
           {Array.from({ length: 6 }, (_, tile) => (
-            <div key={tile} className="border-b border-border py-4 pr-4">
+            <div key={tile} className="py-3.5 pr-4 sm:w-48">
               <div className="h-3 w-20 bg-muted" />
-              <div className="mt-3 h-6 w-24 bg-muted" />
+              <div className="mt-2 h-6 w-24 bg-muted" />
             </div>
           ))}
         </div>

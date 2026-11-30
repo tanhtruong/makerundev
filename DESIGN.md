@@ -236,6 +236,9 @@ A notice that confirms an action, such as "Key saved.", is a line of Body text i
 ### Figures row
 A row of headline numbers between Hairline rules above and below: a Label over a Headline figure, with an optional Secondary line under it, such as the effort a VDOT comes from. Four across from `sm`, two on phones. A figure that cannot be computed shows its reason in Stand Grey Body text instead of a number.
 
+### Summary groups
+The activity page's figures in labelled groups: Time and distance, Heart rate, Power, Running dynamics. Each group's name is a Label in Track Ink over a 1px Start Line Ink rule, with its tiles below: a Label over its value in Barlow Semi Condensed 600 at 1.5rem, each tile 192px wide, with no dividers between them. Groups sit side by side and wrap; on phones each takes the full width, two tiles to a row. A group with no figures for the activity is left out, and a missing figure inside a shown group shows `-`.
+
 ### Range switch
 A row of plain text links in Stand Grey, such as 90 days, 180 days, 365 days, All. The chosen one turns Track Ink with a 2px ink underline, like the active nav link, and the choice lives in the URL.
 
