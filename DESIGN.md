@@ -252,6 +252,7 @@ Rows above the activity table, closed by a Hairline rule. Each row starts with a
 - **Labels:** with two or more series, a legend above and a direct label at each line's end; the upper series' label sits above the lower one's. A single series is named by the caption alone.
 - **Hover:** a 1px ink crosshair and a tooltip with a 1px Start Line Ink border on the ground, listing the day and every value, the series named in Stand Grey with a short line in its colour and the figure in Track Ink.
 - **Zero:** a chart that crosses zero draws it as a 1px Start Line Ink rule.
+- **Off scale:** a value beyond the API's range is pinned to the plot's edge, and each stretch of them gets one small triangle in the line's colour, on the edge and pointing out, under its most extreme value. At rest the caption follows the range with the extremes, "· 0:21 /km off scale"; hover shows the true value.
 
 ### Loading, empty and error states
 - **Loading:** eight placeholder rows of Infield Wash blocks, square, under an ink top rule, with no shimmer.

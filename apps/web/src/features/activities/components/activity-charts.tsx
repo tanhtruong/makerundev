@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { useState } from "react";
-import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { useElementWidth } from "@/hooks/use-element-width";
@@ -61,6 +61,55 @@ function domain(bounds: Bounds): [number, number] {
   return bounds.high > bounds.low ? [bounds.low, bounds.high] : [bounds.low - 1, bounds.high + 1];
 }
 
+type Side = "below" | "above";
+
+function sideOf(value: number | null, bounds: Bounds): Side | null {
+  if (value === null) return null;
+  if (value < bounds.low) return "below";
+  if (value > bounds.high) return "above";
+  return null;
+}
+
+type Mark = { distance_m: number; side: Side; value: number };
+
+function offScale(series: SeriesRow[], metric: Metric, bounds: Bounds, [bottom, top]: [number, number]) {
+  const marks: Mark[] = [];
+  let run: Mark | undefined;
+  for (const row of series) {
+    const value = row[metric];
+    const side = sideOf(value, bounds);
+    if (value === null || side === null) {
+      run = undefined;
+      continue;
+    }
+    if (run?.side !== side) {
+      run = { distance_m: row.distance_m, side, value };
+      marks.push(run);
+    } else if (side === "below" ? value < run.value : value > run.value) {
+      Object.assign(run, { distance_m: row.distance_m, value });
+    }
+  }
+  const lows = marks.filter((mark) => mark.side === "below").map((mark) => mark.value);
+  const highs = marks.filter((mark) => mark.side === "above").map((mark) => mark.value);
+  const extremes = [...(lows.length ? [Math.min(...lows)] : []), ...(highs.length ? [Math.max(...highs)] : [])];
+  const pinned = series.map((row) => {
+    const value = row[metric];
+    return value === null ? row : { ...row, [metric]: Math.min(Math.max(value, bottom), top) };
+  });
+  return { pinned, marks, extremes };
+}
+
+function Arrow({ cx, cy, fill, up }: { cx?: number; cy?: number; fill?: string; up: boolean }) {
+  if (cx === undefined || cy === undefined) return <g />;
+  const tip = up ? cy - 5 : cy + 5;
+  return (
+    <path
+      d={`M${String(cx - 4)},${String(cy)}L${String(cx + 4)},${String(cy)}L${String(cx)},${String(tip)}Z`}
+      fill={fill}
+    />
+  );
+}
+
 export function ActivityCharts({
   series,
   bounds,
@@ -99,6 +148,7 @@ export function ActivityCharts({
       {charts.map((chart) => {
         const value = point?.[chart.metric];
         const yDomain = domain(chart.bounds);
+        const { pinned, marks, extremes } = offScale(series, chart.metric, chart.bounds, yDomain);
         return (
           <figure key={chart.metric}>
             <figcaption className="flex items-baseline justify-between gap-4">
@@ -113,6 +163,7 @@ export function ActivityCharts({
                 {point === undefined ? (
                   <span className="text-muted-foreground">
                     {chart.format(chart.bounds.low)} - {chart.format(chart.bounds.high)}
+                    {extremes.length > 0 && ` · ${extremes.map(chart.format).join(" and ")} off scale`}
                   </span>
                 ) : value === null || value === undefined ? (
                   "-"
@@ -126,7 +177,7 @@ export function ActivityCharts({
               className="h-32 w-full"
             >
               <LineChart
-                data={series}
+                data={pinned}
                 margin={CHART_MARGIN}
                 onMouseMove={(state) => {
                   const index = Number(state.activeTooltipIndex);
@@ -161,6 +212,18 @@ export function ActivityCharts({
                   isAnimationActive={false}
                   connectNulls={false}
                 />
+                {marks.map((mark) => (
+                  <ReferenceDot
+                    key={`${mark.side}-${String(mark.distance_m)}`}
+                    x={mark.distance_m}
+                    y={mark.side === "below" ? yDomain[0] : yDomain[1]}
+                    ifOverflow="visible"
+                    fill={`var(--color-${chart.metric})`}
+                    shape={(props: { cx?: number; cy?: number; fill?: string }) => (
+                      <Arrow {...props} up={(mark.side === "below") === Boolean(chart.reversed)} />
+                    )}
+                  />
+                ))}
               </LineChart>
             </ChartContainer>
           </figure>
