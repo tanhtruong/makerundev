@@ -162,4 +162,31 @@ describe("the activity page", () => {
       ["1", "1.60", "10:00", "6:15"],
     ]);
   });
+
+  it.each([
+    [
+      "names the paces beyond the axis",
+      [21, 250, 260, 300, 1667],
+      "4:10 /km - 5:00 /km · 0:21 /km and 27:47 /km off scale",
+    ],
+    ["names no pace when every one fits the axis", [250, 260, 300], "4:10 /km - 5:00 /km"],
+  ])("the pace chart's caption %s", async (_, paces, caption) => {
+    renderActivity(
+      detail({
+        sport: "running",
+        is_running: true,
+        series: paces.map((pace, index) => ({
+          distance_m: index * 100,
+          elapsed_s: index * 30,
+          pace_s_per_km: pace,
+          heart_rate_bpm: null,
+          altitude_m: null,
+        })),
+        series_bounds: { pace_s_per_km: { low: 250, high: 300 }, heart_rate_bpm: null, altitude_m: null },
+      }),
+      "Europe/Copenhagen",
+    );
+
+    expect((await screen.findByTestId("pace_s_per_km-readout")).textContent).toBe(caption);
+  });
 });

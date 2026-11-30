@@ -146,15 +146,30 @@ def test_an_activity_without_distance_has_no_series():
     assert charts.chart_series(records) == []
 
 
-def test_pace_bounds_ignore_a_walk_break_and_other_bounds_are_the_true_range():
-    records = stream(
-        1000,
-        heart_rate=lambda i: 120.0 + i % 50,
-        speed=lambda i: 0.6 if i < 10 else 4.0,
-    )
+def test_pace_bounds_leave_out_a_gps_spike_and_a_walk_break_and_other_bounds_are_the_true_range():
+    def speed(i: int) -> float:
+        if i in (500, 501):
+            return 1000 / 21
+        if 600 <= i < 610:
+            return 1.0
+        return 3.5 + i % 10 * 0.05
+
+    records = stream(1000, heart_rate=lambda i: 120.0 + i % 50, speed=speed)
 
     bounds = charts.series_bounds(records)
 
-    assert bounds.pace_s_per_km == charts.Bounds(low=250.0, high=250.0)
+    assert bounds.pace_s_per_km == charts.Bounds(
+        low=pytest.approx(1000 / 3.95), high=pytest.approx(1000 / 3.5)
+    )
     assert bounds.heart_rate_bpm == charts.Bounds(low=120.0, high=169.0)
     assert bounds.altitude_m is None
+
+
+def test_pace_bounds_keep_every_pace_of_a_run_without_outliers():
+    records = stream(1000, speed=lambda i: 3.0 + i % 100 / 100)
+
+    bounds = charts.series_bounds(records)
+
+    assert bounds.pace_s_per_km == charts.Bounds(
+        low=pytest.approx(1000 / 3.99), high=pytest.approx(1000 / 3.0)
+    )
