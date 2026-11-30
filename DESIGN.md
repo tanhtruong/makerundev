@@ -248,7 +248,7 @@ Rows above the activity table, closed by a Hairline rule. Each row starts with a
 
 ### Line chart
 - **Marks:** 2px series lines with no dots; a hovered day gets a dot on each line.
-- **Axes:** no axis lines or tick marks. The value axis shows only its ends (and zero when it crosses zero), with Hairline grid lines at those values. Tick labels on every axis, such as the activity page's distances, are Stand Grey in both modes. The scale comes from the API, never from the chart library's auto-scaling. The first and last dates sit under the plot.
+- **Axes:** no axis lines or tick marks. The value axis sits left, 40px wide: at most five ticks on round values (pace on the clock), each on a Hairline grid line, inside the API's range, never auto-scaled. Tick labels are Stand Grey figures; the caption names the unit. Distances tick on round kilometres from 0, at least 48px apart. Dates tick monthly ("Jan", the year on the first tick and January), then by quarter, half year or year. Pace runs upside down; its caption says "↑ faster".
 - **Labels:** with two or more series, a legend above and a direct label at each line's end; the upper series' label sits above the lower one's. A single series is named by the caption alone.
 - **Hover:** a 1px ink crosshair and a tooltip with a 1px Start Line Ink border on the ground, listing the day and every value, the series named in Stand Grey with a short line in its colour and the figure in Track Ink.
 - **Zero:** a chart that crosses zero draws it as a 1px Start Line Ink rule.
