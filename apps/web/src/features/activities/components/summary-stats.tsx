@@ -29,7 +29,7 @@ function stats(activity: ActivityDetail): Stat[] {
     { label: "Avg heart rate", value: wholeNumber(activity.avg_heart_rate_bpm, "bpm") },
     running && { label: "Aerobic decoupling", value: decoupling(activity.aerobic_decoupling_percent) },
     { label: "Climb", value: wholeNumber(activity.elevation_gain_m, "m") },
-    { label: "Elapsed", value: duration(activity.elapsed_s) },
+    { label: "Elapsed time", value: duration(activity.elapsed_s) },
     dynamics.ground_contact_time_ms !== null && {
       label: "Ground contact",
       value: wholeNumber(dynamics.ground_contact_time_ms, "ms"),

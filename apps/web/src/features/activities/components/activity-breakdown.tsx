@@ -19,7 +19,7 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
         <Section title="Splits">
           <Table>
             <TableHeader>
-              <HeaderRow labels={["Split", "Distance", "Time", "Pace"]} />
+              <HeaderRow labels={["Split", "Distance", "Moving time", "Moving pace"]} />
             </TableHeader>
             <TableBody>
               {splits.map((split, index) => (
@@ -38,14 +38,14 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
         <Section title="Laps">
           <Table>
             <TableHeader>
-              <HeaderRow labels={["Lap", "Time", "Distance", "Pace"]} />
+              <HeaderRow labels={["Lap", "Distance", "Elapsed time", "Elapsed pace"]} />
             </TableHeader>
             <TableBody>
               {laps.map((lap) => (
                 <TableRow key={lap.number}>
                   <TableCell className={NUMBER}>{lap.number}</TableCell>
-                  <TableCell className={NUMBER}>{lap.elapsed_s === null ? "-" : duration(lap.elapsed_s)}</TableCell>
                   <TableCell className={NUMBER}>{lap.distance_m === null ? "-" : distance(lap.distance_m)}</TableCell>
+                  <TableCell className={NUMBER}>{lap.elapsed_s === null ? "-" : duration(lap.elapsed_s)}</TableCell>
                   <TableCell className={NUMBER}>{pace(lap.pace_s_per_km)}</TableCell>
                 </TableRow>
               ))}
@@ -125,7 +125,7 @@ function HeaderRow({ labels, first = "right" }: { labels: string[]; first?: "lef
 
 function Section({ title, wide = false, children }: { title: string; wide?: boolean; children: ReactNode }) {
   return (
-    <section aria-label={title} className={wide ? "min-w-0 flex-[2_1_24rem]" : "max-w-md min-w-0 flex-[1_1_17rem]"}>
+    <section aria-label={title} className={wide ? "min-w-0 flex-[2_1_24rem]" : "max-w-md min-w-0 flex-[1_1_auto]"}>
       <h2 className="mb-2 font-condensed text-2xl leading-tight font-bold">{title}</h2>
       {children}
     </section>

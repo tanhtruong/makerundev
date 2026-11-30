@@ -107,7 +107,7 @@ describe("the activity page", () => {
     [
       "a ride leaves out the running-only figures",
       detail({}),
-      ["Distance", "Moving time", "Pace", "Avg power", "Avg heart rate", "Climb", "Elapsed", "TRIMP"],
+      ["Distance", "Moving time", "Pace", "Avg power", "Avg heart rate", "Climb", "Elapsed time", "TRIMP"],
     ],
     [
       "a run shows grade-adjusted pace, estimated power and decoupling",
@@ -122,7 +122,7 @@ describe("the activity page", () => {
         "Avg heart rate",
         "Aerobic decoupling",
         "Climb",
-        "Elapsed",
+        "Elapsed time",
         "TRIMP",
       ],
     ],
@@ -136,5 +136,30 @@ describe("the activity page", () => {
         .getAllByRole("term")
         .map((term) => term.textContent),
     ).toEqual(terms);
+  });
+
+  it("puts a split's moving time and a lap's elapsed time under headings that name them", async () => {
+    renderActivity(
+      detail({
+        splits: [{ distance_m: 1000, moving_s: 325, elapsed_s: 420, pace_s_per_km: 325 }],
+        laps: [{ number: 1, distance_m: 1600, elapsed_s: 600, pace_s_per_km: 375 }],
+      }),
+      "Europe/Copenhagen",
+    );
+
+    const grid = (name: string) =>
+      within(screen.getByRole("region", { name }))
+        .getAllByRole("row")
+        .map((row) => Array.from(row.querySelectorAll("th, td"), (cell) => cell.textContent));
+
+    expect(await screen.findByRole("region", { name: "Splits" })).toBeInTheDocument();
+    expect(grid("Splits")).toEqual([
+      ["Split", "Distance", "Moving time", "Moving pace"],
+      ["1", "1.00 km", "5:25", "5:25 /km"],
+    ]);
+    expect(grid("Laps")).toEqual([
+      ["Lap", "Distance", "Elapsed time", "Elapsed pace"],
+      ["1", "1.60 km", "10:00", "6:15 /km"],
+    ]);
   });
 });
