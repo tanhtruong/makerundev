@@ -100,15 +100,7 @@ describe("the activity list", () => {
     expect(date).toHaveTextContent("1 Mar 2026");
     expect(date).toHaveTextContent("18:30");
     expect(name && within(name).getByRole("link")).toHaveTextContent("Harbour loop");
-    expect(cells.map((cell) => cell.textContent)).toEqual([
-      "Run",
-      "10.00 km",
-      "50:00",
-      "5:00 /km148 bpm",
-      "148",
-      "25 m",
-      "-",
-    ]);
+    expect(cells.map((cell) => cell.textContent)).toEqual(["Run", "10.00", "50:00", "5:00148", "148", "25", "-"]);
     expect(within(unnamed).getByRole("link")).toHaveTextContent("run-1.fit");
     expect(within(unnamed).getByRole("link")).toHaveAttribute("href", "/activities/1");
     expect(screen.getAllByTestId("lane").map((lane) => lane.style.width)).toEqual(["100%", "25%"]);

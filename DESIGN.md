@@ -121,7 +121,6 @@ State is shown by form as well as colour. The active page has an underline, and 
 **Key Characteristics:**
 - Tartan top bar with a 3px lane-white line under it, then a 6px band of tartan.
 - One accent with one job; the rest of the page is three ink values on a warm off-white ground.
-- Hairline 1px rules between rows and a heavier rule under table headers.
 - Barlow superfamily: Condensed for headings, Semi Condensed for figures and labels, regular width for prose.
 - Tabular figures everywhere, numbers right-aligned in their columns.
 - Square, flat, shadowless surfaces; a 4px radius only on buttons.
@@ -180,7 +179,7 @@ Chart lines take hues from a validated categorical palette, stepped separately f
 
 Content sits in a centred column up to 1400px wide, with a 16px gutter on phones and 40px from the `sm` breakpoint (640px). The page block has 32px of vertical padding on phones and 40px from `sm`. The heading row sits 24px above the import form, with the heading on the left and the count baseline-aligned at the right, the form sits 24px (the section spacing) above the filter bar, and the filter bar 24px above the table. Paging sits 20px below the table: range and total at the left, then Previous, the page numbers and Next at the right.
 
-Tables are dense. Cells have 10px padding, headers are 40px tall, and text never wraps except the activity name on phones. Columns drop out by width rather than the table turning into cards. Below `sm` the date folds under the name and heart rate folds under pace. Below `md` (768px) sport, moving time, climb and TRIMP are hidden, and a Sort select stands in for their headers. The lane column takes about a third of the table width.
+Tables are dense. Cells have 10px padding, headers are 40px tall, and text never wraps except the activity name and header units on phones. Below `sm` the date folds under the name and heart rate under pace, as "HR (bpm)" under the Pace header. Below `md` (768px) sport, moving time, climb and TRIMP are hidden, and a Sort select stands in for their headers. The lane column takes about a third of the table width.
 
 The top bar is 56px tall from `sm`. On phones the wordmark sits above a wrapping row of nav links.
 
@@ -213,9 +212,10 @@ Quiet and functional. They sit beside data and never outshout it. There is no fi
 - **Lane line:** the bar ends in a 3px Lane White line and then a 6px band of tartan.
 
 ### Data table
-- **Header row:** Label type in Stand Grey, 40px tall, with a 1px Start Line Ink rule under it. A sortable header is a link that underlines on hover; the sorted one turns Track Ink with an arrow, before the label over figures and after it otherwise, and the space for the arrow is kept on every sortable header so labels never shift. Numeric headers are right-aligned over their figures; the lane column is headed "Distance", right-aligned over the distance figure, and the bar carries no label of its own.
+- **Header row:** Label type in Stand Grey, 40px tall, with a 1px Start Line Ink rule under the last row. A sortable header is a link that underlines on hover; the sorted one turns Track Ink with an arrow, before the label over figures and after it otherwise, and the space for the arrow is kept on every sortable header so labels never shift. Numeric headers are right-aligned over their figures; the lane column is headed "Distance (km)", right-aligned over the distance figure, and the bar carries no label of its own.
+- **Units:** once, in the header and in their own case: "Pace (min/km)"; cells hold bare figures. Columns sharing a unit share one spanning header over a Hairline. Clock and TRIMP columns have none; a mixed-unit column keeps units in cells.
 - **Rows:** 1px Hairline dividers, 10px cell padding and Infield Wash on hover over 150ms. The whole row is the link target, through the name link stretched across the row. The link underlines on hover.
-- **Figures:** right-aligned in Figure type. Dates are semibold with the time in Stand Grey beside them.
+- **Dates:** semibold, with the time in Stand Grey beside them.
 
 ### Lane bar (signature)
 The run's distance drawn true to scale. A 2px Start Line Ink start line runs down the left of the column. From it, a square-ended 8px Lane Red bar extends to `distance / longest distance on the page` of the track width. The distance figure sits at the right of the track on desktop and above the bar on phones. The bar is decorative to assistive technology, and the figure carries the value.
