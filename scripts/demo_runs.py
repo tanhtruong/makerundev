@@ -9,6 +9,7 @@ MOVING_CM_PER_S = 50
 CLIMB_THRESHOLD_CM = 300
 ALTITUDE_GRID_CM = 20
 SPLIT_CM = 100_000
+SPLIT_REMAINDER_MIN_CM = 1_000
 EFFORT_DISTANCES_M = (400.0, 1000.0, 1609.344, 3000.0, 5000.0, 10000.0, 21097.5, 42195.0)
 
 DemoSport = Literal["running", "treadmill_running", "cycling"]
@@ -264,7 +265,11 @@ def _splits(run: Run) -> list[dict[str, float | None]]:
     whole_cm = sum(_segment_cm(segment) for segment in run.segments)
     for segment in run.segments:
         length = _segment_cm(segment)
-        while length and next_mark < whole_cm and total_cm + length >= next_mark:
+        while (
+            length
+            and next_mark <= whole_cm - SPLIT_REMAINDER_MIN_CM
+            and total_cm + length >= next_mark
+        ):
             share = (next_mark - total_cm) / length
             marks.append(
                 (

@@ -17,6 +17,7 @@ MAX_GAP_S = 30.0
 MOVING_SPEED_MPS = 0.5
 ELEVATION_THRESHOLD_M = 3.0
 GRADE_WINDOW_M = 60.0
+SPLIT_REMAINDER_MIN_M = 10.0
 MAX_RUNNING_GRADE = 0.45
 MINETTI_COST = (155.4, -30.4, -43.3, 46.3, 19.5, 3.6)
 FLAT_RUNNING_COST_J_PER_KG_M = 0.98
@@ -310,7 +311,7 @@ def splits(activity: Activity, every_m: float = 1000.0) -> list[Split]:
     steps = _intervals(activity)
     moving = np.concatenate(([0.0], np.cumsum(np.where(steps.moving, steps.seconds, 0.0))))
     marks = np.arange(1, int(total // every_m) + 1) * every_m
-    marks = marks[marks < total]
+    marks = marks[total - marks >= SPLIT_REMAINDER_MIN_M]
     ends_m = np.append(marks, total)
     ends_elapsed = np.append(_at_distance(distance, elapsed, distance[0] + marks), elapsed[-1])
     ends_moving = np.append(_at_distance(distance, moving, distance[0] + marks), moving[-1])

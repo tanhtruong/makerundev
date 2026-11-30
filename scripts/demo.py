@@ -26,7 +26,6 @@ SETTINGS = {
 }
 TOLERANCE = {
     "distance_m": "1 cm for FIT and TCX; GPX has no distance, so about 1 m from its positions",
-    "splits": "a GPX copy can end in an extra split of under a metre",
     "times_s": "0.01 s",
     "avg_heart_rate_bpm": "0.5 bpm: each recording interval takes the heart rate at its start",
 }

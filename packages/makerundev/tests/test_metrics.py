@@ -173,6 +173,20 @@ def test_splits_end_on_an_exact_kilometre_and_have_no_pace_without_moving_time()
     assert [s.pace_s_per_km for s in result] == [pytest.approx(300.0), None, pytest.approx(300.0)]
 
 
+def test_splits_fold_a_remainder_under_10_m_into_the_split_before_it():
+    sliver = splits(run([*steady(400, 5.0), {"t": 401.0, "distance": 2009.99}]))
+    assert [s.distance_m for s in sliver] == pytest.approx([1000.0, 1009.99])
+    assert [s.elapsed_s for s in sliver] == pytest.approx([200.0, 201.0])
+    assert [s.pace_s_per_km for s in sliver] == pytest.approx([200.0, 201 / 1.00999])
+
+    ten = splits(run([*steady(400, 5.0), {"t": 401.0, "distance": 2010.0}]))
+    assert [s.distance_m for s in ten] == pytest.approx([1000.0, 1000.0, 10.0])
+    assert [s.elapsed_s for s in ten] == pytest.approx([200.0, 200.0, 1.0])
+
+    tiny = splits(run(steady(1, 4.0)))
+    assert [s.distance_m for s in tiny] == pytest.approx([4.0])
+
+
 def test_time_in_zones_splits_recorded_time_by_heart_rate():
     rows = steady(99, 3.0, heart_rate=120)
     rows += steady(200, 3.0, start_t=100.0, start_d=300.0, heart_rate=130)
