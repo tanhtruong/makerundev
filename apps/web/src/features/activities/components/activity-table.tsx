@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { ColumnLabel } from "@/components/column-label";
+import { MetricInfo } from "@/components/metric-term";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DEFAULT_SORT } from "@/features/activities/utils/list-search";
 import { nextSort, type SortKey, sortParts } from "@/features/activities/utils/sorting";
@@ -9,6 +10,7 @@ import { sportLabel } from "@/features/activities/utils/sport-label";
 import type { ListActivitiesSort } from "@/lib/api/model/list-activities-sort.gen";
 import type { ActivitySummary } from "@/lib/api/model/activity-summary.gen";
 import { distance, duration, heartRate, localDay, localTime, metres, pace, trimp } from "@/lib/format";
+import type { Term } from "@/lib/glossary";
 
 const FROM_MD = "hidden md:table-cell";
 const FROM_SM = "hidden sm:table-cell";
@@ -24,8 +26,8 @@ export function ActivityTable({
   timeZone: string;
   sort: ListActivitiesSort;
 }) {
-  const header = (key: SortKey, className: string, children: ReactNode, below?: ReactNode) => (
-    <SortHeader sortKey={key} current={sort} className={className} below={below}>
+  const header = (key: SortKey, className: string, children: ReactNode, term?: Term, below?: ReactNode) => (
+    <SortHeader sortKey={key} current={sort} className={className} term={term} below={below}>
       {children}
     </SortHeader>
   );
@@ -38,19 +40,30 @@ export function ActivityTable({
           {header("start_time", FROM_SM, "Date")}
           <TableHead>Name</TableHead>
           <TableHead className={FROM_MD}>Sport</TableHead>
-          {header("distance_m", "w-[32%] text-right sm:min-w-40", <ColumnLabel label="Distance" metric="distance" />)}
-          {header("moving_s", `${FROM_MD} ${NUMBER}`, "Moving")}
+          {header(
+            "distance_m",
+            "w-[32%] text-right sm:min-w-40",
+            <ColumnLabel label="Distance" metric="distance" />,
+            "Distance",
+          )}
+          {header("moving_s", `${FROM_MD} ${NUMBER}`, "Moving", "Moving time")}
           {header(
             "pace_s_per_km",
             `${NUMBER} max-sm:w-px`,
             <ColumnLabel label="Pace" metric="pace" />,
+            "Pace",
             <div className="font-normal whitespace-nowrap sm:hidden">
               <ColumnLabel label="HR" metric="heart_rate" breakable={false} />
             </div>,
           )}
-          {header("avg_heart_rate_bpm", `${FROM_SM} ${NUMBER}`, <ColumnLabel label="Avg HR" metric="heart_rate" />)}
-          {header("elevation_gain_m", `${FROM_MD} ${NUMBER}`, <ColumnLabel label="Climb" metric="metres" />)}
-          {header("trimp", `${FROM_MD} ${NUMBER}`, "TRIMP")}
+          {header(
+            "avg_heart_rate_bpm",
+            `${FROM_SM} ${NUMBER}`,
+            <ColumnLabel label="Avg HR" metric="heart_rate" />,
+            "Average heart rate",
+          )}
+          {header("elevation_gain_m", `${FROM_MD} ${NUMBER}`, <ColumnLabel label="Climb" metric="metres" />, "Climb")}
+          {header("trimp", `${FROM_MD} ${NUMBER}`, "TRIMP", "TRIMP")}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -109,22 +122,25 @@ function SortHeader({
   current,
   className,
   children,
+  term,
   below,
 }: {
   sortKey: SortKey;
   current: ListActivitiesSort;
   className: string;
   children: ReactNode;
+  term?: Term;
   below?: ReactNode;
 }) {
   const { key, direction } = sortParts(current);
   const sorted = key === sortKey;
   const next = nextSort(current, sortKey);
   const right = className.includes("text-right");
+  const info = term && <MetricInfo term={term} />;
   const arrow = (
     <span
       aria-hidden
-      className={`inline-block w-3 text-center ${right ? "mr-1" : "ml-1"} ${sorted ? "" : "invisible"}`}
+      className={`inline-block w-3 text-center ${right ? "mr-1" : "ml-1"} ${sorted ? "text-foreground" : "invisible"}`}
     >
       {direction === "asc" ? "↑" : "↓"}
     </span>
@@ -135,15 +151,22 @@ function SortHeader({
       aria-sort={sorted ? (direction === "asc" ? "ascending" : "descending") : undefined}
       className={className}
     >
+      {right && info && (
+        <>
+          {arrow}
+          {info}
+        </>
+      )}
       <Link
         to="/"
         search={(previous) => ({ ...previous, sort: next === DEFAULT_SORT ? undefined : next, page: undefined })}
         className={`hover:text-foreground hover:underline ${sorted ? "text-foreground" : ""}`}
       >
-        {right && arrow}
+        {right && !info && arrow}
         {children}
         {!right && arrow}
       </Link>
+      {!right && info}
       {below}
     </TableHead>
   );

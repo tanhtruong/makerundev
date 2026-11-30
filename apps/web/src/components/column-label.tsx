@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { type Metric, UNITS } from "@/lib/format";
 
 export function ColumnUnit({ metric }: { metric: Metric }) {
@@ -10,7 +12,7 @@ export function ColumnLabel({
   metric,
   breakable = true,
 }: {
-  label: string;
+  label: ReactNode;
   metric: Metric;
   breakable?: boolean;
 }) {

@@ -12,13 +12,15 @@
 
 **Interval** - The span between two consecutive records. Metrics are computed over intervals, not samples: an interval's duration and distance are the differences between its two records, and its heart rate, cadence and power are those of its first record.
 
-**Recording interval** - An interval no longer than 30 s. A longer gap means the watch was paused or lost signal; it counts toward elapsed time and nothing else.
+**Recording interval** - An interval no longer than 30 s. A longer gap means the watch was paused or lost signal; it counts toward elapsed time and distance, and nothing else.
 
 **Moving interval** - A recording interval covered at 0.5 m/s or faster.
 
-**Moving time** - The summed duration of moving intervals.
+**Moving time** - The summed duration of moving intervals: stretches between records of up to 30 s, covered at 0.5 m/s or faster.
 
 **Elapsed time** - Last record's time minus first record's time.
+
+**Distance** - How far an activity went: the summed distance of its intervals, from the first record to the last, pauses and gaps included.
 
 **Lap** - A segment the device recorded, by auto-lap or the lap button: its start time, duration (pauses included) and distance, taken as the device reported them and not checked against the record stream. Read from FIT and TCX, and from the laps of a Strava activity; a lap without a start time is dropped.
 
@@ -26,7 +28,9 @@
 
 **Pace** (moving pace) - Moving time per kilometre.
 
-**Grade-adjusted pace** (GAP) - The flat-ground pace with the same energy cost as a run's moving pace. It uses the running cost model from Minetti et al. (2002), [Energy cost of walking and running at extreme uphill and downhill slopes](https://doi.org/10.1152/japplphysiol.01177.2001):
+**Grade-adjusted pace** (GAP) - The flat-ground pace with the same energy cost as a run's moving pace, by the running cost model of Minetti et al. (2002).
+
+Their paper, [Energy cost of walking and running at extreme uphill and downhill slopes](https://doi.org/10.1152/japplphysiol.01177.2001), gives the cost of running per metre at grade `g`:
 
 ```text
 C(g) = 155.4 g^5 - 30.4 g^4 - 43.3 g^3 + 46.3 g^2 + 19.5 g + 3.6   (J/kg/m)
@@ -37,7 +41,9 @@ grade-adjusted pace = moving time / (sum of interval distance * C(g) / C(0)), pe
 
 Defined for running sports only. Unavailable when an activity has no moving intervals or any moving interval lacks altitude at either end.
 
-**Estimated power** - The running power a power meter would report, estimated from speed, grade and body mass, in watts: the average over a run's moving intervals, each weighted by its duration, like average power. It uses the model from van Dijk & van Megen, *The Secret of Running* (2017), as the authors describe it on [TrainingPeaks](https://trainingpeaks.com/blog/running-with-power-what-it-can-tell-us-about-our-human-limits) and [Stryd's blog](https://blog.stryd.com/2019/12/17/the-cost-of-running-up-and-down-hills/):
+**Estimated power** - The running power a power meter would report, estimated from speed, grade and body mass, in watts: the average over a run's moving intervals, each weighted by its duration, like average power. It uses the running power model of van Dijk & van Megen, *The Secret of Running* (2017).
+
+The authors describe the model on [TrainingPeaks](https://trainingpeaks.com/blog/running-with-power-what-it-can-tell-us-about-our-human-limits) and [Stryd's blog](https://blog.stryd.com/2019/12/17/the-cost-of-running-up-and-down-hills/):
 
 ```text
 P       = ECOR(i) · m · v + ½ · ρ · cdA · v³
@@ -53,11 +59,15 @@ ECOR(i) = 0.98 + (i / 100) · 9.81 · (45.6 + 1.16 i) / 100   (J/kg/m)
 
 **Ground contact time** - How long a foot stays on the ground in one step, in milliseconds. FIT calls it stance time.
 
-**Vertical oscillation** - How far the torso moves up and down in one step, in millimetres.
+**Vertical oscillation** - How far the torso moves up and down in one step, recorded in millimetres and shown in centimetres.
 
 **Step length** - The distance from one foot strike to the next, by the other foot, in metres. Speed in m/s is cadence times step length, divided by 60. Garmin Connect labels the same value "stride length"; a stride in the strict sense is two steps.
 
 **Average ground contact time, vertical oscillation and step length** - The running dynamics of an activity's moving intervals, each interval weighted by its duration, like average cadence. A zero is a dropout, not a measurement, so zeros are left out. An activity without running dynamics, or with only zeros, has no average rather than one of zero.
+
+**Average heart rate** - Heart rate averaged over an activity's moving intervals, each weighted by its duration, so a pause does not pull it down.
+
+**Average power** - Power from a power meter, averaged over the moving intervals like average heart rate. A run without a meter has none, and estimated power is never part of it.
 
 **Climb** (elevation gain) - Ascent with altitude noise filtered out: a rise or fall counts only once it reaches 3 m from the last turning point.
 
@@ -65,11 +75,15 @@ ECOR(i) = 0.98 + (i / 100) · 9.81 · (45.6 + 1.16 i) / 100   (J/kg/m)
 
 **Best effort** - The fastest time over a fixed distance anywhere within an activity, interpolated between samples.
 
-**Critical speed** - The speed a runner can hold for a long time without fatigue building rapidly, in m/s: the slope of the straight line through the distance and time of maximal efforts lasting 2 to 20 minutes, both ends included, fitted by least squares. Unavailable with fewer than two such efforts of different durations, or when the line gives a speed or D′ that is not positive.
+**Critical speed** - The speed a runner can hold for a long time without fatigue building rapidly, by the linear distance-time model: the slope of the straight line through the distance and time of maximal efforts lasting 2 to 20 minutes, both ends included, fitted by least squares.
 
-**D′** (D prime) - The distance a runner can cover faster than critical speed before exhaustion, in metres: where the same line crosses zero time.
+Computed in m/s and shown as a pace. Unavailable with fewer than two such efforts of different durations, or when the line gives a speed or D′ that is not positive.
 
-**VDOT** - Jack Daniels' running performance index, from one maximal effort lasting 3 minutes to 5 hours, both ends included. With `v` the effort's speed in m/min and `t` its duration in minutes, Daniels & Gilbert (*Oxygen Power*, 1979) give its oxygen cost and the fraction of VO2max a runner can sustain for `t` minutes:
+**D′** (D prime) - The distance a runner can cover faster than critical speed before exhaustion, in metres: where the distance-time line of critical speed crosses zero time.
+
+**VDOT** - Jack Daniels' running performance index, from one maximal effort lasting 3 minutes to 5 hours, both ends included, by the oxygen cost model of Daniels & Gilbert (*Oxygen Power*, 1979).
+
+With `v` the effort's speed in m/min and `t` its duration in minutes, the model gives its oxygen cost and the fraction of VO2max a runner can sustain for `t` minutes:
 
 ```text
 VO2  = -4.60 + 0.182258 v + 0.000104 v²
@@ -89,11 +103,13 @@ VDOT is the VO2max that would produce the effort at average running economy. A r
 
 **Heart-rate zone** - A heart-rate band bounded by user-chosen thresholds. A heart rate equal to a threshold belongs to the higher zone. Thresholds default to 60, 70, 80 and 90 % (the starts of zones 2 to 5). They are percentages of max heart rate or of heart-rate reserve, as the zone model says.
 
+**Time in zone** - How long an activity's heart rate was in a heart-rate zone: the summed duration of recording intervals whose heart rate falls in it. Its share is that time over the time in all zones.
+
 **Zone model** - How zone thresholds are expressed and turned into heart rates. The app has five zones and two models: `max_hr_percent`, where a zone starts at max × %, and `hr_reserve_percent` (Karvonen), where it starts at resting + (max − resting) × %. Changing the model keeps the thresholds as typed and moves their heart rates. In the CLI, `makerundev zones --model max|reserve` picks it; `reserve` needs `--resting-hr`.
 
 **Athlete settings** - The runner's max and resting heart rate, TRIMP coefficients, zone model and thresholds, timezone and body mass, kept by the app. The timezone decides which local day an activity counts toward in training load. Body mass, in kilograms, is optional and feeds estimated power; like heart rate it is one current value, so changing it changes estimated power for every past run.
 
-**TRIMP** - Banister's training impulse: minutes weighted by heart-rate reserve, a single number for how hard a session was. An activity with no heart rate on any recording interval has none.
+**TRIMP** - Banister's training impulse: minutes weighted by heart-rate reserve, a single number for how hard a session was. A day's or a week's TRIMP is the sum of its activities'. An activity with no heart rate on any recording interval has none.
 
 **Activity analysis** - The numbers for one activity that depend on the runner: its summary, aerobic decoupling, estimated power, time in each heart-rate zone and TRIMP, from `makerundev.analysis.analyse`. It takes the runner's body mass, max and resting heart rate, zone boundaries in bpm and TRIMP coefficients, each optional. A number is absent when its input is missing (no body mass, no heart rate, no zone boundaries), when the stream has no heart rate on any recording interval, or when it is not defined for the sport. Zones come as numbers only: zone number, seconds and share of the total. Splits, best efforts and laps need no runner input and stay separate calls.
 
@@ -101,9 +117,9 @@ VDOT is the VO2max that would produce the effort at average running economy. A r
 
 **Training load** - Daily stress numbers (for example TRIMP per day) fed into the fitness/fatigue model.
 
-**Fitness** - 42-day exponentially weighted average of training load (often called CTL).
+**Fitness** - 42-day exponentially weighted average of training load, each day's TRIMP (often called CTL).
 
-**Fatigue** - 7-day exponentially weighted average of training load (often called ATL).
+**Fatigue** - 7-day exponentially weighted average of training load, each day's TRIMP (often called ATL).
 
 **Form** - Fitness minus fatigue at the end of the day, after that day's training (often called TSB, which other tools take before the day's training).
 

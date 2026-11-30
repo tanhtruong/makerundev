@@ -1,4 +1,5 @@
 import { ColumnUnit } from "@/components/column-label";
+import { MetricTerm } from "@/components/metric-term";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SectionHeading } from "@/features/training-load/components/figures";
 import { shownForm } from "@/features/training-load/utils/form";
@@ -19,7 +20,7 @@ export function LoadWeeks({ weeks }: { weeks: LoadWeek[] }) {
               Week ending
             </TableHead>
             <TableHead rowSpan={2} scope="col" className={`${NUMBER} ${OVER_TWO_ROWS}`}>
-              TRIMP
+              <MetricTerm term="TRIMP" />
             </TableHead>
             <TableHead colSpan={3} scope="colgroup" className="h-auto pt-2 text-center">
               <div className="border-b border-border pb-1">
@@ -29,13 +30,13 @@ export function LoadWeeks({ weeks }: { weeks: LoadWeek[] }) {
           </TableRow>
           <TableRow className="hover:bg-transparent">
             <TableHead scope="col" className={NUMBER}>
-              Fitness
+              <MetricTerm term="Fitness" />
             </TableHead>
             <TableHead scope="col" className={NUMBER}>
-              Fatigue
+              <MetricTerm term="Fatigue" />
             </TableHead>
             <TableHead scope="col" className={NUMBER}>
-              Form
+              <MetricTerm term="Form" />
             </TableHead>
           </TableRow>
         </TableHeader>

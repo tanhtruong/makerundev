@@ -20,7 +20,7 @@ export function Figure({
   detail,
   missing,
 }: {
-  label: string;
+  label: ReactNode;
   value?: ReactNode;
   detail?: ReactNode;
   missing?: string;

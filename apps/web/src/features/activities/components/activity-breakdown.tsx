@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 
 import { ColumnLabel } from "@/components/column-label";
+import { MetricTerm } from "@/components/metric-term";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
 import type { Zone } from "@/lib/api/model/zone.gen";
 import { distance, distanceName, duration, type Metric, pace, zoneRange, zoneShare } from "@/lib/format";
+import type { Term } from "@/lib/glossary";
 
 const NUMBER = "text-right font-semi-condensed font-medium";
 
@@ -23,9 +25,9 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
               <HeaderRow
                 columns={[
                   { label: "Split" },
-                  { label: "Distance", metric: "distance" },
-                  { label: "Moving time" },
-                  { label: "Moving pace", metric: "pace" },
+                  { label: "Distance", metric: "distance", term: "Distance" },
+                  { label: "Moving time", term: "Moving time" },
+                  { label: "Moving pace", metric: "pace", term: "Pace" },
                 ]}
               />
             </TableHeader>
@@ -49,9 +51,9 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
               <HeaderRow
                 columns={[
                   { label: "Lap" },
-                  { label: "Distance", metric: "distance" },
-                  { label: "Elapsed time" },
-                  { label: "Elapsed pace", metric: "pace" },
+                  { label: "Distance", metric: "distance", term: "Lap" },
+                  { label: "Elapsed time", term: "Lap" },
+                  { label: "Elapsed pace", metric: "pace", term: "Elapsed pace" },
                 ]}
               />
             </TableHeader>
@@ -73,7 +75,7 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
         <Section title="Best efforts">
           <Table>
             <TableHeader>
-              <HeaderRow columns={[{ label: "Distance" }, { label: "Time" }]} first="left" />
+              <HeaderRow columns={[{ label: "Distance" }, { label: "Time", term: "Best effort" }]} first="left" />
             </TableHeader>
             <TableBody>
               {efforts.map((effort) => (
@@ -100,9 +102,11 @@ function Zones({ zones }: { zones: Zone[] }) {
             <TableHead className="w-full">
               <span className="sr-only">Share</span>
             </TableHead>
-            <TableHead className="text-right">Time</TableHead>
             <TableHead className="text-right">
-              <ColumnLabel label="Share" metric="zone_share" />
+              <MetricTerm term="Time in zone">Time</MetricTerm>
+            </TableHead>
+            <TableHead className="text-right">
+              <ColumnLabel label={<MetricTerm term="Time in zone">Share</MetricTerm>} metric="zone_share" />
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -132,16 +136,19 @@ function HeaderRow({
   columns,
   first = "right",
 }: {
-  columns: { label: string; metric?: Metric }[];
+  columns: { label: string; metric?: Metric; term?: Term }[];
   first?: "left" | "right";
 }) {
   return (
     <TableRow className="hover:bg-transparent">
-      {columns.map(({ label, metric }, index) => (
-        <TableHead key={label} className={index === 0 && first === "left" ? undefined : "text-right"}>
-          {metric ? <ColumnLabel label={label} metric={metric} /> : label}
-        </TableHead>
-      ))}
+      {columns.map(({ label, metric, term }, index) => {
+        const text = term ? <MetricTerm term={term}>{label}</MetricTerm> : label;
+        return (
+          <TableHead key={label} className={index === 0 && first === "left" ? undefined : "text-right"}>
+            {metric ? <ColumnLabel label={text} metric={metric} /> : text}
+          </TableHead>
+        );
+      })}
     </TableRow>
   );
 }

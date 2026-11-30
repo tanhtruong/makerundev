@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
+import { MetricTerm } from "@/components/metric-term";
 import { Figure, Figures, SectionHeading } from "@/features/training-load/components/figures";
 import { activityCount } from "@/features/training-load/utils/count";
 import type { Performance } from "@/lib/api/model/performance.gen";
@@ -29,18 +30,21 @@ export function PerformanceSummary({ performance }: { performance: Performance }
       <SectionHeading id="performance-heading">Performance, last 6 weeks</SectionHeading>
       <Figures columns={2}>
         <Figure
-          label="VDOT"
+          label={<MetricTerm term="VDOT" />}
           value={vdot === null ? undefined : vdotFigure(vdot)}
           detail={vdot_effort && <EffortLink effort={vdot_effort} />}
           missing={NO_VDOT}
         />
         <Figure
-          label="Critical speed"
+          label={<MetricTerm term="Critical speed" />}
           value={critical_speed ? withUnit("pace", pace(critical_speed.pace_s_per_km)) : undefined}
           detail={
             critical_speed && (
               <>
-                D<span className="font-[system-ui]">′</span> {withUnit("metres", metres(critical_speed.d_prime_m))}
+                <MetricTerm term="D′">
+                  D<span className="font-[system-ui]">′</span>
+                </MetricTerm>{" "}
+                {withUnit("metres", metres(critical_speed.d_prime_m))}
               </>
             )
           }

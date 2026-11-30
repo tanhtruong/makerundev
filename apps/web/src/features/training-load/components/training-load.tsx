@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { Page, PageHeading } from "@/components/layouts/page";
+import { MetricTerm } from "@/components/metric-term";
 import { Button } from "@/components/ui/button";
 import { LoadCharts } from "@/features/training-load/components/load-charts";
 import { LoadWeeks } from "@/features/training-load/components/load-weeks";
@@ -94,9 +95,9 @@ function LoadSection({
       <RangeNav range={range} />
       <div aria-busy={loading} className="transition-opacity duration-150 aria-busy:opacity-60">
         <Figures columns={4}>
-          <Figure label="Fitness" value={trainingLoad(load.today.fitness)} />
-          <Figure label="Fatigue" value={trainingLoad(load.today.fatigue)} />
-          <Figure label="Form" value={shownForm(load.today)} />
+          <Figure label={<MetricTerm term="Fitness" />} value={trainingLoad(load.today.fitness)} />
+          <Figure label={<MetricTerm term="Fatigue" />} value={trainingLoad(load.today.fatigue)} />
+          <Figure label={<MetricTerm term="Form" />} value={shownForm(load.today)} />
           <Figure label="Activities" value={load.activities} />
         </Figures>
         {load.without_heart_rate > 0 && (
