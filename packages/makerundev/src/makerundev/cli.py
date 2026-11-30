@@ -92,11 +92,11 @@ def summary(
         analysis = analyse(activity, body_mass_kg=body_mass)
         result = analysis.summary
         heart_rate = f"{result.avg_heart_rate:.0f} bpm" if result.avg_heart_rate else "-"
+        climb = "-" if result.elevation_gain_m is None else f"+{result.elevation_gain_m:.0f} m"
         line = (
             f"{path.name}  {activity.start_time:%Y-%m-%d %H:%M}  {activity.sport.value}  "
             f"{format.distance(result.distance_m, units)}  {format.duration(result.moving_s)}  "
-            f"{format.pace(result.pace_s_per_km, units)}  {heart_rate}  "
-            f"+{result.elevation_gain_m:.0f} m"
+            f"{format.pace(result.pace_s_per_km, units)}  {heart_rate}  {climb}"
         )
         if long:
             line += (

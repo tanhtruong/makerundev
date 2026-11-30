@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from makerundev_server.db import ActivityRow
 from makerundev_server.settings import AthleteSettings
 
-FACTS_VERSION = 1
+FACTS_VERSION = 2
 RUNNING_DYNAMICS = ("ground_contact_time", "vertical_oscillation", "step_length")
 
 log = logging.getLogger(__name__)

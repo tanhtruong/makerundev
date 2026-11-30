@@ -21,7 +21,7 @@ export interface ActivitySummary {
   pace_s_per_km: number | null;
   avg_heart_rate_bpm: number | null;
   max_heart_rate_bpm: number | null;
-  elevation_gain_m: number;
+  elevation_gain_m: number | null;
   trimp: number | null;
   external_source: string | null;
   external_id: string | null;

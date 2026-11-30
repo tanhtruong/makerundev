@@ -204,8 +204,7 @@ def test_summary_prints_each_readable_file_and_long_adds_gap_decoupling_and_esti
     assert long.output.splitlines() == [
         "hill.fit  2026-03-01 07:00  running  3.00 km  15:00  5:00 /km  144 bpm  +300 m"
         "  GAP 3:01 /km  decoupling +4.8%",
-        "bare.fit  2026-03-01 07:00  running  2.50 km  10:25  4:10 /km  -  +0 m"
-        "  GAP -  decoupling -",
+        "bare.fit  2026-03-01 07:00  running  2.50 km  10:25  4:10 /km  -  -  GAP -  decoupling -",
     ]
     assert default.exit_code == 1
     assert default.stdout.splitlines() == [
@@ -220,7 +219,7 @@ def test_summary_prints_each_readable_file_and_long_adds_gap_decoupling_and_esti
     assert power.output.splitlines() == [
         "hill.fit  2026-03-01 07:00  running  3.00 km  15:00  5:00 /km  144 bpm  +300 m"
         "  GAP 3:01 /km  decoupling +4.8%  est. power 365 W",
-        "bare.fit  2026-03-01 07:00  running  2.50 km  10:25  4:10 /km  -  +0 m"
+        "bare.fit  2026-03-01 07:00  running  2.50 km  10:25  4:10 /km  -  -"
         "  GAP -  decoupling -  est. power -",
     ]
     assert without_long.exit_code == 2
