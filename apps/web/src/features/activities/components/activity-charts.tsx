@@ -6,14 +6,14 @@ import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import type { Bounds } from "@/lib/api/model/bounds.gen";
 import type { SeriesBounds } from "@/lib/api/model/series-bounds.gen";
 import type { SeriesRow } from "@/lib/api/model/series-row.gen";
-import { distance, duration, pace, wholeNumber } from "@/lib/format";
+import { distance, duration, heartRate, metres, pace, withUnit } from "@/lib/format";
 
 type Metric = keyof SeriesBounds;
 
 const CHARTS: { metric: Metric; title: string; format: (value: number) => string; reversed?: boolean }[] = [
-  { metric: "pace_s_per_km", title: "Pace", format: pace, reversed: true },
-  { metric: "heart_rate_bpm", title: "Heart rate", format: (value) => wholeNumber(value, "bpm") },
-  { metric: "altitude_m", title: "Elevation", format: (value) => wholeNumber(value, "m") },
+  { metric: "pace_s_per_km", title: "Pace", format: (value) => withUnit("pace", pace(value)), reversed: true },
+  { metric: "heart_rate_bpm", title: "Heart rate", format: (value) => withUnit("heart_rate", heartRate(value)) },
+  { metric: "altitude_m", title: "Elevation", format: (value) => withUnit("metres", metres(value)) },
 ];
 
 function domain(bounds: Bounds): [number, number] {
@@ -86,7 +86,7 @@ export function ActivityCharts({
                   type="number"
                   domain={["dataMin", "dataMax"]}
                   hide={chart.metric !== last}
-                  tickFormatter={(metres: number) => distance(metres)}
+                  tickFormatter={(value: number) => withUnit("distance", distance(value))}
                   tickLine={false}
                   axisLine={{ stroke: "var(--rule)" }}
                   minTickGap={48}

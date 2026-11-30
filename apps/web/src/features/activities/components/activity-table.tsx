@@ -7,7 +7,7 @@ import { nextSort, type SortKey, sortParts } from "@/features/activities/utils/s
 import { sportLabel } from "@/features/activities/utils/sport-label";
 import type { ListActivitiesSort } from "@/lib/api/model/list-activities-sort.gen";
 import type { ActivitySummary } from "@/lib/api/model/activity-summary.gen";
-import { distance, duration, localDay, localTime, pace, wholeNumber } from "@/lib/format";
+import { distance, duration, heartRate, localDay, localTime, metres, pace, trimp, withUnit } from "@/lib/format";
 
 const FROM_MD = "hidden md:table-cell";
 const FROM_SM = "hidden sm:table-cell";
@@ -74,21 +74,23 @@ export function ActivityTable({
                     style={{ width: `${longest > 0 ? (activity.distance_m / longest) * 100 : 0}%` }}
                   />
                 </div>
-                <span className={`${NUMBER} sm:w-20`}>{distance(activity.distance_m)}</span>
+                <span className={`${NUMBER} sm:w-20`}>{withUnit("distance", distance(activity.distance_m))}</span>
               </div>
             </TableCell>
             <TableCell className={`${FROM_MD} ${NUMBER}`}>{duration(activity.moving_s)}</TableCell>
             <TableCell className={NUMBER}>
-              {pace(activity.pace_s_per_km)}
+              {withUnit("pace", pace(activity.pace_s_per_km))}
               {activity.avg_heart_rate_bpm !== null && (
                 <div className="text-sm font-normal text-muted-foreground sm:hidden">
-                  {wholeNumber(activity.avg_heart_rate_bpm, "bpm")}
+                  {withUnit("heart_rate", heartRate(activity.avg_heart_rate_bpm))}
                 </div>
               )}
             </TableCell>
-            <TableCell className={`${FROM_SM} ${NUMBER}`}>{wholeNumber(activity.avg_heart_rate_bpm)}</TableCell>
-            <TableCell className={`${FROM_MD} ${NUMBER}`}>{wholeNumber(activity.elevation_gain_m, "m")}</TableCell>
-            <TableCell className={`${FROM_MD} ${NUMBER}`}>{wholeNumber(activity.trimp)}</TableCell>
+            <TableCell className={`${FROM_SM} ${NUMBER}`}>{heartRate(activity.avg_heart_rate_bpm)}</TableCell>
+            <TableCell className={`${FROM_MD} ${NUMBER}`}>
+              {withUnit("metres", metres(activity.elevation_gain_m))}
+            </TableCell>
+            <TableCell className={`${FROM_MD} ${NUMBER}`}>{trimp(activity.trimp)}</TableCell>
           </TableRow>
         ))}
       </TableBody>

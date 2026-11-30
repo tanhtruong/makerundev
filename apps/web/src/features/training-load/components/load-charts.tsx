@@ -5,7 +5,7 @@ import { shownForm } from "@/features/training-load/utils/form";
 import type { Bounds } from "@/lib/api/model/bounds.gen";
 import type { Load } from "@/lib/api/model/load.gen";
 import type { LoadDay } from "@/lib/api/model/load-day.gen";
-import { calendarDay, signed, wholeNumber } from "@/lib/format";
+import { calendarDay, signed, trainingLoad, trimp } from "@/lib/format";
 
 const Y_AXIS_WIDTH = 40;
 const END_LABEL_WIDTH = 64;
@@ -32,10 +32,10 @@ const TOOLTIP_ROWS: {
   color?: string;
   show: (day: LoadDay) => string;
 }[] = [
-  { key: "fitness", ...LOAD_CONFIG.fitness, show: (day) => wholeNumber(day.fitness) },
-  { key: "fatigue", ...LOAD_CONFIG.fatigue, show: (day) => wholeNumber(day.fatigue) },
+  { key: "fitness", ...LOAD_CONFIG.fitness, show: (day) => trainingLoad(day.fitness) },
+  { key: "fatigue", ...LOAD_CONFIG.fatigue, show: (day) => trainingLoad(day.fatigue) },
   { key: "form", ...FORM_CONFIG.form, show: shownForm },
-  { key: "trimp", label: "TRIMP", show: (day) => wholeNumber(day.trimp) },
+  { key: "trimp", label: "TRIMP", show: (day) => trimp(day.trimp) },
 ];
 
 export function LoadCharts({ load }: { load: Load }) {
@@ -57,7 +57,7 @@ export function LoadCharts({ load }: { load: Load }) {
         </ul>
         <ChartContainer config={LOAD_CONFIG} className={PLOT} role="img" aria-label="Fitness and fatigue by day">
           <LineChart data={plottedDays} margin={MARGIN}>
-            <Grid bounds={bounds.fitness_fatigue} format={wholeNumber} />
+            <Grid bounds={bounds.fitness_fatigue} format={trainingLoad} />
             <ChartTooltip cursor isAnimationActive={false} content={DayTooltip} />
             {(Object.keys(LOAD_CONFIG) as Series[]).map((series) => (
               <Line

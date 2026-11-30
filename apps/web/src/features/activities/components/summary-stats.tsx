@@ -1,22 +1,39 @@
 import type { ReactNode } from "react";
 
 import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
-import { centimetres, decimal, decoupling, distance, duration, pace, perKg, power, wholeNumber } from "@/lib/format";
+import {
+  decoupling,
+  distance,
+  duration,
+  groundContact,
+  heartRate,
+  metres,
+  pace,
+  power,
+  powerPerKg,
+  stepLength,
+  trimp,
+  verticalOscillation,
+  withUnit,
+} from "@/lib/format";
 
 type Stat = { label: string; value: string; detail?: string | null };
 
 function withPerKg(watts: number | null, wattsPerKg: number | null): Pick<Stat, "value" | "detail"> {
-  return { value: power(watts), detail: wattsPerKg === null ? null : perKg(wattsPerKg) };
+  return {
+    value: withUnit("power", power(watts)),
+    detail: wattsPerKg === null ? null : withUnit("power_per_kg", powerPerKg(wattsPerKg)),
+  };
 }
 
 function stats(activity: ActivityDetail): Stat[] {
   const running = activity.is_running;
   const dynamics = activity.running_dynamics;
   const list: (Stat | false)[] = [
-    { label: "Distance", value: distance(activity.distance_m) },
+    { label: "Distance", value: withUnit("distance", distance(activity.distance_m)) },
     { label: "Moving time", value: duration(activity.moving_s) },
-    { label: "Pace", value: pace(activity.pace_s_per_km) },
-    running && { label: "Grade-adjusted pace", value: pace(activity.grade_adjusted_pace_s_per_km) },
+    { label: "Pace", value: withUnit("pace", pace(activity.pace_s_per_km)) },
+    running && { label: "Grade-adjusted pace", value: withUnit("pace", pace(activity.grade_adjusted_pace_s_per_km)) },
     activity.avg_power_w !== null && {
       label: "Avg power",
       ...withPerKg(activity.avg_power_w, activity.avg_power_w_per_kg),
@@ -26,23 +43,26 @@ function stats(activity: ActivityDetail): Stat[] {
         label: "Estimated power",
         ...withPerKg(activity.estimated_power_w, activity.estimated_power_w_per_kg),
       },
-    { label: "Avg heart rate", value: wholeNumber(activity.avg_heart_rate_bpm, "bpm") },
-    running && { label: "Aerobic decoupling", value: decoupling(activity.aerobic_decoupling_percent) },
-    { label: "Climb", value: wholeNumber(activity.elevation_gain_m, "m") },
+    { label: "Avg heart rate", value: withUnit("heart_rate", heartRate(activity.avg_heart_rate_bpm)) },
+    running && {
+      label: "Aerobic decoupling",
+      value: withUnit("decoupling", decoupling(activity.aerobic_decoupling_percent)),
+    },
+    { label: "Climb", value: withUnit("metres", metres(activity.elevation_gain_m)) },
     { label: "Elapsed time", value: duration(activity.elapsed_s) },
     dynamics.ground_contact_time_ms !== null && {
       label: "Ground contact",
-      value: wholeNumber(dynamics.ground_contact_time_ms, "ms"),
+      value: withUnit("ground_contact", groundContact(dynamics.ground_contact_time_ms)),
     },
     dynamics.vertical_oscillation_mm !== null && {
       label: "Vertical oscillation",
-      value: centimetres(dynamics.vertical_oscillation_mm),
+      value: withUnit("vertical_oscillation", verticalOscillation(dynamics.vertical_oscillation_mm)),
     },
     dynamics.step_length_m !== null && {
       label: "Step length",
-      value: `${decimal(dynamics.step_length_m, 2)} m`,
+      value: withUnit("step_length", stepLength(dynamics.step_length_m)),
     },
-    activity.settings_set && { label: "TRIMP", value: wholeNumber(activity.trimp) },
+    activity.settings_set && { label: "TRIMP", value: trimp(activity.trimp) },
   ];
   return list.filter((stat) => stat !== false);
 }
