@@ -13,8 +13,10 @@ import { distance, duration, heartRate, localDay, localTime, metres, pace, trimp
 import type { Term } from "@/lib/glossary";
 
 const FROM_MD = "hidden md:table-cell";
-const FROM_SM = "hidden sm:table-cell";
 const NUMBER = "text-right font-semi-condensed font-medium";
+const COMPACT_TOP = "max-md:align-top";
+const FOLD = "text-sm font-normal text-muted-foreground md:hidden";
+const FOLD_HEADER = "font-normal whitespace-nowrap md:hidden";
 const START_LINE = "relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-rule";
 
 export function ActivityTable({
@@ -37,28 +39,37 @@ export function ActivityTable({
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          {header("start_time", FROM_SM, "Date")}
+          {header("start_time", FROM_MD, "Date")}
           <TableHead>Name</TableHead>
           <TableHead className={FROM_MD}>Sport</TableHead>
           {header(
             "distance_m",
-            "w-[32%] text-right sm:min-w-40",
+            "w-[32%] text-right md:min-w-40",
             <ColumnLabel label="Distance" metric="distance" />,
             "Distance",
+            <>
+              <div className={FOLD_HEADER}>Moving</div>
+              <div className={FOLD_HEADER}>
+                <ColumnLabel label="Climb" metric="metres" breakable={false} />
+              </div>
+            </>,
           )}
           {header("moving_s", `${FROM_MD} ${NUMBER}`, "Moving", "Moving time")}
           {header(
             "pace_s_per_km",
-            `${NUMBER} max-sm:w-px`,
+            `${NUMBER} max-md:w-px`,
             <ColumnLabel label="Pace" metric="pace" />,
             "Pace",
-            <div className="font-normal whitespace-nowrap sm:hidden">
-              <ColumnLabel label="HR" metric="heart_rate" breakable={false} />
-            </div>,
+            <>
+              <div className={FOLD_HEADER}>
+                <ColumnLabel label="HR" metric="heart_rate" breakable={false} />
+              </div>
+              <div className={FOLD_HEADER}>TRIMP</div>
+            </>,
           )}
           {header(
             "avg_heart_rate_bpm",
-            `${FROM_SM} ${NUMBER}`,
+            `${FROM_MD} ${NUMBER}`,
             <ColumnLabel label="Avg HR" metric="heart_rate" />,
             "Average heart rate",
           )}
@@ -69,45 +80,49 @@ export function ActivityTable({
       <TableBody>
         {activities.map((activity) => (
           <TableRow key={activity.id}>
-            <TableCell className={FROM_SM}>
+            <TableCell className={FROM_MD}>
               <span className="font-semibold">{localDay(activity.start_time, timeZone)}</span>
               <span className="ml-2 text-muted-foreground">{localTime(activity.start_time, timeZone)}</span>
             </TableCell>
-            <TableCell className="max-w-44 whitespace-normal sm:max-w-72 sm:truncate sm:whitespace-nowrap">
+            <TableCell
+              className={`max-w-44 whitespace-normal sm:max-w-72 md:truncate md:whitespace-nowrap ${COMPACT_TOP}`}
+            >
               <Link
                 to="/activities/$activityId"
                 params={{ activityId: activity.id }}
-                className="line-clamp-2 after:absolute after:inset-0 after:z-10 hover:underline sm:line-clamp-none"
+                className="line-clamp-2 after:absolute after:inset-0 after:z-10 hover:underline md:line-clamp-none"
               >
                 {activity.name ?? activity.filename}
               </Link>
-              <div className="text-sm text-muted-foreground sm:hidden">
-                {localDay(activity.start_time, timeZone)} {localTime(activity.start_time, timeZone)}
+              <div className="text-sm text-muted-foreground md:hidden">
+                <span className="whitespace-nowrap">{sportLabel(activity.sport)} ·</span>{" "}
+                <span className="whitespace-nowrap">
+                  {localDay(activity.start_time, timeZone)} {localTime(activity.start_time, timeZone)}
+                </span>
               </div>
             </TableCell>
             <TableCell className={FROM_MD}>{sportLabel(activity.sport)}</TableCell>
-            <TableCell className={START_LINE}>
-              <div className="flex flex-col-reverse gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-                <div className="h-2 w-full sm:min-w-6 sm:flex-1" aria-hidden>
+            <TableCell className={`${START_LINE} ${COMPACT_TOP}`}>
+              <div className="flex flex-col md:flex-row md:items-center md:gap-3">
+                <span className={`${NUMBER} md:w-20`}>{distance(activity.distance_m)}</span>
+                <div className={`${FOLD} text-right font-semi-condensed`}>{duration(activity.moving_s)}</div>
+                <div className={`${FOLD} text-right font-semi-condensed`}>{metres(activity.elevation_gain_m)}</div>
+                <div className="mt-2 h-2 w-full md:order-first md:mt-0 md:min-w-6 md:flex-1" aria-hidden>
                   <div
                     data-testid="lane"
                     className="h-full bg-lane"
                     style={{ width: `${longest > 0 ? (activity.distance_m / longest) * 100 : 0}%` }}
                   />
                 </div>
-                <span className={`${NUMBER} sm:w-20`}>{distance(activity.distance_m)}</span>
               </div>
             </TableCell>
             <TableCell className={`${FROM_MD} ${NUMBER}`}>{duration(activity.moving_s)}</TableCell>
-            <TableCell className={NUMBER}>
+            <TableCell className={`${NUMBER} ${COMPACT_TOP}`}>
               {pace(activity.pace_s_per_km)}
-              {activity.avg_heart_rate_bpm !== null && (
-                <div className="text-sm font-normal text-muted-foreground sm:hidden">
-                  {heartRate(activity.avg_heart_rate_bpm)}
-                </div>
-              )}
+              <div className={FOLD}>{heartRate(activity.avg_heart_rate_bpm)}</div>
+              <div className={FOLD}>{trimp(activity.trimp)}</div>
             </TableCell>
-            <TableCell className={`${FROM_SM} ${NUMBER}`}>{heartRate(activity.avg_heart_rate_bpm)}</TableCell>
+            <TableCell className={`${FROM_MD} ${NUMBER}`}>{heartRate(activity.avg_heart_rate_bpm)}</TableCell>
             <TableCell className={`${FROM_MD} ${NUMBER}`}>{metres(activity.elevation_gain_m)}</TableCell>
             <TableCell className={`${FROM_MD} ${NUMBER}`}>{trimp(activity.trimp)}</TableCell>
           </TableRow>
