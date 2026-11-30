@@ -220,33 +220,34 @@ def _window_grade(distance: FloatArray, heights: FloatArray) -> FloatArray:
 def elevation_change(
     altitudes: Sequence[float] | FloatArray, threshold_m: float = ELEVATION_THRESHOLD_M
 ) -> tuple[float, float] | None:
-    values = [float(a) for a in altitudes if not np.isnan(a)]
+    values = [round(float(a) * 1000) for a in altitudes if not np.isnan(a)]
     if len(values) < 2:
         return None
-    gain = loss = 0.0
+    threshold_mm = round(threshold_m * 1000)
+    gain = loss = 0
     pivot = candidate = values[0]
     trend = 0
     for altitude in values[1:]:
         if trend == 0:
-            if abs(altitude - pivot) >= threshold_m:
+            if abs(altitude - pivot) >= threshold_mm:
                 trend = 1 if altitude > pivot else -1
                 candidate = altitude
         elif trend == 1:
             if altitude > candidate:
                 candidate = altitude
-            elif candidate - altitude >= threshold_m:
+            elif candidate - altitude >= threshold_mm:
                 gain += candidate - pivot
                 pivot, candidate, trend = candidate, altitude, -1
         elif altitude < candidate:
             candidate = altitude
-        elif altitude - candidate >= threshold_m:
+        elif altitude - candidate >= threshold_mm:
             loss += pivot - candidate
             pivot, candidate, trend = candidate, altitude, 1
     if trend == 1:
         gain += candidate - pivot
     elif trend == -1:
         loss += pivot - candidate
-    return gain, loss
+    return gain / 1000, loss / 1000
 
 
 def _at_distance(distance: FloatArray, values: FloatArray, targets: FloatArray) -> FloatArray:

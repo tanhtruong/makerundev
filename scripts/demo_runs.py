@@ -251,8 +251,8 @@ def _climb_cm(run: Run) -> int:
             runs[-1] += segment.rise_cm
         else:
             runs.append(segment.rise_cm)
-    if any(abs(rise) <= CLIMB_THRESHOLD_CM for rise in runs):
-        raise ValueError(f"{run.slug}: every rise and fall must be more than 3 m")
+    if any(abs(rise) < CLIMB_THRESHOLD_CM for rise in runs):
+        raise ValueError(f"{run.slug}: every rise and fall must be at least 3 m")
     if any(rise % ALTITUDE_GRID_CM for rise in runs):
         raise ValueError(f"{run.slug}: every rise and fall must sit on the 20 cm grid")
     return sum(rise for rise in runs if rise > 0)

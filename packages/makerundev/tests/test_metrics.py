@@ -4,6 +4,7 @@ import math
 
 import pytest
 from makerundev import Activity, Sport
+from makerundev.io import load
 from makerundev.metrics import (
     CriticalSpeed,
     aerobic_decoupling,
@@ -62,6 +63,19 @@ def test_elevation_change_is_zero_on_flat_ground_and_absent_without_two_altitude
     assert elevation_change([50.0, float("nan")]) is None
     assert elevation_change([float("nan"), float("nan")]) is None
     assert elevation_change([]) is None
+
+
+def test_climb_counts_a_3_m_rise_and_fall_on_the_fit_altitude_grid(make_fit):
+    altitudes = [9.8, 11.8, 12.8, 10.8, 9.8, 11.6, 12.6, 12.6]
+    rows = [
+        {"t": float(i), "distance": i * 3.0, "speed": 3.0, "altitude": altitude}
+        for i, altitude in enumerate(altitudes)
+    ]
+
+    summary = summarize(load(make_fit(rows)))
+
+    assert summary.elevation_gain_m == 3.0
+    assert summary.elevation_loss_m == 3.0
 
 
 def test_best_efforts_interpolate_and_skip_distances_longer_than_the_run():
