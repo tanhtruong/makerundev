@@ -9,6 +9,11 @@ A change to a metric definition is always listed, with how results shift for exi
 ### Changed
 
 - The Timezone setting's help text says it also sets the times shown across the app, not only which day an activity counts toward in daily training load.
+- **Breaking:** `metrics.elevation_change` returns `None` instead of `(0.0, 0.0)` when fewer than two altitudes were recorded, and `Summary.elevation_gain_m` and `elevation_loss_m` are then `None` together. In `GET /api/activities` and `GET /api/activities/{id}`, `elevation_gain_m` is `null` for such an activity. Check for `None` or `null` before using the climb.
+
+### Fixed
+
+- A run recorded without altitude, such as on a treadmill, shows no climb (`-`) in the activity list, on the activity page and in `makerundev summary`, instead of `0 m`; sorted by climb, it comes last either way. A run whose altitude stays flat still shows `0 m`. Activities already imported change at start-up after migration `0014`; back up the data directory first.
 
 ## [0.9.0] - 2026-11-26
 

@@ -52,7 +52,7 @@ class ActivitySummary(BaseModel):
     pace_s_per_km: float | None
     avg_heart_rate_bpm: float | None
     max_heart_rate_bpm: float | None
-    elevation_gain_m: float
+    elevation_gain_m: float | None
     trimp: float | None
     external_source: str | None
     external_id: str | None

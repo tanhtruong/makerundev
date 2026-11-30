@@ -54,8 +54,8 @@ class Summary:
     avg_ground_contact_time: float | None
     avg_vertical_oscillation: float | None
     avg_step_length: float | None
-    elevation_gain_m: float
-    elevation_loss_m: float
+    elevation_gain_m: float | None
+    elevation_loss_m: float | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +122,8 @@ def summarize(activity: Activity) -> Summary:
     moving_s = float(moving_weights.sum())
     heart_rate = _column(activity, "heart_rate")
     altitude = _column(activity, "altitude")
-    gain, loss = elevation_change(altitude)
+    change = elevation_change(altitude)
+    gain, loss = change if change is not None else (None, None)
     return Summary(
         distance_m=distance,
         elapsed_s=float(_elapsed(activity)[-1]),
@@ -217,10 +218,10 @@ def _window_grade(distance: FloatArray, heights: FloatArray) -> FloatArray:
 
 def elevation_change(
     altitudes: Sequence[float] | FloatArray, threshold_m: float = ELEVATION_THRESHOLD_M
-) -> tuple[float, float]:
+) -> tuple[float, float] | None:
     values = [float(a) for a in altitudes if not np.isnan(a)]
-    if not values:
-        return 0.0, 0.0
+    if len(values) < 2:
+        return None
     gain = loss = 0.0
     pivot = candidate = values[0]
     trend = 0

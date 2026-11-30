@@ -57,6 +57,13 @@ def test_elevation_change_ignores_noise_below_threshold():
     assert elevation_change(altitudes, threshold_m=3.0) == (20.0, 10.0)
 
 
+def test_elevation_change_is_zero_on_flat_ground_and_absent_without_two_altitudes():
+    assert elevation_change([50.0, 50.0, 50.0]) == (0.0, 0.0)
+    assert elevation_change([50.0, float("nan")]) is None
+    assert elevation_change([float("nan"), float("nan")]) is None
+    assert elevation_change([]) is None
+
+
 def test_best_efforts_interpolate_and_skip_distances_longer_than_the_run():
     rows = steady(250, 4.0)
     rows += steady(200, 5.0, start_t=250.0, start_d=1000.0)[1:]
