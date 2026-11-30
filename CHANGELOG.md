@@ -14,6 +14,7 @@ A change to a metric definition is always listed, with how results shift for exi
 ### Fixed
 
 - A run recorded without altitude, such as on a treadmill, shows no climb (`-`) in the activity list, on the activity page and in `makerundev summary`, instead of `0 m`; sorted by climb, it comes last either way. A run whose altitude stays flat still shows `0 m`. Activities already imported change at start-up after migration `0014`; back up the data directory first.
+- A run's last split no longer shows a sliver under 10 m, such as the `0.00 km` row a GPX file's few extra millimetres made: a remainder under 10 m now joins the split before it, which keeps its true distance and takes in the remainder's time, in the app, `makerundev splits` and `makerundev.metrics.splits()`. Runs that ended that way show one split fewer, and a run of 1.00 to 1.01 km now shows no Splits table, as runs of 1 km or less already did; the remainder still counts in the activity's distance and times.
 
 ## [0.9.0] - 2026-11-26
 
