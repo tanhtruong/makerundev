@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { ColumnLabel } from "@/components/column-label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DEFAULT_SORT } from "@/features/activities/utils/list-search";
 import { nextSort, type SortKey, sortParts } from "@/features/activities/utils/sorting";
 import { sportLabel } from "@/features/activities/utils/sport-label";
 import type { ListActivitiesSort } from "@/lib/api/model/list-activities-sort.gen";
 import type { ActivitySummary } from "@/lib/api/model/activity-summary.gen";
-import { distance, duration, heartRate, localDay, localTime, metres, pace, trimp, withUnit } from "@/lib/format";
+import { distance, duration, heartRate, localDay, localTime, metres, pace, trimp } from "@/lib/format";
 
 const FROM_MD = "hidden md:table-cell";
 const FROM_SM = "hidden sm:table-cell";
@@ -23,8 +24,8 @@ export function ActivityTable({
   timeZone: string;
   sort: ListActivitiesSort;
 }) {
-  const header = (key: SortKey, className: string, children: ReactNode) => (
-    <SortHeader sortKey={key} current={sort} className={className}>
+  const header = (key: SortKey, className: string, children: ReactNode, below?: ReactNode) => (
+    <SortHeader sortKey={key} current={sort} className={className} below={below}>
       {children}
     </SortHeader>
   );
@@ -37,11 +38,18 @@ export function ActivityTable({
           {header("start_time", FROM_SM, "Date")}
           <TableHead>Name</TableHead>
           <TableHead className={FROM_MD}>Sport</TableHead>
-          {header("distance_m", "w-[32%] text-right sm:min-w-40", "Distance")}
+          {header("distance_m", "w-[32%] text-right sm:min-w-40", <ColumnLabel label="Distance" metric="distance" />)}
           {header("moving_s", `${FROM_MD} ${NUMBER}`, "Moving")}
-          {header("pace_s_per_km", NUMBER, "Pace")}
-          {header("avg_heart_rate_bpm", `${FROM_SM} ${NUMBER}`, "Avg HR")}
-          {header("elevation_gain_m", `${FROM_MD} ${NUMBER}`, "Climb")}
+          {header(
+            "pace_s_per_km",
+            `${NUMBER} max-sm:w-px`,
+            <ColumnLabel label="Pace" metric="pace" />,
+            <div className="font-normal whitespace-nowrap sm:hidden">
+              <ColumnLabel label="HR" metric="heart_rate" breakable={false} />
+            </div>,
+          )}
+          {header("avg_heart_rate_bpm", `${FROM_SM} ${NUMBER}`, <ColumnLabel label="Avg HR" metric="heart_rate" />)}
+          {header("elevation_gain_m", `${FROM_MD} ${NUMBER}`, <ColumnLabel label="Climb" metric="metres" />)}
           {header("trimp", `${FROM_MD} ${NUMBER}`, "TRIMP")}
         </TableRow>
       </TableHeader>
@@ -74,22 +82,20 @@ export function ActivityTable({
                     style={{ width: `${longest > 0 ? (activity.distance_m / longest) * 100 : 0}%` }}
                   />
                 </div>
-                <span className={`${NUMBER} sm:w-20`}>{withUnit("distance", distance(activity.distance_m))}</span>
+                <span className={`${NUMBER} sm:w-20`}>{distance(activity.distance_m)}</span>
               </div>
             </TableCell>
             <TableCell className={`${FROM_MD} ${NUMBER}`}>{duration(activity.moving_s)}</TableCell>
             <TableCell className={NUMBER}>
-              {withUnit("pace", pace(activity.pace_s_per_km))}
+              {pace(activity.pace_s_per_km)}
               {activity.avg_heart_rate_bpm !== null && (
                 <div className="text-sm font-normal text-muted-foreground sm:hidden">
-                  {withUnit("heart_rate", heartRate(activity.avg_heart_rate_bpm))}
+                  {heartRate(activity.avg_heart_rate_bpm)}
                 </div>
               )}
             </TableCell>
             <TableCell className={`${FROM_SM} ${NUMBER}`}>{heartRate(activity.avg_heart_rate_bpm)}</TableCell>
-            <TableCell className={`${FROM_MD} ${NUMBER}`}>
-              {withUnit("metres", metres(activity.elevation_gain_m))}
-            </TableCell>
+            <TableCell className={`${FROM_MD} ${NUMBER}`}>{metres(activity.elevation_gain_m)}</TableCell>
             <TableCell className={`${FROM_MD} ${NUMBER}`}>{trimp(activity.trimp)}</TableCell>
           </TableRow>
         ))}
@@ -103,21 +109,26 @@ function SortHeader({
   current,
   className,
   children,
+  below,
 }: {
   sortKey: SortKey;
   current: ListActivitiesSort;
   className: string;
   children: ReactNode;
+  below?: ReactNode;
 }) {
   const { key, direction } = sortParts(current);
   const sorted = key === sortKey;
   const next = nextSort(current, sortKey);
+  const right = className.includes("text-right");
   const arrow = (
-    <span aria-hidden className={`inline-block w-3 text-center ${sorted ? "" : "invisible"}`}>
+    <span
+      aria-hidden
+      className={`inline-block w-3 text-center ${right ? "mr-1" : "ml-1"} ${sorted ? "" : "invisible"}`}
+    >
       {direction === "asc" ? "↑" : "↓"}
     </span>
   );
-  const right = className.includes("text-right");
 
   return (
     <TableHead
@@ -127,12 +138,13 @@ function SortHeader({
       <Link
         to="/"
         search={(previous) => ({ ...previous, sort: next === DEFAULT_SORT ? undefined : next, page: undefined })}
-        className={`inline-flex items-center gap-1 hover:text-foreground hover:underline ${sorted ? "text-foreground" : ""}`}
+        className={`hover:text-foreground hover:underline ${sorted ? "text-foreground" : ""}`}
       >
         {right && arrow}
         {children}
         {!right && arrow}
       </Link>
+      {below}
     </TableHead>
   );
 }

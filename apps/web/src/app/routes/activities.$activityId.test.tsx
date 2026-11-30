@@ -154,12 +154,12 @@ describe("the activity page", () => {
 
     expect(await screen.findByRole("region", { name: "Splits" })).toBeInTheDocument();
     expect(grid("Splits")).toEqual([
-      ["Split", "Distance", "Moving time", "Moving pace"],
-      ["1", "1.00 km", "5:25", "5:25 /km"],
+      ["Split", "Distance (km)", "Moving time", "Moving pace (min/km)"],
+      ["1", "1.00", "5:25", "5:25"],
     ]);
     expect(grid("Laps")).toEqual([
-      ["Lap", "Distance", "Elapsed time", "Elapsed pace"],
-      ["1", "1.60 km", "10:00", "6:15 /km"],
+      ["Lap", "Distance (km)", "Elapsed time", "Elapsed pace (min/km)"],
+      ["1", "1.60", "10:00", "6:15"],
     ]);
   });
 });

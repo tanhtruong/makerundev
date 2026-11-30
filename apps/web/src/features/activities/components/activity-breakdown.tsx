@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 
+import { ColumnLabel } from "@/components/column-label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
 import type { Zone } from "@/lib/api/model/zone.gen";
-import { distance, distanceName, duration, pace, withUnit, zoneRange, zoneShare } from "@/lib/format";
+import { distance, distanceName, duration, type Metric, pace, zoneRange, zoneShare } from "@/lib/format";
 
 const NUMBER = "text-right font-semi-condensed font-medium";
 
@@ -19,15 +20,22 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
         <Section title="Splits">
           <Table>
             <TableHeader>
-              <HeaderRow labels={["Split", "Distance", "Moving time", "Moving pace"]} />
+              <HeaderRow
+                columns={[
+                  { label: "Split" },
+                  { label: "Distance", metric: "distance" },
+                  { label: "Moving time" },
+                  { label: "Moving pace", metric: "pace" },
+                ]}
+              />
             </TableHeader>
             <TableBody>
               {splits.map((split, index) => (
                 <TableRow key={index}>
                   <TableCell className={NUMBER}>{index + 1}</TableCell>
-                  <TableCell className={NUMBER}>{withUnit("distance", distance(split.distance_m))}</TableCell>
+                  <TableCell className={NUMBER}>{distance(split.distance_m)}</TableCell>
                   <TableCell className={NUMBER}>{duration(split.moving_s)}</TableCell>
-                  <TableCell className={NUMBER}>{withUnit("pace", pace(split.pace_s_per_km))}</TableCell>
+                  <TableCell className={NUMBER}>{pace(split.pace_s_per_km)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -38,15 +46,22 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
         <Section title="Laps">
           <Table>
             <TableHeader>
-              <HeaderRow labels={["Lap", "Distance", "Elapsed time", "Elapsed pace"]} />
+              <HeaderRow
+                columns={[
+                  { label: "Lap" },
+                  { label: "Distance", metric: "distance" },
+                  { label: "Elapsed time" },
+                  { label: "Elapsed pace", metric: "pace" },
+                ]}
+              />
             </TableHeader>
             <TableBody>
               {laps.map((lap) => (
                 <TableRow key={lap.number}>
                   <TableCell className={NUMBER}>{lap.number}</TableCell>
-                  <TableCell className={NUMBER}>{withUnit("distance", distance(lap.distance_m))}</TableCell>
+                  <TableCell className={NUMBER}>{distance(lap.distance_m)}</TableCell>
                   <TableCell className={NUMBER}>{duration(lap.elapsed_s)}</TableCell>
-                  <TableCell className={NUMBER}>{withUnit("pace", pace(lap.pace_s_per_km))}</TableCell>
+                  <TableCell className={NUMBER}>{pace(lap.pace_s_per_km)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -58,7 +73,7 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
         <Section title="Best efforts">
           <Table>
             <TableHeader>
-              <HeaderRow labels={["Distance", "Time"]} first="left" />
+              <HeaderRow columns={[{ label: "Distance" }, { label: "Time" }]} first="left" />
             </TableHeader>
             <TableBody>
               {efforts.map((effort) => (
@@ -86,7 +101,9 @@ function Zones({ zones }: { zones: Zone[] }) {
               <span className="sr-only">Share</span>
             </TableHead>
             <TableHead className="text-right">Time</TableHead>
-            <TableHead className="text-right">Share</TableHead>
+            <TableHead className="text-right">
+              <ColumnLabel label="Share" metric="zone_share" />
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -102,7 +119,7 @@ function Zones({ zones }: { zones: Zone[] }) {
                 )}
               </TableCell>
               <TableCell className={NUMBER}>{duration(zone.elapsed_s)}</TableCell>
-              <TableCell className={NUMBER}>{withUnit("zone_share", zoneShare(zone.share))}</TableCell>
+              <TableCell className={NUMBER}>{zoneShare(zone.share)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -111,12 +128,18 @@ function Zones({ zones }: { zones: Zone[] }) {
   );
 }
 
-function HeaderRow({ labels, first = "right" }: { labels: string[]; first?: "left" | "right" }) {
+function HeaderRow({
+  columns,
+  first = "right",
+}: {
+  columns: { label: string; metric?: Metric }[];
+  first?: "left" | "right";
+}) {
   return (
     <TableRow className="hover:bg-transparent">
-      {labels.map((label, index) => (
+      {columns.map(({ label, metric }, index) => (
         <TableHead key={label} className={index === 0 && first === "left" ? undefined : "text-right"}>
-          {label}
+          {metric ? <ColumnLabel label={label} metric={metric} /> : label}
         </TableHead>
       ))}
     </TableRow>
