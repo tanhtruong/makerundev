@@ -6,7 +6,14 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ## [Unreleased]
 
+### Added
+
+- `makerundev.format` has a formatter for every figure the app shows, worded as the app words it: `heart_rate`, `metres`, `trimp`, `training_load`, `form`, `power_per_kg`, `ground_contact`, `vertical_oscillation`, `step_length`, `vdot` and `zone_share`. `distance` and `duration` also take `None` and return `-`. GLOSSARY.md's new Precision section gives the unit, decimals, sign and missing value of each.
+
 ### Changed
+
+- Figures round half to even on the decimal value they read as, the same in the app, the CLI and `makerundev.format`, so the last digit of a tie can shift: a 225 m lap shows 0.22 km in `makerundev laps` too (it showed 0.23), a 1015 m lap shows 1.02 km in the app too (it showed 1.01). Only figures exactly halfway between two shown values move, by one in the last digit.
+- `makerundev summary` shows climb without a sign (`151 m`, not `+151 m`), as the app does, and an aerobic decoupling that rounds to zero reads `0.0%` in the app and the CLI instead of `+0.0%` or `-0.0%`.
 
 - On the activity page, splits head their columns Moving time and Moving pace and laps Elapsed time and Elapsed pace, so it shows that a split leaves pauses out and a lap counts them; laps now list distance before time, as splits do. The summary says Elapsed time instead of Elapsed, and `makerundev laps --help` says it prints elapsed time.
 - The Timezone setting's help text says it also sets the times shown across the app, not only which day an activity counts toward in daily training load.

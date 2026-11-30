@@ -1,0 +1,173 @@
+{
+  "distance": {
+    "unit": "km",
+    "cases": [
+      { "args": [225], "shows": "0.22 km" },
+      { "args": [1015], "shows": "1.02 km" },
+      { "args": [9995], "shows": "10.00 km" },
+      { "args": [1125], "shows": "1.12 km" },
+      { "args": [21370.4], "shows": "21.37 km" },
+      { "args": [999], "shows": "1.00 km" },
+      { "args": [0], "shows": "0.00 km" },
+      { "args": [null], "shows": "-" }
+    ],
+    "python_cases": [
+      { "args": [1609.344, "mi"], "shows": "1.00 mi" },
+      { "args": [5000, "mi"], "shows": "3.11 mi" }
+    ]
+  },
+  "duration": {
+    "unit": null,
+    "cases": [
+      { "args": [59.5], "shows": "1:00" },
+      { "args": [60.5], "shows": "1:00" },
+      { "args": [61.5], "shows": "1:02" },
+      { "args": [3599.5], "shows": "1:00:00" },
+      { "args": [0], "shows": "0:00" },
+      { "args": [7060.4], "shows": "1:57:40" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "pace": {
+    "unit": "min/km",
+    "cases": [
+      { "args": [288.5], "shows": "4:48 /km" },
+      { "args": [289.5], "shows": "4:50 /km" },
+      { "args": [333.3], "shows": "5:33 /km" },
+      { "args": [3599.6], "shows": "1:00:00 /km" },
+      { "args": [null], "shows": "-" }
+    ],
+    "python_cases": [{ "args": [300, "mi"], "shows": "8:03 /mi" }]
+  },
+  "heart_rate": {
+    "unit": "bpm",
+    "cases": [
+      { "args": [140.5], "shows": "140 bpm" },
+      { "args": [141.5], "shows": "142 bpm" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "metres": {
+    "unit": "m",
+    "cases": [
+      { "args": [2.5], "shows": "2 m" },
+      { "args": [3.5], "shows": "4 m" },
+      { "args": [33], "shows": "33 m" },
+      { "args": [0], "shows": "0 m" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "trimp": {
+    "unit": null,
+    "cases": [
+      { "args": [86.5], "shows": "86" },
+      { "args": [87.5], "shows": "88" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "training_load": {
+    "unit": "TRIMP/day",
+    "cases": [
+      { "args": [42.5], "shows": "42" },
+      { "args": [43.5], "shows": "44" }
+    ]
+  },
+  "form": {
+    "unit": "TRIMP/day",
+    "cases": [
+      { "args": [0.4, 0.6], "shows": "-1" },
+      { "args": [40.5, 40.5], "shows": "0" },
+      { "args": [42.4, 30.6], "shows": "+11" },
+      { "args": [30.2, 41.5], "shows": "-12" }
+    ]
+  },
+  "decoupling": {
+    "unit": "%",
+    "cases": [
+      { "args": [4.75], "shows": "+4.8%" },
+      { "args": [4.85], "shows": "+4.8%" },
+      { "args": [0.05], "shows": "0.0%" },
+      { "args": [-0.04], "shows": "0.0%" },
+      { "args": [1e-7], "shows": "0.0%" },
+      { "args": [0], "shows": "0.0%" },
+      { "args": [-2.04], "shows": "-2.0%" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "power": {
+    "unit": "W",
+    "cases": [
+      { "args": [250.5], "shows": "250 W" },
+      { "args": [251.5], "shows": "252 W" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "power_per_kg": {
+    "unit": "W/kg",
+    "cases": [
+      { "args": [3.635], "shows": "3.64 W/kg" },
+      { "args": [3.645], "shows": "3.64 W/kg" },
+      { "args": [3.571428571428571], "shows": "3.57 W/kg" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "ground_contact": {
+    "unit": "ms",
+    "cases": [
+      { "args": [244.5], "shows": "244 ms" },
+      { "args": [245.5], "shows": "246 ms" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "vertical_oscillation": {
+    "unit": "cm",
+    "cases": [
+      { "args": [80.5], "shows": "8.0 cm" },
+      { "args": [86.5], "shows": "8.6 cm" },
+      { "args": [85], "shows": "8.5 cm" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "step_length": {
+    "unit": "m",
+    "cases": [
+      { "args": [1.125], "shows": "1.12 m" },
+      { "args": [1.015], "shows": "1.02 m" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "vdot": {
+    "unit": null,
+    "cases": [
+      { "args": [50.15], "shows": "50.2" },
+      { "args": [50.45], "shows": "50.4" },
+      { "args": [47.54], "shows": "47.5" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "zone_share": {
+    "unit": "%",
+    "cases": [
+      { "args": [0.575], "shows": "58%" },
+      { "args": [0.585], "shows": "58%" },
+      { "args": [0.425], "shows": "42%" },
+      { "args": [0], "shows": "0%" },
+      { "args": [1], "shows": "100%" }
+    ]
+  },
+  "distance_name": {
+    "unit": null,
+    "cases": [
+      { "args": [400], "shows": "400 m" },
+      { "args": [402.5], "shows": "402.5 m" },
+      { "args": [1000], "shows": "1 km" },
+      { "args": [1609.344], "shows": "1 mile" },
+      { "args": [3218.688], "shows": "2 miles" },
+      { "args": [11265.408], "shows": "7 miles" },
+      { "args": [5000], "shows": "5 km" },
+      { "args": [15000], "shows": "15 km" },
+      { "args": [21097.5], "shows": "Half marathon" },
+      { "args": [42195], "shows": "Marathon" }
+    ]
+  }
+}

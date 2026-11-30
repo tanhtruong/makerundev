@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
 import type { Zone } from "@/lib/api/model/zone.gen";
-import { distance, distanceName, duration, pace, percent, zoneRange } from "@/lib/format";
+import { distance, distanceName, duration, pace, withUnit, zoneRange, zoneShare } from "@/lib/format";
 
 const NUMBER = "text-right font-semi-condensed font-medium";
 
@@ -25,9 +25,9 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
               {splits.map((split, index) => (
                 <TableRow key={index}>
                   <TableCell className={NUMBER}>{index + 1}</TableCell>
-                  <TableCell className={NUMBER}>{distance(split.distance_m)}</TableCell>
+                  <TableCell className={NUMBER}>{withUnit("distance", distance(split.distance_m))}</TableCell>
                   <TableCell className={NUMBER}>{duration(split.moving_s)}</TableCell>
-                  <TableCell className={NUMBER}>{pace(split.pace_s_per_km)}</TableCell>
+                  <TableCell className={NUMBER}>{withUnit("pace", pace(split.pace_s_per_km))}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -44,9 +44,9 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
               {laps.map((lap) => (
                 <TableRow key={lap.number}>
                   <TableCell className={NUMBER}>{lap.number}</TableCell>
-                  <TableCell className={NUMBER}>{lap.distance_m === null ? "-" : distance(lap.distance_m)}</TableCell>
-                  <TableCell className={NUMBER}>{lap.elapsed_s === null ? "-" : duration(lap.elapsed_s)}</TableCell>
-                  <TableCell className={NUMBER}>{pace(lap.pace_s_per_km)}</TableCell>
+                  <TableCell className={NUMBER}>{withUnit("distance", distance(lap.distance_m))}</TableCell>
+                  <TableCell className={NUMBER}>{duration(lap.elapsed_s)}</TableCell>
+                  <TableCell className={NUMBER}>{withUnit("pace", pace(lap.pace_s_per_km))}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -102,7 +102,7 @@ function Zones({ zones }: { zones: Zone[] }) {
                 )}
               </TableCell>
               <TableCell className={NUMBER}>{duration(zone.elapsed_s)}</TableCell>
-              <TableCell className={NUMBER}>{percent(zone.share)}</TableCell>
+              <TableCell className={NUMBER}>{withUnit("zone_share", zoneShare(zone.share))}</TableCell>
             </TableRow>
           ))}
         </TableBody>

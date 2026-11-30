@@ -14,7 +14,7 @@ import { apiDays, LOAD_RANGES, type LoadRange, rangeLabel } from "@/features/tra
 import { useGetTrainingLoad } from "@/lib/api/endpoints/training-load/training-load.gen";
 import type { Load } from "@/lib/api/model/load.gen";
 import type { TrainingLoad as TrainingLoadData } from "@/lib/api/model/training-load.gen";
-import { wholeNumber } from "@/lib/format";
+import { trainingLoad } from "@/lib/format";
 
 export function TrainingLoad({ range }: { range: LoadRange }) {
   const query = useGetTrainingLoad({ days: apiDays(range) }, { query: { placeholderData: keepPreviousData } });
@@ -94,8 +94,8 @@ function LoadSection({
       <RangeNav range={range} />
       <div aria-busy={loading} className="transition-opacity duration-150 aria-busy:opacity-60">
         <Figures columns={4}>
-          <Figure label="Fitness" value={wholeNumber(load.today.fitness)} />
-          <Figure label="Fatigue" value={wholeNumber(load.today.fatigue)} />
+          <Figure label="Fitness" value={trainingLoad(load.today.fitness)} />
+          <Figure label="Fatigue" value={trainingLoad(load.today.fatigue)} />
           <Figure label="Form" value={shownForm(load.today)} />
           <Figure label="Activities" value={load.activities} />
         </Figures>

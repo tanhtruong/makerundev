@@ -91,12 +91,11 @@ def summary(
             continue
         analysis = analyse(activity, body_mass_kg=body_mass)
         result = analysis.summary
-        heart_rate = f"{result.avg_heart_rate:.0f} bpm" if result.avg_heart_rate else "-"
-        climb = "-" if result.elevation_gain_m is None else f"+{result.elevation_gain_m:.0f} m"
         line = (
             f"{path.name}  {activity.start_time:%Y-%m-%d %H:%M}  {activity.sport.value}  "
             f"{format.distance(result.distance_m, units)}  {format.duration(result.moving_s)}  "
-            f"{format.pace(result.pace_s_per_km, units)}  {heart_rate}  {climb}"
+            f"{format.pace(result.pace_s_per_km, units)}  "
+            f"{format.heart_rate(result.avg_heart_rate)}  {format.metres(result.elevation_gain_m)}"
         )
         if long:
             line += (
@@ -136,8 +135,8 @@ def splits_command(file: File, units: Units = format.Unit.KM) -> None:
 def laps(file: File, units: Units = format.Unit.KM) -> None:
     rows = [
         (
-            format.distance(lap.distance_m, units) if lap.distance_m is not None else "-",
-            format.duration(lap.elapsed_s) if lap.elapsed_s is not None else "-",
+            format.distance(lap.distance_m, units),
+            format.duration(lap.elapsed_s),
             format.pace(lap.pace_s_per_km, units),
         )
         for lap in _load(file).laps
@@ -188,7 +187,7 @@ def zones(
             f"Zone {zone.number}",
             format.zone_range(zone.number - 1, boundaries),
             format.duration(zone.seconds),
-            f"{zone.share * 100:.0f}%",
+            format.zone_share(zone.share),
         )
         for zone in zone_times
     ]
@@ -211,7 +210,7 @@ def trimp_command(
     score = trimp(_load(file), resting_hr, max_hr, coefficients)
     if score is None:
         _no_heart_rate(file)
-    typer.echo(f"{score:.0f}")
+    typer.echo(format.trimp(score))
 
 
 @app.command(help="Write the normalised record stream to .csv or .parquet.")
