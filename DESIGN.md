@@ -168,7 +168,7 @@ Chart lines take hues from a validated categorical palette, stepped separately f
 - **Headline figure** (Barlow Condensed 700, 1.875rem, line-height 1): the single number of a figures row, such as fitness or VDOT.
 - **Label** (Barlow Semi Condensed 600, 0.75rem, tracking 0.08em, uppercase): table column headers and the names in a figures row, in Stand Grey.
 - **Control** (Barlow 500, 0.875rem): button text.
-- **Secondary** (Barlow 400, 0.875rem, Stand Grey): the date and the heart rate folded under the name and the pace on phones. A lead line, such as an empty state's "No activities yet.", is Body at weight 600, not a larger size.
+- **Secondary** (Barlow 400, 0.875rem, Stand Grey): the figures folded into an activity row below `md`. A lead line, such as an empty state's "No activities yet.", is Body at weight 600, not a larger size.
 
 ### Named Rules
 **The Width Ranks Rule.** Hierarchy comes from width and weight within Barlow, not from a second family or large size jumps. Condensed for headings, Semi Condensed for figures and labels, regular width for reading.
@@ -179,7 +179,7 @@ Chart lines take hues from a validated categorical palette, stepped separately f
 
 Content sits in a centred column up to 1400px wide, with a 16px gutter on phones and 40px from the `sm` breakpoint (640px). The page block has 32px of vertical padding on phones and 40px from `sm`. The heading row sits 24px above the import form, with the heading on the left and the count baseline-aligned at the right, the form sits 24px (the section spacing) above the filter bar, and the filter bar 24px above the table. Paging sits 20px below the table: range and total at the left, then Previous, the page numbers and Next at the right.
 
-Tables are dense. Cells have 10px padding, headers are 40px tall, and text never wraps except the activity name and header units on phones. Below `sm` the date folds under the name and heart rate under pace, as "HR (bpm)" under the Pace header. Below `md` (768px) sport, moving time, climb and TRIMP are hidden, and a Sort select stands in for their headers. The lane column takes about a third of the table width.
+Tables are dense. Cells have 10px padding, headers are 40px tall, and text never wraps except the activity name and header units on phones. Below `md` (768px) the list keeps Name, Distance and Pace and folds the rest in, top-aligned: sport and date under the name ("Ride · 17 Nov 2026 09:00", breaking after the dot), moving time and climb under the distance, heart rate and TRIMP under the pace. Each fold has a header line of its own, as "HR (bpm)" under Pace, and keeps its line with "-" when missing. A Sort select stands in for the hidden headers. The lane column takes about a third of the table width.
 
 The top bar is 56px tall from `sm`. On phones the wordmark sits above a wrapping row of nav links.
 
@@ -218,7 +218,7 @@ Quiet and functional. They sit beside data and never outshout it. There is no fi
 - **Dates:** semibold, with the time in Stand Grey beside them.
 
 ### Lane bar (signature)
-The run's distance drawn true to scale. A 2px Start Line Ink start line runs down the left of the column. From it, a square-ended 8px Lane Red bar extends to `distance / longest distance on the page` of the track width. The distance figure sits at the right of the track on desktop and above the bar on phones. The bar is decorative to assistive technology, and the figure carries the value.
+The run's distance drawn true to scale. A 2px Start Line Ink start line runs down the left of the column. From it, a square-ended 8px Lane Red bar extends to `distance / longest distance on the page` of the track width. The distance figure sits at the right of the track on desktop; below `md` the bar runs under the distance and its folds. The bar is decorative to assistive technology, and the figure carries the value.
 
 **The True Length Rule.** A lane bar's length is the exact ratio to the page's longest run. Never round its ends, add a gradient, a track background or a minimum stub, or scale it to anything other than distance.
 
