@@ -47,6 +47,7 @@ function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
     zones: [],
     series: [],
     series_bounds: { pace_s_per_km: null, heart_rate_bpm: null, altitude_m: null },
+    pace_window_s: 30,
     route: null,
     route_shape: null,
     ...overrides,
@@ -107,7 +108,7 @@ describe("the activity page", () => {
     [
       "a ride leaves out the running-only figures",
       detail({}),
-      ["Distance", "Moving time", "Pace", "Avg power", "Avg heart rate", "Climb", "Elapsed", "TRIMP"],
+      ["Distance", "Moving time", "Pace", "Avg power", "Avg heart rate", "Climb", "Elapsed time", "TRIMP"],
     ],
     [
       "a run shows grade-adjusted pace, estimated power and decoupling",
@@ -116,13 +117,13 @@ describe("the activity page", () => {
         "Distance",
         "Moving time",
         "Pace",
-        "Grade-adjusted pace",
+        "Grade-adjusted pace est.",
         "Avg power",
         "Estimated power",
         "Avg heart rate",
         "Aerobic decoupling",
         "Climb",
-        "Elapsed",
+        "Elapsed time",
         "TRIMP",
       ],
     ],
@@ -136,5 +137,57 @@ describe("the activity page", () => {
         .getAllByRole("term")
         .map((term) => term.textContent),
     ).toEqual(terms);
+  });
+
+  it("puts a split's moving time and a lap's elapsed time under headings that name them", async () => {
+    renderActivity(
+      detail({
+        splits: [{ distance_m: 1000, moving_s: 325, elapsed_s: 420, pace_s_per_km: 325 }],
+        laps: [{ number: 1, distance_m: 1600, elapsed_s: 600, pace_s_per_km: 375 }],
+      }),
+      "Europe/Copenhagen",
+    );
+
+    const grid = (name: string) =>
+      within(screen.getByRole("region", { name }))
+        .getAllByRole("row")
+        .map((row) => Array.from(row.querySelectorAll("th, td"), (cell) => cell.textContent));
+
+    expect(await screen.findByRole("region", { name: "Splits" })).toBeInTheDocument();
+    expect(grid("Splits")).toEqual([
+      ["Split", "Distance (km)", "Moving time", "Moving pace (min/km)"],
+      ["1", "1.00", "5:25", "5:25"],
+    ]);
+    expect(grid("Laps")).toEqual([
+      ["Lap", "Distance (km)", "Elapsed time", "Elapsed pace (min/km)"],
+      ["1", "1.60", "10:00", "6:15"],
+    ]);
+  });
+
+  it.each([
+    [
+      "names the paces beyond the axis",
+      [21, 250, 260, 300, 1667],
+      "4:10 /km - 5:00 /km · 0:21 /km and 27:47 /km off scale",
+    ],
+    ["names no pace when every one fits the axis", [250, 260, 300], "4:10 /km - 5:00 /km"],
+  ])("the pace chart's caption %s", async (_, paces, caption) => {
+    renderActivity(
+      detail({
+        sport: "running",
+        is_running: true,
+        series: paces.map((pace, index) => ({
+          distance_m: index * 100,
+          elapsed_s: index * 30,
+          pace_s_per_km: pace,
+          heart_rate_bpm: null,
+          altitude_m: null,
+        })),
+        series_bounds: { pace_s_per_km: { low: 250, high: 300 }, heart_rate_bpm: null, altitude_m: null },
+      }),
+      "Europe/Copenhagen",
+    );
+
+    expect((await screen.findByTestId("pace_s_per_km-readout")).textContent).toBe(caption);
   });
 });

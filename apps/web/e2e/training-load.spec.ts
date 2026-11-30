@@ -68,8 +68,8 @@ test("training load shows current performance, switches range in the URL and lis
     page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Training load" }),
   ).toHaveAttribute("aria-current", "page");
   const performance = page.getByRole("region", { name: "Performance, last 6 weeks" });
-  await expect(performance).toContainText(`VDOT52.21 km in 3:20, reps.tcx, ${LOCAL_DAY.format(reps)}`);
-  await expect(performance).toContainText("Critical speed4:32 /kmD′ 213 m");
+  await expect(performance).toContainText(`VDOT est.52.21 km in 3:20, reps.tcx, ${LOCAL_DAY.format(reps)}`);
+  await expect(performance).toContainText("Critical speed est.4:32 /kmD′ est. 213 m");
   await expect(performance.getByRole("list", { name: "Critical speed fitted on" }).getByRole("listitem")).toHaveText([
     `1 km in 3:20, reps.tcx, ${LOCAL_DAY.format(reps)}`,
     `1 mile in 6:42, tempo.tcx, ${LOCAL_DAY.format(tempo)}`,
@@ -78,15 +78,15 @@ test("training load shows current performance, switches range in the URL and lis
 
   const ranges = page.getByRole("navigation", { name: "Range" });
   const load = page.getByRole("region", { name: "Fitness, fatigue and form" });
-  const weeks = page.getByRole("table", { name: "By week" }).getByRole("row");
+  const weeks = page.getByRole("table", { name: "By week" }).getByRole("rowgroup").last().getByRole("row");
   await expect(ranges.getByRole("link", { name: "180 days" })).toHaveAttribute("aria-current", "page");
-  await expect(weeks).toHaveCount(27);
+  await expect(weeks).toHaveCount(26);
   await expect(page.getByRole("img", { name: "Fitness and fatigue by day" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Form by day" })).toBeVisible();
 
   await ranges.getByRole("link", { name: "90 days" }).click();
   await expect(page).toHaveURL(/\/load\?days=90$/);
-  await expect(weeks).toHaveCount(14);
+  await expect(weeks).toHaveCount(13);
   await expect(load).toContainText("Activities2");
   await expect(load).not.toContainText("had no heart rate");
 
@@ -98,5 +98,5 @@ test("training load shows current performance, switches range in the URL and lis
 
   await page.goto("/load?days=7");
   await expect(ranges.getByRole("link", { name: "180 days" })).toHaveAttribute("aria-current", "page");
-  await expect(weeks).toHaveCount(27);
+  await expect(weeks).toHaveCount(26);
 });

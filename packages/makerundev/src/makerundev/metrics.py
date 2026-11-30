@@ -17,6 +17,7 @@ MAX_GAP_S = 30.0
 MOVING_SPEED_MPS = 0.5
 ELEVATION_THRESHOLD_M = 3.0
 GRADE_WINDOW_M = 60.0
+SPLIT_REMAINDER_MIN_M = 10.0
 MAX_RUNNING_GRADE = 0.45
 MINETTI_COST = (155.4, -30.4, -43.3, 46.3, 19.5, 3.6)
 FLAT_RUNNING_COST_J_PER_KG_M = 0.98
@@ -54,8 +55,8 @@ class Summary:
     avg_ground_contact_time: float | None
     avg_vertical_oscillation: float | None
     avg_step_length: float | None
-    elevation_gain_m: float
-    elevation_loss_m: float
+    elevation_gain_m: float | None
+    elevation_loss_m: float | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +123,8 @@ def summarize(activity: Activity) -> Summary:
     moving_s = float(moving_weights.sum())
     heart_rate = _column(activity, "heart_rate")
     altitude = _column(activity, "altitude")
-    gain, loss = elevation_change(altitude)
+    change = elevation_change(altitude)
+    gain, loss = change if change is not None else (None, None)
     return Summary(
         distance_m=distance,
         elapsed_s=float(_elapsed(activity)[-1]),
@@ -217,34 +219,35 @@ def _window_grade(distance: FloatArray, heights: FloatArray) -> FloatArray:
 
 def elevation_change(
     altitudes: Sequence[float] | FloatArray, threshold_m: float = ELEVATION_THRESHOLD_M
-) -> tuple[float, float]:
-    values = [float(a) for a in altitudes if not np.isnan(a)]
-    if not values:
-        return 0.0, 0.0
-    gain = loss = 0.0
+) -> tuple[float, float] | None:
+    values = [round(float(a) * 1000) for a in altitudes if not np.isnan(a)]
+    if len(values) < 2:
+        return None
+    threshold_mm = round(threshold_m * 1000)
+    gain = loss = 0
     pivot = candidate = values[0]
     trend = 0
     for altitude in values[1:]:
         if trend == 0:
-            if abs(altitude - pivot) >= threshold_m:
+            if abs(altitude - pivot) >= threshold_mm:
                 trend = 1 if altitude > pivot else -1
                 candidate = altitude
         elif trend == 1:
             if altitude > candidate:
                 candidate = altitude
-            elif candidate - altitude >= threshold_m:
+            elif candidate - altitude >= threshold_mm:
                 gain += candidate - pivot
                 pivot, candidate, trend = candidate, altitude, -1
         elif altitude < candidate:
             candidate = altitude
-        elif altitude - candidate >= threshold_m:
+        elif altitude - candidate >= threshold_mm:
             loss += pivot - candidate
             pivot, candidate, trend = candidate, altitude, 1
     if trend == 1:
         gain += candidate - pivot
     elif trend == -1:
         loss += pivot - candidate
-    return gain, loss
+    return gain / 1000, loss / 1000
 
 
 def _at_distance(distance: FloatArray, values: FloatArray, targets: FloatArray) -> FloatArray:
@@ -309,7 +312,7 @@ def splits(activity: Activity, every_m: float = 1000.0) -> list[Split]:
     steps = _intervals(activity)
     moving = np.concatenate(([0.0], np.cumsum(np.where(steps.moving, steps.seconds, 0.0))))
     marks = np.arange(1, int(total // every_m) + 1) * every_m
-    marks = marks[marks < total]
+    marks = marks[total - marks >= SPLIT_REMAINDER_MIN_M]
     ends_m = np.append(marks, total)
     ends_elapsed = np.append(_at_distance(distance, elapsed, distance[0] + marks), elapsed[-1])
     ends_moving = np.append(_at_distance(distance, moving, distance[0] + marks), moving[-1])
@@ -408,9 +411,9 @@ def training_load(
     rows = []
     for day in days:
         load = daily_loads.get(day, 0.0)
-        form = fitness - fatigue
         fitness += (load - fitness) / FITNESS_DAYS
         fatigue += (load - fatigue) / FATIGUE_DAYS
+        form = fitness - fatigue
         rows.append(
             {"date": day, "load": load, "fitness": fitness, "fatigue": fatigue, "form": form}
         )

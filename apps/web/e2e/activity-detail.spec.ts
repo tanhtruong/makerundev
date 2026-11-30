@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { gpx } from "./gpx";
 import { expect, test } from "./server";
 
@@ -10,6 +13,15 @@ const SETTINGS = {
   body_mass_kg: 70,
   timezone: "America/New_York",
 };
+
+const GAP_ENTRY = "**Grade-adjusted pace** (GAP) - ";
+
+function gapDefinition(): string {
+  const glossary = readFileSync(path.resolve(import.meta.dirname, "../../../GLOSSARY.md"), "utf8");
+  const line = glossary.split("\n").find((entry) => entry.startsWith(GAP_ENTRY));
+  if (!line) throw new Error("GLOSSARY.md has no grade-adjusted pace entry");
+  return line.slice(GAP_ENTRY.length);
+}
 
 function tempo(): string {
   let point = 0;
@@ -39,13 +51,22 @@ test("an activity page draws the run, links its charts on hover and excludes it 
   const summary = page.getByLabel("Summary");
   await expect(summary.getByRole("definition").first()).toHaveText("3.00 km");
   await expect(summary.getByText("3.57 W/kg")).toBeVisible();
+  await expect(summary.getByRole("term").filter({ hasText: "Grade-adjusted pace" })).toHaveText(
+    "Grade-adjusted pace est.",
+  );
+  await summary.getByRole("button", { name: "Grade-adjusted pace" }).focus();
+  await page.keyboard.press("Enter");
+  const definition = page.getByRole("dialog", { name: "Grade-adjusted pace" });
+  await expect(definition).toHaveText(`Grade-adjusted pace Estimate${gapDefinition()}`);
+  await page.keyboard.press("Escape");
+  await expect(definition).toBeHidden();
   await expect(page.getByRole("region", { name: "Splits" }).getByRole("row")).toHaveCount(4);
   await expect(page.getByRole("img", { name: "Route shape, north up" })).toBeVisible();
   const zones = page.getByRole("region", { name: "Time in zones" });
   await expect(zones.getByRole("row")).toHaveCount(6);
   await expect(zones.getByTestId("zone-bar")).toHaveCount(2);
 
-  const pace = await page.getByRole("application", { name: "Pace over distance" }).boundingBox();
+  const pace = await page.getByRole("application", { name: "Pace over distance, faster is up" }).boundingBox();
   if (!pace) throw new Error("the pace chart is not on screen");
   const heartRate = page.getByTestId("heart_rate_bpm-readout");
   await expect(heartRate).toHaveText("140 bpm - 155 bpm");

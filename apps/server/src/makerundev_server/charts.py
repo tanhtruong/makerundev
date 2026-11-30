@@ -1,3 +1,4 @@
+import datetime as dt
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -43,6 +44,9 @@ def route_shape(positions: Sequence[tuple[float, float]]) -> RouteShape:
 
 
 SERIES_BUCKETS = 500
+PACE_WINDOW_S = 30
+MOVING_SPEED = 0.5
+OUTLIER_FENCE = 3.0
 SERIES_VALUES = ("pace_s_per_km", "heart_rate_bpm", "altitude_m")
 
 
@@ -69,16 +73,26 @@ class SeriesBounds:
 
 
 def _chart_frame(records: pl.DataFrame) -> pl.DataFrame:
+    moving = pl.when(pl.col("speed") > MOVING_SPEED).then(pl.col("speed"))
+    smoothed = records.rolling(
+        "timestamp",
+        period=dt.timedelta(seconds=PACE_WINDOW_S),
+        offset=-dt.timedelta(seconds=PACE_WINDOW_S / 2),
+        closed="left",
+    ).agg(moving.mean().alias("smoothed_speed"))["smoothed_speed"]
     return (
         records.with_columns(
             elapsed_s=(pl.col("timestamp") - pl.col("timestamp").first()).dt.total_microseconds()
-            / 1e6
+            / 1e6,
+            smoothed_speed=smoothed,
         )
         .filter(pl.col("distance").is_not_null())
         .select(
             distance_m=pl.col("distance"),
             elapsed_s=pl.col("elapsed_s"),
-            pace_s_per_km=pl.when(pl.col("speed") > 0.5).then(1000 / pl.col("speed")),
+            pace_s_per_km=pl.when(pl.col("speed") > MOVING_SPEED).then(
+                1000 / pl.col("smoothed_speed")
+            ),
             heart_rate_bpm=pl.col("heart_rate"),
             altitude_m=pl.col("altitude"),
         )
@@ -121,18 +135,22 @@ def chart_series(records: pl.DataFrame) -> list[SeriesRow]:
     return rows
 
 
+def _bounds(frame: pl.DataFrame, values: pl.Expr) -> Bounds | None:
+    low, high = frame.select(values.min(), values.max().alias("high")).row(0)
+    return None if low is None else Bounds(low=low, high=high)
+
+
+def _fenced(name: str) -> pl.Expr:
+    values = pl.col(name)
+    first, third = values.quantile(0.25, "linear"), values.quantile(0.75, "linear")
+    reach = OUTLIER_FENCE * (third - first)
+    return values.filter(values.is_between(first - reach, third + reach))
+
+
 def series_bounds(records: pl.DataFrame) -> SeriesBounds:
     frame = _chart_frame(records)
-
-    def bounds(name: str, low: float, high: float) -> Bounds | None:
-        values = pl.col(name).drop_nulls()
-        lowest, highest = frame.select(
-            values.quantile(low, "linear"), values.quantile(high, "linear").alias("high")
-        ).row(0)
-        return None if lowest is None else Bounds(low=lowest, high=highest)
-
     return SeriesBounds(
-        pace_s_per_km=bounds("pace_s_per_km", 0.02, 0.98),
-        heart_rate_bpm=bounds("heart_rate_bpm", 0.0, 1.0),
-        altitude_m=bounds("altitude_m", 0.0, 1.0),
+        pace_s_per_km=_bounds(frame, _fenced("pace_s_per_km")),
+        heart_rate_bpm=_bounds(frame, pl.col("heart_rate_bpm")),
+        altitude_m=_bounds(frame, pl.col("altitude_m")),
     )

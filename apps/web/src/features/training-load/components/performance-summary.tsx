@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 
+import { MetricTerm } from "@/components/metric-term";
 import { Figure, Figures, SectionHeading } from "@/features/training-load/components/figures";
 import { activityCount } from "@/features/training-load/utils/count";
 import type { Performance } from "@/lib/api/model/performance.gen";
 import type { PerformanceEffort } from "@/lib/api/model/performance-effort.gen";
-import { calendarDay, decimal, distanceName, duration, pace, wholeNumber } from "@/lib/format";
+import { calendarDay, distanceName, duration, metres, pace, vdot as vdotFigure, withUnit } from "@/lib/format";
 
 const NO_VDOT = "No run in the last 6 weeks with an effort of 3 minutes to 5 hours.";
 const NO_FIT_REASONS = {
@@ -29,18 +30,21 @@ export function PerformanceSummary({ performance }: { performance: Performance }
       <SectionHeading id="performance-heading">Performance, last 6 weeks</SectionHeading>
       <Figures columns={2}>
         <Figure
-          label="VDOT"
-          value={vdot === null ? undefined : decimal(vdot, 1)}
+          label={<MetricTerm term="VDOT" />}
+          value={vdot === null ? undefined : vdotFigure(vdot)}
           detail={vdot_effort && <EffortLink effort={vdot_effort} />}
           missing={NO_VDOT}
         />
         <Figure
-          label="Critical speed"
-          value={critical_speed ? pace(critical_speed.pace_s_per_km) : undefined}
+          label={<MetricTerm term="Critical speed" />}
+          value={critical_speed ? withUnit("pace", pace(critical_speed.pace_s_per_km)) : undefined}
           detail={
             critical_speed && (
               <>
-                D<span className="font-[system-ui]">′</span> {wholeNumber(critical_speed.d_prime_m, "m")}
+                <MetricTerm term="D′">
+                  D<span className="font-[system-ui]">′</span>
+                </MetricTerm>{" "}
+                {withUnit("metres", metres(critical_speed.d_prime_m))}
               </>
             )
           }

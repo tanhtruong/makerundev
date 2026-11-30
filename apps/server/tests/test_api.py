@@ -65,13 +65,14 @@ def test_a_page_outside_the_limits_is_refused(client, params):
 
 
 def steady(
-    speed: float, seconds: int, hr: int | None = 140, climb: float = 0.0
+    speed: float, seconds: int, hr: int | None = 140, climb: float | None = 0.0
 ) -> list[dict[str, float]]:
     steps = seconds // 10
     rows = []
     for i in range(steps + 1):
         row = {"t": i * 10.0, "distance": i * 10.0 * speed, "speed": speed}
-        row["altitude"] = 10.0 + climb * i / steps
+        if climb is not None:
+            row["altitude"] = 10.0 + climb * i / steps
         if hr is not None:
             row["hr"] = hr
         rows.append(row)
@@ -277,7 +278,7 @@ def varied(tmp_path, make_fit):
         ("x.fit", 2, steady(2.5, 600, hr=160, climb=60)),
         ("y.fit", 4, steady(4.0, 1500, hr=130, climb=40)),
         ("z.fit", 1, steady(3.0, 3000, hr=145, climb=20)),
-        ("n.fit", 3, steady(1.0, 1300, hr=None)),
+        ("n.fit", 3, steady(1.0, 1300, hr=None, climb=None)),
     ]
     for filename, day, rows in runs:
         upload(client, filename, make_fit(rows, start=at(day)))
@@ -292,7 +293,7 @@ def varied(tmp_path, make_fit):
         ("moving_s", "xnyz", "zynx"),
         ("pace_s_per_km", "yzxn", "nxzy"),
         ("avg_heart_rate_bpm", "yzxn", "xzyn"),
-        ("elevation_gain_m", "nzyx", "xyzn"),
+        ("elevation_gain_m", "zyxn", "xyzn"),
         ("trimp", "xyzn", "zyxn"),
     ],
 )

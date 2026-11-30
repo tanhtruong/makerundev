@@ -78,17 +78,12 @@ def test_training_load_api_returns_days_weeks_bounds_and_current_performance(tmp
     def day(date: str, load: float, after: int) -> dict[str, object]:
         fitness = trimp / 42 * (41 / 42) ** after
         fatigue = trimp / 7 * (6 / 7) ** after
-        form = (
-            0.0
-            if after == 0
-            else trimp / 42 * (41 / 42) ** (after - 1) - trimp / 7 * (6 / 7) ** (after - 1)
-        )
         return {
             "date": date,
             "trimp": load,
             "fitness": pytest.approx(fitness),
             "fatigue": pytest.approx(fatigue),
-            "form": pytest.approx(form),
+            "form": pytest.approx(fitness - fatigue),
         }
 
     assert len(load["days"]) == 10

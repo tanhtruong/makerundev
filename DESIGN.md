@@ -14,7 +14,7 @@ colors:
   tartan-foreground: "#ffffff"
   lane: "#c8462b"
   series-fitness: "#2a78d6"
-  series-fatigue: "#1baf7a"
+  series-fatigue: "#159a6b"
   series-form: "#6250d6"
 typography:
   display:
@@ -121,7 +121,6 @@ State is shown by form as well as colour. The active page has an underline, and 
 **Key Characteristics:**
 - Tartan top bar with a 3px lane-white line under it, then a 6px band of tartan.
 - One accent with one job; the rest of the page is three ink values on a warm off-white ground.
-- Hairline 1px rules between rows and a heavier rule under table headers.
 - Barlow superfamily: Condensed for headings, Semi Condensed for figures and labels, regular width for prose.
 - Tabular figures everywhere, numbers right-aligned in their columns.
 - Square, flat, shadowless surfaces; a 4px radius only on buttons.
@@ -145,7 +144,7 @@ A warm off-white ground and near-black ink, with tartan red kept for place and d
 - **Lane White** (tartan-foreground): text, underlines and the lane line on the tartan bar.
 
 ### Series
-Chart lines take hues from a validated categorical palette, stepped separately for each mode: **Fitness** blue (#2a78d6, dark #3987e5), **Fatigue** aqua (#1baf7a, dark #199e70) and **Form** violet (#6250d6, dark #9085e9). Fitness and fatigue share a chart and pass the colour-blind and normal-vision separation checks in both modes. Aqua sits under 3:1 on the light ground, so a chart with two or more series also carries a legend and a direct label at each line end, and the same numbers are in the table below the charts. A chart with one series, such as Form, needs neither: its caption names it.
+Chart lines take hues from a validated categorical palette, stepped separately for each mode: **Fitness** blue (#2a78d6, dark #3987e5), **Fatigue** aqua (#159a6b, dark #199e70) and **Form** violet (#6250d6, dark #9085e9). Every series is at least 3:1 against the ground in both modes. Fitness and fatigue share a chart and pass the colour-blind and normal-vision separation checks in both modes. A chart with two or more series also carries a legend and a direct label at each line end, and the same numbers are in the table below the charts. A chart with one series, such as Form, needs neither: its caption names it.
 
 ### Named Rules
 **The One Job Rule.** Tartan red marks where you are and how far you went: the top bar, the lane bar and the text selection. Never use it for buttons, links, badges, status or decoration.
@@ -169,7 +168,7 @@ Chart lines take hues from a validated categorical palette, stepped separately f
 - **Headline figure** (Barlow Condensed 700, 1.875rem, line-height 1): the single number of a figures row, such as fitness or VDOT.
 - **Label** (Barlow Semi Condensed 600, 0.75rem, tracking 0.08em, uppercase): table column headers and the names in a figures row, in Stand Grey.
 - **Control** (Barlow 500, 0.875rem): button text.
-- **Secondary** (Barlow 400, 0.875rem, Stand Grey): the date and the heart rate folded under the name and the pace on phones. A lead line, such as an empty state's "No activities yet.", is Body at weight 600, not a larger size.
+- **Secondary** (Barlow 400, 0.875rem, Stand Grey): the figures folded into an activity row below `md`. A lead line, such as an empty state's "No activities yet.", is Body at weight 600, not a larger size.
 
 ### Named Rules
 **The Width Ranks Rule.** Hierarchy comes from width and weight within Barlow, not from a second family or large size jumps. Condensed for headings, Semi Condensed for figures and labels, regular width for reading.
@@ -180,7 +179,7 @@ Chart lines take hues from a validated categorical palette, stepped separately f
 
 Content sits in a centred column up to 1400px wide, with a 16px gutter on phones and 40px from the `sm` breakpoint (640px). The page block has 32px of vertical padding on phones and 40px from `sm`. The heading row sits 24px above the import form, with the heading on the left and the count baseline-aligned at the right, the form sits 24px (the section spacing) above the filter bar, and the filter bar 24px above the table. Paging sits 20px below the table: range and total at the left, then Previous, the page numbers and Next at the right.
 
-Tables are dense. Cells have 10px padding, headers are 40px tall, and text never wraps except the activity name on phones. Columns drop out by width rather than the table turning into cards. Below `sm` the date folds under the name and heart rate folds under pace. Below `md` (768px) sport, moving time, climb and TRIMP are hidden, and a Sort select stands in for their headers. The lane column takes about a third of the table width.
+Tables are dense. Cells have 10px padding, headers are 40px tall, and text never wraps except the activity name and header units on phones. Below `md` (768px) the list keeps Name, Distance and Pace and folds the rest in, top-aligned: sport and date under the name ("Ride · 17 Nov 2026 09:00", breaking after the dot), moving time and climb under the distance, heart rate and TRIMP under the pace. Each fold has a header line of its own, as "HR (bpm)" under Pace, and keeps its line with "-" when missing. A Sort select stands in for the hidden headers. The lane column takes about a third of the table width.
 
 The top bar is 56px tall from `sm`. On phones the wordmark sits above a wrapping row of nav links.
 
@@ -213,12 +212,13 @@ Quiet and functional. They sit beside data and never outshout it. There is no fi
 - **Lane line:** the bar ends in a 3px Lane White line and then a 6px band of tartan.
 
 ### Data table
-- **Header row:** Label type in Stand Grey, 40px tall, with a 1px Start Line Ink rule under it. A sortable header is a link that underlines on hover; the sorted one turns Track Ink with an arrow, before the label over figures and after it otherwise, and the space for the arrow is kept on every sortable header so labels never shift. Numeric headers are right-aligned over their figures; the lane column is headed "Distance", right-aligned over the distance figure, and the bar carries no label of its own.
+- **Header row:** Label type in Stand Grey, 40px tall, with a 1px Start Line Ink rule under the last row. A sortable header is a link that underlines on hover; the sorted one turns Track Ink with an arrow, before the label over figures and after it otherwise, and the space for the arrow is kept on every sortable header so labels never shift. Numeric headers are right-aligned over their figures; the lane column is headed "Distance (km)", right-aligned over the distance figure, and the bar carries no label of its own.
+- **Units:** once, in the header and in their own case: "Pace (min/km)"; cells hold bare figures. Columns sharing a unit share one spanning header over a Hairline. Clock and TRIMP columns have none; a mixed-unit column keeps units in cells.
 - **Rows:** 1px Hairline dividers, 10px cell padding and Infield Wash on hover over 150ms. The whole row is the link target, through the name link stretched across the row. The link underlines on hover.
-- **Figures:** right-aligned in Figure type. Dates are semibold with the time in Stand Grey beside them.
+- **Dates:** semibold, with the time in Stand Grey beside them.
 
 ### Lane bar (signature)
-The run's distance drawn true to scale. A 2px Start Line Ink start line runs down the left of the column. From it, a square-ended 8px Lane Red bar extends to `distance / longest distance on the page` of the track width. The distance figure sits at the right of the track on desktop and above the bar on phones. The bar is decorative to assistive technology, and the figure carries the value.
+The run's distance drawn true to scale. A 2px Start Line Ink start line runs down the left of the column. From it, a square-ended 8px Lane Red bar extends to `distance / longest distance on the page` of the track width. The distance figure sits at the right of the track on desktop; below `md` the bar runs under the distance and its folds. The bar is decorative to assistive technology, and the figure carries the value.
 
 **The True Length Rule.** A lane bar's length is the exact ratio to the page's longest run. Never round its ends, add a gradient, a track background or a minimum stub, or scale it to anything other than distance.
 
@@ -248,10 +248,11 @@ Rows above the activity table, closed by a Hairline rule. Each row starts with a
 
 ### Line chart
 - **Marks:** 2px series lines with no dots; a hovered day gets a dot on each line.
-- **Axes:** no axis lines or tick marks. The value axis shows only its ends (and zero when it crosses zero) in Stand Grey, with Hairline grid lines at those values. The scale comes from the API, never from the chart library's auto-scaling. The first and last dates sit under the plot.
+- **Axes:** no axis lines or tick marks. The value axis sits left, 40px wide: at most five ticks on round values (pace on the clock), each on a Hairline grid line, inside the API's range, never auto-scaled; a pace range narrower than 60 s/km widens to 60 s/km around its middle, so rounding never reads as noise. Tick labels are Stand Grey figures; the caption names the unit. Distances tick on round kilometres from 0, at least 48px apart. Dates tick monthly ("Jan", the year on the first tick and January), then by quarter, half year or year. Pace runs upside down; its caption says "30 s average", which opens the Pace chart definition, and "↑ faster".
 - **Labels:** with two or more series, a legend above and a direct label at each line's end; the upper series' label sits above the lower one's. A single series is named by the caption alone.
 - **Hover:** a 1px ink crosshair and a tooltip with a 1px Start Line Ink border on the ground, listing the day and every value, the series named in Stand Grey with a short line in its colour and the figure in Track Ink.
 - **Zero:** a chart that crosses zero draws it as a 1px Start Line Ink rule.
+- **Off scale:** a value beyond the axis is pinned to the plot's edge, and each stretch of them gets one small triangle in the line's colour, on the edge and pointing out, under its most extreme value. At rest the caption follows the range with the extremes, "· 0:21 /km off scale"; hover shows the true value.
 
 ### Loading, empty and error states
 - **Loading:** eight placeholder rows of Infield Wash blocks, square, under an ink top rule, with no shimmer.

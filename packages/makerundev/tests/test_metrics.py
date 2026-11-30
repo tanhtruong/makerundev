@@ -4,6 +4,7 @@ import math
 
 import pytest
 from makerundev import Activity, Sport
+from makerundev.io import load
 from makerundev.metrics import (
     CriticalSpeed,
     aerobic_decoupling,
@@ -55,6 +56,26 @@ def test_elevation_change_ignores_noise_below_threshold():
     altitudes += [*range(119, 109, -1), 111]
 
     assert elevation_change(altitudes, threshold_m=3.0) == (20.0, 10.0)
+
+
+def test_elevation_change_is_zero_on_flat_ground_and_absent_without_two_altitudes():
+    assert elevation_change([50.0, 50.0, 50.0]) == (0.0, 0.0)
+    assert elevation_change([50.0, float("nan")]) is None
+    assert elevation_change([float("nan"), float("nan")]) is None
+    assert elevation_change([]) is None
+
+
+def test_climb_counts_a_3_m_rise_and_fall_on_the_fit_altitude_grid(make_fit):
+    altitudes = [9.8, 11.8, 12.8, 10.8, 9.8, 11.6, 12.6, 12.6]
+    rows = [
+        {"t": float(i), "distance": i * 3.0, "speed": 3.0, "altitude": altitude}
+        for i, altitude in enumerate(altitudes)
+    ]
+
+    summary = summarize(load(make_fit(rows)))
+
+    assert summary.elevation_gain_m == 3.0
+    assert summary.elevation_loss_m == 3.0
 
 
 def test_best_efforts_interpolate_and_skip_distances_longer_than_the_run():
@@ -166,6 +187,20 @@ def test_splits_end_on_an_exact_kilometre_and_have_no_pace_without_moving_time()
     assert [s.pace_s_per_km for s in result] == [pytest.approx(300.0), None, pytest.approx(300.0)]
 
 
+def test_splits_fold_a_remainder_under_10_m_into_the_split_before_it():
+    sliver = splits(run([*steady(400, 5.0), {"t": 401.0, "distance": 2009.99}]))
+    assert [s.distance_m for s in sliver] == pytest.approx([1000.0, 1009.99])
+    assert [s.elapsed_s for s in sliver] == pytest.approx([200.0, 201.0])
+    assert [s.pace_s_per_km for s in sliver] == pytest.approx([200.0, 201 / 1.00999])
+
+    ten = splits(run([*steady(400, 5.0), {"t": 401.0, "distance": 2010.0}]))
+    assert [s.distance_m for s in ten] == pytest.approx([1000.0, 1000.0, 10.0])
+    assert [s.elapsed_s for s in ten] == pytest.approx([200.0, 200.0, 1.0])
+
+    tiny = splits(run(steady(1, 4.0)))
+    assert [s.distance_m for s in tiny] == pytest.approx([4.0])
+
+
 def test_time_in_zones_splits_recorded_time_by_heart_rate():
     rows = steady(99, 3.0, heart_rate=120)
     rows += steady(200, 3.0, start_t=100.0, start_d=300.0, heart_rate=130)
@@ -187,7 +222,7 @@ def test_aerobic_decoupling_compares_efficiency_of_both_halves_of_a_run():
     assert aerobic_decoupling(run(rows)) == pytest.approx((1 - 140 / 147) * 100, abs=0.01)
 
 
-def test_training_load_fills_rest_days_and_reports_form_going_into_the_day():
+def test_training_load_fills_rest_days_and_reports_form_after_the_day():
     day0 = dt.date(2026, 3, 1)
 
     frame = training_load({day0: 100.0}, start=day0, end=day0 + dt.timedelta(days=1))
@@ -196,7 +231,9 @@ def test_training_load_fills_rest_days_and_reports_form_going_into_the_day():
     assert frame["load"].to_list() == [100.0, 0.0]
     assert frame["fitness"].to_list() == pytest.approx([100 / 42, 100 / 42 * 41 / 42])
     assert frame["fatigue"].to_list() == pytest.approx([100 / 7, 100 / 7 * 6 / 7])
-    assert frame["form"].to_list() == pytest.approx([0.0, 100 / 42 - 100 / 7])
+    assert frame["form"].to_list() == pytest.approx(
+        [100 / 42 - 100 / 7, 100 / 42 * 41 / 42 - 100 / 7 * 6 / 7]
+    )
 
 
 @pytest.mark.parametrize(

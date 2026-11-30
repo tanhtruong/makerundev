@@ -102,11 +102,11 @@ describe("the activity list", () => {
     expect(name && within(name).getByRole("link")).toHaveTextContent("Harbour loop");
     expect(cells.map((cell) => cell.textContent)).toEqual([
       "Run",
-      "10.00 km",
+      "10.0050:0025",
       "50:00",
-      "5:00 /km148 bpm",
+      "5:00148-",
       "148",
-      "25 m",
+      "25",
       "-",
     ]);
     expect(within(unnamed).getByRole("link")).toHaveTextContent("run-1.fit");

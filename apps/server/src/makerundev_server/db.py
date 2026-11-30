@@ -85,7 +85,7 @@ class ActivityRow(Base):
     pace_s_per_km: Mapped[float | None] = mapped_column(Float)
     avg_heart_rate: Mapped[float | None] = mapped_column(Float)
     max_heart_rate: Mapped[float | None] = mapped_column(Float)
-    elevation_gain_m: Mapped[float] = mapped_column(Float)
+    elevation_gain_m: Mapped[float | None] = mapped_column(Float)
     trimp: Mapped[float | None] = mapped_column(Float)
     laps: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON(none_as_null=True))
     best_efforts: Mapped[list[dict[str, float]] | None] = mapped_column(JSON(none_as_null=True))

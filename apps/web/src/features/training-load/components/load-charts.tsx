@@ -1,18 +1,22 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, type TooltipContentProps, XAxis, YAxis } from "recharts";
 
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import { useElementWidth } from "@/hooks/use-element-width";
+import { shownForm } from "@/features/training-load/utils/form";
 import type { Bounds } from "@/lib/api/model/bounds.gen";
 import type { Load } from "@/lib/api/model/load.gen";
 import type { LoadDay } from "@/lib/api/model/load-day.gen";
-import { calendarDay, signed, wholeNumber } from "@/lib/format";
+import { calendarDay, trainingLoad, trimp } from "@/lib/format";
+import { monthTicks, type Tick, tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS, valueTicks } from "@/lib/ticks";
 
-const Y_AXIS_WIDTH = 40;
 const END_LABEL_WIDTH = 64;
 const MARGIN = { top: 10, right: END_LABEL_WIDTH, bottom: 10, left: 0 };
 const PLOT = "aspect-auto h-56 w-full";
 const ACTIVE_DOT = { r: 4, stroke: "var(--background)", strokeWidth: 2 };
 const END_LABEL_GAP = 8;
 const END_LABEL_SEPARATION = 7;
+const DATE_TICK_GAP = 64;
+const DAY_MS = 86_400_000;
 
 const LOAD_CONFIG = {
   fitness: { label: "Fitness", color: "var(--series-fitness)" },
@@ -29,21 +33,40 @@ const TOOLTIP_ROWS: {
   key: Exclude<keyof LoadDay, "date">;
   label: string;
   color?: string;
-  format: (value: number) => string;
+  show: (day: LoadDay) => string;
 }[] = [
-  { key: "fitness", ...LOAD_CONFIG.fitness, format: wholeNumber },
-  { key: "fatigue", ...LOAD_CONFIG.fatigue, format: wholeNumber },
-  { key: "form", ...FORM_CONFIG.form, format: signed },
-  { key: "trimp", label: "TRIMP", format: wholeNumber },
+  { key: "fitness", ...LOAD_CONFIG.fitness, show: (day) => trainingLoad(day.fitness) },
+  { key: "fatigue", ...LOAD_CONFIG.fatigue, show: (day) => trainingLoad(day.fatigue) },
+  { key: "form", ...FORM_CONFIG.form, show: shownForm },
+  { key: "trimp", label: "TRIMP", show: (day) => trimp(day.trimp) },
 ];
+
+type PlottedDay = LoadDay & { time: number };
+
+function plotted(days: LoadDay[]): PlottedDay[] {
+  const timed = days.map((day) => ({ ...day, time: Date.parse(`${day.date}T00:00:00Z`) }));
+  const only = timed.length === 1 ? timed[0] : undefined;
+  return only ? [only, { ...only, time: only.time + DAY_MS }] : timed;
+}
+
+function dateTicks(days: LoadDay[], plotWidth: number): Tick[] {
+  const first = days[0];
+  const last = days.at(-1);
+  if (!first || !last) {
+    return [];
+  }
+  return monthTicks(first.date, last.date, Math.max(2, Math.floor(plotWidth / DATE_TICK_GAP)));
+}
 
 export function LoadCharts({ load }: { load: Load }) {
   const { days, today, bounds } = load;
-  const plottedDays = days.length === 1 ? [...days, ...days] : days;
+  const plottedDays = plotted(days);
   const labelledAbove: Series = today.fitness >= today.fatigue ? "fitness" : "fatigue";
+  const [measured, width] = useElementWidth();
+  const xTicks = dateTicks(days, width - VALUE_AXIS_WIDTH - END_LABEL_WIDTH);
 
   return (
-    <div className="mt-8 space-y-10">
+    <div ref={measured} className="mt-8 space-y-10">
       <figure>
         <Caption title="Fitness and fatigue" unit="TRIMP per day" />
         <ul aria-label="Legend" className="mb-2 flex gap-4 text-sm text-muted-foreground">
@@ -56,7 +79,7 @@ export function LoadCharts({ load }: { load: Load }) {
         </ul>
         <ChartContainer config={LOAD_CONFIG} className={PLOT} role="img" aria-label="Fitness and fatigue by day">
           <LineChart data={plottedDays} margin={MARGIN}>
-            <Grid bounds={bounds.fitness_fatigue} format={wholeNumber} />
+            <Axes bounds={bounds.fitness_fatigue} xTicks={xTicks} />
             <ChartTooltip cursor isAnimationActive={false} content={DayTooltip} />
             {(Object.keys(LOAD_CONFIG) as Series[]).map((series) => (
               <Line
@@ -79,13 +102,12 @@ export function LoadCharts({ load }: { load: Load }) {
             ))}
           </LineChart>
         </ChartContainer>
-        <DateAxis days={days} />
       </figure>
       <figure>
         <Caption title="Form" unit="fitness minus fatigue" />
         <ChartContainer config={FORM_CONFIG} className={PLOT} role="img" aria-label="Form by day">
           <LineChart data={plottedDays} margin={MARGIN}>
-            <Grid bounds={bounds.form} format={signed} />
+            <Axes bounds={bounds.form} xTicks={xTicks} />
             <ReferenceLine y={0} stroke="var(--rule)" strokeWidth={1} />
             <ChartTooltip cursor isAnimationActive={false} content={DayTooltip} />
             <Line
@@ -98,7 +120,6 @@ export function LoadCharts({ load }: { load: Load }) {
             />
           </LineChart>
         </ChartContainer>
-        <DateAxis days={days} />
       </figure>
     </div>
   );
@@ -113,39 +134,18 @@ function Caption({ title, unit }: { title: string; unit: string }) {
   );
 }
 
-function Grid({ bounds, format }: { bounds: Bounds; format: (value: number) => string }) {
-  const ticks = bounds.low < 0 ? [bounds.low, 0, bounds.high] : [bounds.low, bounds.high];
+function Axes({ bounds, xTicks }: { bounds: Bounds; xTicks: Tick[] }) {
   return (
     <>
-      <CartesianGrid vertical={false} />
-      <XAxis dataKey="date" hide />
+      <CartesianGrid vertical={false} syncWithTicks />
+      <XAxis dataKey="time" type="number" domain={["dataMin", "dataMax"]} {...tickProps(xTicks)} />
       <YAxis
         domain={[bounds.low, bounds.high]}
-        ticks={ticks}
-        tickFormatter={(value: number) => format(value)}
-        tickLine={false}
-        axisLine={false}
-        width={Y_AXIS_WIDTH}
+        width={VALUE_AXIS_WIDTH}
         allowDataOverflow
+        {...tickProps(valueTicks(bounds.low, bounds.high, VALUE_TICKS))}
       />
     </>
-  );
-}
-
-function DateAxis({ days }: { days: LoadDay[] }) {
-  const first = days[0];
-  const last = days[days.length - 1];
-  if (!first || !last) {
-    return null;
-  }
-  return (
-    <p
-      className="flex justify-between text-xs text-muted-foreground"
-      style={{ paddingLeft: Y_AXIS_WIDTH, paddingRight: END_LABEL_WIDTH }}
-    >
-      <span>{calendarDay(first.date)}</span>
-      {last !== first && <span>{calendarDay(last.date)}</span>}
-    </p>
   );
 }
 
@@ -172,7 +172,7 @@ function DayTooltip({ active, payload }: TooltipContentProps) {
       <p className="mb-1 font-semibold">{calendarDay(day.date)}</p>
       <dl className="grid grid-cols-[auto_auto] gap-x-4">
         {TOOLTIP_ROWS.map((row) => (
-          <TooltipRow key={row.key} label={row.label} color={row.color} value={row.format(day[row.key])} />
+          <TooltipRow key={row.key} label={row.label} color={row.color} value={row.show(day)} />
         ))}
       </dl>
     </div>

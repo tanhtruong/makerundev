@@ -52,7 +52,7 @@ class ActivitySummary(BaseModel):
     pace_s_per_km: float | None
     avg_heart_rate_bpm: float | None
     max_heart_rate_bpm: float | None
-    elevation_gain_m: float
+    elevation_gain_m: float | None
     trimp: float | None
     external_source: str | None
     external_id: str | None
@@ -151,6 +151,7 @@ class ActivityDetail(ActivitySummary):
     zones: list[Zone]
     series: list[SeriesRow]
     series_bounds: SeriesBounds
+    pace_window_s: int
     route: list[RoutePoint] | None
     route_shape: RouteShape | None
 
@@ -393,6 +394,7 @@ def _detail(
             for point in charts.chart_series(records)
         ],
         series_bounds=SeriesBounds.model_validate(bounds, from_attributes=True),
+        pace_window_s=charts.PACE_WINDOW_S,
         route=[RoutePoint(latitude_deg=lat, longitude_deg=lon) for lat, lon in route]
         if route is not None
         else None,

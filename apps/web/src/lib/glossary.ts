@@ -1,0 +1,83 @@
+export const TERMS = [
+  "Distance",
+  "Moving time",
+  "Elapsed time",
+  "Pace",
+  "Pace chart",
+  "Grade-adjusted pace",
+  "Average power",
+  "Estimated power",
+  "Average heart rate",
+  "Aerobic decoupling",
+  "Climb",
+  "Ground contact time",
+  "Vertical oscillation",
+  "Step length",
+  "TRIMP",
+  "Lap",
+  "Elapsed pace",
+  "Best effort",
+  "Time in zone",
+  "Fitness",
+  "Fatigue",
+  "Form",
+  "VDOT",
+  "Critical speed",
+  "D′",
+] as const;
+
+export type Term = (typeof TERMS)[number];
+
+export const ESTIMATES: ReadonlySet<Term> = new Set<Term>(["Grade-adjusted pace", "VDOT", "Critical speed", "D′"]);
+
+const ENTRY = /^\*\*([^*]+)\*\*(?: \([^)]*\))? - (.*)$/;
+
+export function parseGlossary(markdown: string): Map<string, string> {
+  const entries = new Map<string, string>();
+  const lines = markdown.split("\n");
+  let fenced = false;
+  for (const [index, line] of lines.entries()) {
+    if (line.startsWith("```")) fenced = !fenced;
+    const match = fenced ? null : ENTRY.exec(line);
+    if (!match?.[1] || match[2] === undefined) continue;
+    const paragraph = [match[2]];
+    for (const next of lines.slice(index + 1)) {
+      if (next.trim() === "" || next.startsWith("```")) break;
+      paragraph.push(next);
+    }
+    entries.set(match[1], paragraph.join(" "));
+  }
+  return entries;
+}
+
+export function definitions(markdown: string): Record<Term, string> {
+  const entries = parseGlossary(markdown);
+  const missing = TERMS.filter((term) => !entries.has(term));
+  if (missing.length > 0) {
+    throw new Error(`GLOSSARY.md has no entry for ${missing.join(", ")}`);
+  }
+  return Object.fromEntries(TERMS.map((term) => [term, entries.get(term)])) as Record<Term, string>;
+}
+
+export type Inline =
+  | { kind: "text"; text: string }
+  | { kind: "link"; text: string; href: string }
+  | { kind: "emphasis"; text: string }
+  | { kind: "code"; text: string };
+
+const INLINE = /\[([^\]]+)\]\(([^)\s]+)\)|\*([^*]+)\*|`([^`]+)`/g;
+
+export function inlineMarkdown(text: string): Inline[] {
+  const parts: Inline[] = [];
+  let last = 0;
+  for (const match of text.matchAll(INLINE)) {
+    if (match.index > last) parts.push({ kind: "text", text: text.slice(last, match.index) });
+    const [whole, linkText, href, emphasis, code] = match;
+    if (linkText !== undefined && href !== undefined) parts.push({ kind: "link", text: linkText, href });
+    else if (emphasis !== undefined) parts.push({ kind: "emphasis", text: emphasis });
+    else if (code !== undefined) parts.push({ kind: "code", text: code });
+    last = match.index + whole.length;
+  }
+  if (last < text.length) parts.push({ kind: "text", text: text.slice(last) });
+  return parts;
+}

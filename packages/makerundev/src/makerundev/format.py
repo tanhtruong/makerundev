@@ -1,5 +1,6 @@
 import math
 from collections.abc import Sequence
+from decimal import ROUND_HALF_EVEN, Decimal
 from enum import StrEnum
 
 METRES_PER_MILE = 1609.344
@@ -14,8 +15,32 @@ class Unit(StrEnum):
         return METRES_PER_MILE if self is Unit.MI else 1000.0
 
 
-def duration(seconds: float) -> str:
-    total = round(seconds)
+def _rounded(value: float, digits: int = 0, shift: int = 0) -> Decimal:
+    exact = Decimal(repr(float(value))).scaleb(shift)
+    rounded = exact.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_EVEN)
+    return rounded.copy_abs() if rounded.is_zero() else rounded
+
+
+def _fixed(value: float, digits: int = 0, shift: int = 0) -> str:
+    return f"{_rounded(value, digits, shift):f}"
+
+
+def _signed(rounded: Decimal) -> str:
+    return f"+{rounded:f}" if rounded > 0 else f"{rounded:f}"
+
+
+def distance(meters: float | None, unit: Unit = Unit.KM) -> str:
+    if meters is None:
+        return "-"
+    if unit is Unit.KM:
+        return f"{_fixed(meters, 2, shift=-3)} km"
+    return f"{_fixed(meters / unit.metres, 2)} {unit}"
+
+
+def duration(seconds: float | None) -> str:
+    if seconds is None:
+        return "-"
+    total = int(_rounded(seconds))
     hours, rest = divmod(total, 3600)
     minutes, secs = divmod(rest, 60)
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
@@ -24,19 +49,60 @@ def duration(seconds: float) -> str:
 def pace(seconds_per_km: float | None, unit: Unit = Unit.KM) -> str:
     if seconds_per_km is None:
         return "-"
-    return f"{duration(seconds_per_km * (unit.metres / 1000))} /{unit}"
+    per_unit = seconds_per_km if unit is Unit.KM else seconds_per_km * (unit.metres / 1000)
+    return f"{duration(per_unit)} /{unit}"
+
+
+def heart_rate(bpm: float | None) -> str:
+    return "-" if bpm is None else f"{_fixed(bpm)} bpm"
+
+
+def metres(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value)} m"
+
+
+def trimp(value: float | None) -> str:
+    return "-" if value is None else _fixed(value)
+
+
+def training_load(value: float) -> str:
+    return _fixed(value)
+
+
+def form(fitness: float, fatigue: float) -> str:
+    return _signed(_rounded(fitness) - _rounded(fatigue))
 
 
 def decoupling(percent: float | None) -> str:
-    return "-" if percent is None else f"{percent:+.1f}%"
+    return "-" if percent is None else f"{_signed(_rounded(percent, 1))}%"
 
 
 def power(watts: float | None) -> str:
-    return "-" if watts is None else f"{watts:.0f} W"
+    return "-" if watts is None else f"{_fixed(watts)} W"
 
 
-def distance(meters: float, unit: Unit = Unit.KM) -> str:
-    return f"{meters / unit.metres:.2f} {unit}"
+def power_per_kg(watts_per_kg: float | None) -> str:
+    return "-" if watts_per_kg is None else f"{_fixed(watts_per_kg, 2)} W/kg"
+
+
+def ground_contact(milliseconds: float | None) -> str:
+    return "-" if milliseconds is None else f"{_fixed(milliseconds)} ms"
+
+
+def vertical_oscillation(millimetres: float | None) -> str:
+    return "-" if millimetres is None else f"{_fixed(millimetres, 1, shift=-1)} cm"
+
+
+def step_length(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value, 2)} m"
+
+
+def vdot(value: float | None) -> str:
+    return "-" if value is None else _fixed(value, 1)
+
+
+def zone_share(share: float) -> str:
+    return f"{_fixed(share, shift=2)}%"
 
 
 NAMED_DISTANCES_M = {21097.5: "Half marathon", 42195.0: "Marathon"}

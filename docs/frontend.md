@@ -24,6 +24,7 @@ Python-only work needs none of this. `make sync` and `make check` never touch No
 | `make dev-web` | Vite on http://localhost:5173, with `/api`, `/static`, `/tiles` and the Strava OAuth routes proxied to `make serve` on port 8000 |
 | `make build-web` | Typecheck and build into `apps/server/src/makerundev_server/web/`, which the server serves |
 | `make check-web` | ESLint, Prettier, `tsc`, Vitest, a check that the generated files are fresh, a build, and Playwright |
+| `make demo DATA_DIR=<empty dir>` | Generated runs to look at and screenshot: a year of training plus the awkward recordings (a GPS jump, a heart-rate dropout, pauses, a treadmill run, a ride), with `demo/manifest.json` holding the figures each should show. Serve them with `MAKERUNDEV_DATA_DIR=<dir> make serve` |
 
 Inside `apps/web`, `pnpm generate` regenerates the API client and `pnpm format` applies Prettier and ESLint fixes.
 
@@ -45,7 +46,9 @@ Imports flow from shared code to features to the app. A feature never imports an
 
 orval generates the types and TanStack Query hooks from `apps/server/openapi.json` into `src/lib/api/**/*.gen.ts`. After `make openapi` changes the schema, run `pnpm generate` in `apps/web` and commit both. `make check-web` fails while they differ. Requests go through `src/lib/api-client.ts`, which throws on any non-2xx answer, so a query's error state is the request's failure.
 
-The client only draws. Every derived number comes from the API. The client formats distance, duration, pace and local time in `src/lib/format.ts`, which matches `makerundev.format` digit for digit, ties included. Times show in the athlete's timezone from Settings, or UTC before Settings are saved, as the server counts days: a page reads it with `useTimeZone()` from `src/hooks/use-time-zone.ts` and passes it to `localDay` and `localTime`, never the browser's zone.
+The client only draws. Every derived number comes from the API. The client formats every figure and local time in `src/lib/format.ts`, which matches `makerundev.format` digit for digit, ties included, as the Precision table in GLOSSARY.md says. A formatter returns the figure alone; `withUnit` adds the unit beside it, and `UNITS` names the unit a column header carries. Times show in the athlete's timezone from Settings, or UTC before Settings are saved, as the server counts days: a page reads it with `useTimeZone()` from `src/hooks/use-time-zone.ts` and passes it to `localDay` and `localTime`, never the browser's zone.
+
+Every metric label opens its definition in a popover: `MetricTerm` from `src/components/metric-term.tsx` makes the label the trigger, and a sortable header, whose label is already a link, takes `MetricInfo` beside it. The text is the first paragraph of the term's entry in GLOSSARY.md, the only place it is written. The `glossary` plugin in `vite.config.ts` reads the file and serves the entries that `TERMS` in `src/lib/glossary.ts` lists as the module `virtual:glossary`, and stops the build, the dev server and the tests when a term has no entry. `ESTIMATES` names the terms marked `est.`. The Docker image copies GLOSSARY.md into its web stage for the plugin.
 
 ## Components and theme
 

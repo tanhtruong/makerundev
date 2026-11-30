@@ -1,39 +1,171 @@
-export function roundHalfEven(value: number, digits = 0): number {
-  const scale = 10 ** digits;
-  const scaled = value * scale;
-  const floor = Math.floor(scaled);
-  const fraction = scaled - floor;
-  if (fraction === 0.5) {
-    return (floor % 2 === 0 ? floor : floor + 1) / scale;
+function fixed(value: number, digits: number, shift = 0): string {
+  const [mantissa = "", exponent = "0"] = String(Math.abs(value)).split("e");
+  const [whole = "", fraction = ""] = mantissa.split(".");
+  const significant = whole + fraction;
+  const keep = whole.length + Number(exponent) + shift + digits;
+  let kept = 0n;
+  if (keep >= significant.length) {
+    kept = BigInt(significant.padEnd(keep, "0"));
+  } else if (keep >= 0) {
+    kept = BigInt(significant.slice(0, keep) || "0");
+    const next = significant.charAt(keep);
+    const beyondHalf = /[1-9]/.test(significant.slice(keep + 1));
+    if (next > "5" || (next === "5" && (beyondHalf || kept % 2n === 1n))) {
+      kept += 1n;
+    }
   }
-  return Math.round(scaled) / scale;
+  const text = kept.toString().padStart(digits + 1, "0");
+  const figure = digits ? `${text.slice(0, -digits)}.${text.slice(-digits)}` : text;
+  return value < 0 && kept !== 0n ? `-${figure}` : figure;
 }
 
-export function decimal(value: number, digits: number): string {
-  return roundHalfEven(value, digits).toFixed(digits);
+function signedFixed(value: number, digits: number): string {
+  const figure = fixed(value, digits);
+  return Number(figure) > 0 ? `+${figure}` : figure;
 }
 
-export function distance(metres: number): string {
-  return `${decimal(metres / 1000, 2)} km`;
+export type Metric =
+  | "distance"
+  | "duration"
+  | "pace"
+  | "heart_rate"
+  | "metres"
+  | "trimp"
+  | "training_load"
+  | "form"
+  | "decoupling"
+  | "power"
+  | "power_per_kg"
+  | "ground_contact"
+  | "vertical_oscillation"
+  | "step_length"
+  | "vdot"
+  | "zone_share"
+  | "distance_name";
+
+export const UNITS: Record<Metric, string | null> = {
+  distance: "km",
+  duration: null,
+  pace: "min/km",
+  heart_rate: "bpm",
+  metres: "m",
+  trimp: null,
+  training_load: "TRIMP/day",
+  form: "TRIMP/day",
+  decoupling: "%",
+  power: "W",
+  power_per_kg: "W/kg",
+  ground_contact: "ms",
+  vertical_oscillation: "cm",
+  step_length: "m",
+  vdot: null,
+  zone_share: "%",
+  distance_name: null,
+};
+
+const SUFFIXES: Record<Metric, string> = {
+  distance: " km",
+  duration: "",
+  pace: " /km",
+  heart_rate: " bpm",
+  metres: " m",
+  trimp: "",
+  training_load: "",
+  form: "",
+  decoupling: "%",
+  power: " W",
+  power_per_kg: " W/kg",
+  ground_contact: " ms",
+  vertical_oscillation: " cm",
+  step_length: " m",
+  vdot: "",
+  zone_share: "%",
+  distance_name: "",
+};
+
+const MISSING = "-";
+
+export function withUnit(metric: Metric, figure: string): string {
+  return figure === MISSING ? MISSING : `${figure}${SUFFIXES[metric]}`;
 }
 
-export function duration(seconds: number): string {
-  const total = roundHalfEven(seconds);
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const secs = total % 60;
-  const mm = String(minutes).padStart(2, "0");
-  const ss = String(secs).padStart(2, "0");
-  return hours ? `${hours}:${mm}:${ss}` : `${minutes}:${ss}`;
+function orMissing(value: number | null, show: (value: number) => string): string {
+  return value === null ? MISSING : show(value);
+}
+
+export function distance(metres: number | null): string {
+  return orMissing(metres, (value) => fixed(value, 2, -3));
+}
+
+export function duration(seconds: number | null): string {
+  return orMissing(seconds, (value) => {
+    const total = Number(fixed(value, 0));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const mm = String(minutes).padStart(2, "0");
+    const ss = String(total % 60).padStart(2, "0");
+    return hours ? `${String(hours)}:${mm}:${ss}` : `${String(minutes)}:${ss}`;
+  });
 }
 
 export function pace(secondsPerKm: number | null): string {
-  return secondsPerKm === null ? "-" : `${duration(secondsPerKm)} /km`;
+  return duration(secondsPerKm);
+}
+
+export function heartRate(bpm: number | null): string {
+  return orMissing(bpm, (value) => fixed(value, 0));
+}
+
+export function metres(value: number | null): string {
+  return orMissing(value, (shown) => fixed(shown, 0));
+}
+
+export function trimp(value: number | null): string {
+  return orMissing(value, (shown) => fixed(shown, 0));
+}
+
+export function trainingLoad(value: number): string {
+  return fixed(value, 0);
 }
 
 export function signed(value: number): string {
-  const rounded = roundHalfEven(value);
-  return rounded > 0 ? `+${rounded}` : String(rounded);
+  return signedFixed(value, 0);
+}
+
+export function form(fitness: number, fatigue: number): string {
+  return signed(Number(fixed(fitness, 0)) - Number(fixed(fatigue, 0)));
+}
+
+export function decoupling(percent: number | null): string {
+  return orMissing(percent, (value) => signedFixed(value, 1));
+}
+
+export function power(watts: number | null): string {
+  return orMissing(watts, (value) => fixed(value, 0));
+}
+
+export function powerPerKg(wattsPerKg: number | null): string {
+  return orMissing(wattsPerKg, (value) => fixed(value, 2));
+}
+
+export function groundContact(milliseconds: number | null): string {
+  return orMissing(milliseconds, (value) => fixed(value, 0));
+}
+
+export function verticalOscillation(millimetres: number | null): string {
+  return orMissing(millimetres, (value) => fixed(value, 1, -1));
+}
+
+export function stepLength(value: number | null): string {
+  return orMissing(value, (shown) => fixed(shown, 2));
+}
+
+export function vdot(value: number | null): string {
+  return orMissing(value, (shown) => fixed(shown, 1));
+}
+
+export function zoneShare(share: number): string {
+  return fixed(share, 0, 2);
 }
 
 const METRES_PER_MILE = 1609.344;
@@ -51,7 +183,7 @@ export function distanceName(metres: number): string {
   if (named) {
     return named;
   }
-  const miles = roundHalfEven(metres / METRES_PER_MILE, 6);
+  const miles = Number(fixed(metres / METRES_PER_MILE, 6));
   if (miles >= 1 && Number.isInteger(miles)) {
     return miles === 1 ? "1 mile" : `${sixSignificantDigits(miles)} miles`;
   }
@@ -60,13 +192,6 @@ export function distanceName(metres: number): string {
 
 export function activityCount(count: number): string {
   return `${count} ${count === 1 ? "activity" : "activities"}`;
-}
-
-export function wholeNumber(value: number | null, unit = ""): string {
-  if (value === null) {
-    return "-";
-  }
-  return unit ? `${decimal(value, 0)} ${unit}` : decimal(value, 0);
 }
 
 const DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
@@ -93,29 +218,6 @@ export function localTime(iso: string, timeZone: string): string {
 
 export function calendarDay(isoDate: string): string {
   return inZone(days, DAY, "UTC").format(new Date(`${isoDate}T00:00:00Z`));
-}
-
-export function decoupling(percent: number | null): string {
-  if (percent === null) {
-    return "-";
-  }
-  return `${percent < 0 ? "-" : "+"}${decimal(Math.abs(percent), 1)}%`;
-}
-
-export function power(watts: number | null): string {
-  return wholeNumber(watts, "W");
-}
-
-export function perKg(wattsPerKg: number): string {
-  return `${decimal(wattsPerKg, 2)} W/kg`;
-}
-
-export function centimetres(millimetres: number): string {
-  return `${decimal(millimetres / 10, 1)} cm`;
-}
-
-export function percent(share: number): string {
-  return `${decimal(share * 100, 0)}%`;
 }
 
 export function zoneRange(lowBpm: number | null, highBpm: number | null): string {

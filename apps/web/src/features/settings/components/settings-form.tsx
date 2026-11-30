@@ -18,7 +18,7 @@ import type { SettingsView } from "@/lib/api/model/settings-view.gen";
 import { TrimpCoefficients } from "@/lib/api/model/trimp-coefficients.gen";
 import { ZoneModel } from "@/lib/api/model/zone-model.gen";
 import { ApiError } from "@/lib/api-client";
-import { activityCount, wholeNumber } from "@/lib/format";
+import { activityCount, heartRate, withUnit } from "@/lib/format";
 
 const ZONE_MODELS: Record<ZoneModel, string> = {
   [ZoneModel.max_hr_percent]: "max heart rate",
@@ -107,7 +107,11 @@ export function SettingsForm({ view }: { view: SettingsView }) {
             suffix="bpm"
             whole
             errors={errors}
-            hint={highest === null ? undefined : `Highest recorded in your activities: ${wholeNumber(highest, "bpm")}`}
+            hint={
+              highest === null
+                ? undefined
+                : `Highest recorded in your activities: ${withUnit("heart_rate", heartRate(highest))}`
+            }
             value={values.max_heart_rate_bpm}
             onChange={(value) => {
               change("max_heart_rate_bpm", value);
@@ -202,7 +206,7 @@ export function SettingsForm({ view }: { view: SettingsView }) {
                 label={`Zone ${index + 2} starts at`}
                 suffix="%"
                 errors={errors}
-                hint={start === undefined ? undefined : `${start} bpm`}
+                hint={start === undefined ? undefined : withUnit("heart_rate", heartRate(start))}
                 value={threshold}
                 onChange={(value) => {
                   change(
@@ -221,7 +225,7 @@ export function SettingsForm({ view }: { view: SettingsView }) {
           id="timezone"
           label="Timezone"
           errors={errors}
-          hint="Decides which day an activity counts toward in daily training load."
+          hint="Sets the times shown across the app and which day an activity counts toward in daily training load."
         >
           {(props) => (
             <>

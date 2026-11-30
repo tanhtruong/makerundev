@@ -886,7 +886,14 @@
             "title": "Max Heart Rate Bpm"
           },
           "elevation_gain_m": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Elevation Gain M"
           },
           "trimp": {
@@ -1067,6 +1074,10 @@
           "series_bounds": {
             "$ref": "#/components/schemas/SeriesBounds"
           },
+          "pace_window_s": {
+            "type": "integer",
+            "title": "Pace Window S"
+          },
           "route": {
             "anyOf": [
               {
@@ -1130,6 +1141,7 @@
           "zones",
           "series",
           "series_bounds",
+          "pace_window_s",
           "route",
           "route_shape"
         ],
@@ -1253,7 +1265,14 @@
             "title": "Max Heart Rate Bpm"
           },
           "elevation_gain_m": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Elevation Gain M"
           },
           "trimp": {
