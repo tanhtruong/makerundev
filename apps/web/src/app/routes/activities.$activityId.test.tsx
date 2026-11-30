@@ -116,7 +116,7 @@ describe("the activity page", () => {
         "Distance",
         "Moving time",
         "Pace",
-        "Grade-adjusted pace",
+        "Grade-adjusted pace est.",
         "Avg power",
         "Estimated power",
         "Avg heart rate",

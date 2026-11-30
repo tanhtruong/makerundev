@@ -52,8 +52,8 @@ Long = Annotated[
     typer.Option(
         "--long",
         "-l",
-        help="Also print grade-adjusted pace, aerobic decoupling and, "
-        "with --body-mass, estimated power.",
+        help="Also print grade-adjusted pace (est., Minetti et al. 2002), aerobic decoupling and, "
+        "with --body-mass, estimated power (est., van Dijk & van Megen 2017).",
     ),
 ]
 BodyMass = Annotated[
@@ -99,7 +99,7 @@ def summary(
         )
         if long:
             line += (
-                f"  GAP {format.pace(result.grade_adjusted_pace_s_per_km, units)}"
+                f"  est. GAP {format.pace(result.grade_adjusted_pace_s_per_km, units)}"
                 f"  decoupling {format.decoupling(analysis.aerobic_decoupling_percent)}"
             )
             if body_mass is not None:

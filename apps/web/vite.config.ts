@@ -7,6 +7,7 @@ import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
+import { definitions } from "./src/lib/glossary";
 import { SERVER_PATHS } from "./src/lib/server-pages";
 
 const SERVER = "http://127.0.0.1:8000";
@@ -36,6 +37,20 @@ function assetLicenses(): Plugin {
   };
 }
 
+function glossary(): Plugin {
+  const id = "virtual:glossary";
+  const source = path.resolve(import.meta.dirname, "../../GLOSSARY.md");
+  return {
+    name: "glossary",
+    resolveId: (requested) => (requested === id ? `\0${id}` : undefined),
+    load(resolved) {
+      if (resolved !== `\0${id}`) return undefined;
+      this.addWatchFile(source);
+      return `export default ${JSON.stringify(definitions(readFileSync(source, "utf8")))};`;
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     tanstackRouter({
@@ -48,6 +63,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     assetLicenses(),
+    glossary(),
   ],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   build: {
