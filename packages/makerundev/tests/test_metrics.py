@@ -222,7 +222,7 @@ def test_aerobic_decoupling_compares_efficiency_of_both_halves_of_a_run():
     assert aerobic_decoupling(run(rows)) == pytest.approx((1 - 140 / 147) * 100, abs=0.01)
 
 
-def test_training_load_fills_rest_days_and_reports_form_going_into_the_day():
+def test_training_load_fills_rest_days_and_reports_form_after_the_day():
     day0 = dt.date(2026, 3, 1)
 
     frame = training_load({day0: 100.0}, start=day0, end=day0 + dt.timedelta(days=1))
@@ -231,7 +231,9 @@ def test_training_load_fills_rest_days_and_reports_form_going_into_the_day():
     assert frame["load"].to_list() == [100.0, 0.0]
     assert frame["fitness"].to_list() == pytest.approx([100 / 42, 100 / 42 * 41 / 42])
     assert frame["fatigue"].to_list() == pytest.approx([100 / 7, 100 / 7 * 6 / 7])
-    assert frame["form"].to_list() == pytest.approx([0.0, 100 / 42 - 100 / 7])
+    assert frame["form"].to_list() == pytest.approx(
+        [100 / 42 - 100 / 7, 100 / 42 * 41 / 42 - 100 / 7 * 6 / 7]
+    )
 
 
 @pytest.mark.parametrize(

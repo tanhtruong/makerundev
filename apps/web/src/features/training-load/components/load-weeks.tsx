@@ -1,7 +1,8 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SectionHeading } from "@/features/training-load/components/figures";
+import { shownForm } from "@/features/training-load/utils/form";
 import type { LoadWeek } from "@/lib/api/model/load-week.gen";
-import { calendarDay, signed, wholeNumber } from "@/lib/format";
+import { calendarDay, wholeNumber } from "@/lib/format";
 
 const NUMBER = "text-right font-semi-condensed font-medium";
 
@@ -26,7 +27,7 @@ export function LoadWeeks({ weeks }: { weeks: LoadWeek[] }) {
               <TableCell className={NUMBER}>{wholeNumber(week.trimp)}</TableCell>
               <TableCell className={NUMBER}>{wholeNumber(week.fitness)}</TableCell>
               <TableCell className={NUMBER}>{wholeNumber(week.fatigue)}</TableCell>
-              <TableCell className={NUMBER}>{signed(week.form)}</TableCell>
+              <TableCell className={NUMBER}>{shownForm(week)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

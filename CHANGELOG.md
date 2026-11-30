@@ -9,6 +9,7 @@ A change to a metric definition is always listed, with how results shift for exi
 ### Changed
 
 - The Timezone setting's help text says it also sets the times shown across the app, not only which day an activity counts toward in daily training load.
+- **Breaking:** form now counts the day's training, as fitness and fatigue already did, so on the training load page the tiles, the weekly table and the chart's day readout subtract: form is the fitness shown minus the fatigue shown. Each day's form is what the day after used to show, so it reads lower on a day you train hard. The `form` of `makerundev.metrics.training_load()` and of each day, `today` and week in `GET /api/training-load` changes the same way; for the old value, take the previous day's form (0 on the first day).
 - **Breaking:** `metrics.elevation_change` returns `None` instead of `(0.0, 0.0)` when fewer than two altitudes were recorded, and `Summary.elevation_gain_m` and `elevation_loss_m` are then `None` together. In `GET /api/activities` and `GET /api/activities/{id}`, `elevation_gain_m` is `null` for such an activity. Check for `None` or `null` before using the climb.
 
 ### Fixed

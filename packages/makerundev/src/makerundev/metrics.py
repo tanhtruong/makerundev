@@ -411,9 +411,9 @@ def training_load(
     rows = []
     for day in days:
         load = daily_loads.get(day, 0.0)
-        form = fitness - fatigue
         fitness += (load - fitness) / FITNESS_DAYS
         fatigue += (load - fatigue) / FATIGUE_DAYS
+        form = fitness - fatigue
         rows.append(
             {"date": day, "load": load, "fitness": fitness, "fatigue": fatigue, "form": form}
         )

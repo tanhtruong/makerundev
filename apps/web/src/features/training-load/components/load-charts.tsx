@@ -1,6 +1,7 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, type TooltipContentProps, XAxis, YAxis } from "recharts";
 
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import { shownForm } from "@/features/training-load/utils/form";
 import type { Bounds } from "@/lib/api/model/bounds.gen";
 import type { Load } from "@/lib/api/model/load.gen";
 import type { LoadDay } from "@/lib/api/model/load-day.gen";
@@ -29,12 +30,12 @@ const TOOLTIP_ROWS: {
   key: Exclude<keyof LoadDay, "date">;
   label: string;
   color?: string;
-  format: (value: number) => string;
+  show: (day: LoadDay) => string;
 }[] = [
-  { key: "fitness", ...LOAD_CONFIG.fitness, format: wholeNumber },
-  { key: "fatigue", ...LOAD_CONFIG.fatigue, format: wholeNumber },
-  { key: "form", ...FORM_CONFIG.form, format: signed },
-  { key: "trimp", label: "TRIMP", format: wholeNumber },
+  { key: "fitness", ...LOAD_CONFIG.fitness, show: (day) => wholeNumber(day.fitness) },
+  { key: "fatigue", ...LOAD_CONFIG.fatigue, show: (day) => wholeNumber(day.fatigue) },
+  { key: "form", ...FORM_CONFIG.form, show: shownForm },
+  { key: "trimp", label: "TRIMP", show: (day) => wholeNumber(day.trimp) },
 ];
 
 export function LoadCharts({ load }: { load: Load }) {
@@ -172,7 +173,7 @@ function DayTooltip({ active, payload }: TooltipContentProps) {
       <p className="mb-1 font-semibold">{calendarDay(day.date)}</p>
       <dl className="grid grid-cols-[auto_auto] gap-x-4">
         {TOOLTIP_ROWS.map((row) => (
-          <TooltipRow key={row.key} label={row.label} color={row.color} value={row.format(day[row.key])} />
+          <TooltipRow key={row.key} label={row.label} color={row.color} value={row.show(day)} />
         ))}
       </dl>
     </div>
