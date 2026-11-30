@@ -106,37 +106,60 @@ describe("the activity page", () => {
 
   it.each([
     [
-      "a ride leaves out the running-only figures",
+      "a ride groups its figures and leaves out the running-only ones",
       detail({}),
-      ["Distance", "Moving time", "Pace", "Avg power", "Avg heart rate", "Climb", "Elapsed time", "TRIMP"],
-    ],
-    [
-      "a run shows grade-adjusted pace, estimated power and decoupling",
-      detail({ sport: "running", is_running: true }),
       [
-        "Distance",
-        "Moving time",
-        "Pace",
-        "Grade-adjusted pace est.",
-        "Avg power",
-        "Estimated power",
-        "Avg heart rate",
-        "Aerobic decoupling",
-        "Climb",
-        "Elapsed time",
-        "TRIMP",
+        ["Time and distance", ["Distance", "Moving time", "Elapsed time", "Pace", "Climb"]],
+        ["Heart rate", ["Avg heart rate", "TRIMP"]],
+        ["Power", ["Avg power"]],
       ],
     ],
-  ])("%s", async (_, activity, terms) => {
+    [
+      "a run groups grade-adjusted pace, decoupling, estimated power and running dynamics",
+      detail({
+        sport: "running",
+        is_running: true,
+        running_dynamics: { ground_contact_time_ms: 245, vertical_oscillation_mm: 82, step_length_m: 1.12 },
+      }),
+      [
+        ["Time and distance", ["Distance", "Moving time", "Elapsed time", "Pace", "Grade-adjusted pace est.", "Climb"]],
+        ["Heart rate", ["Avg heart rate", "Aerobic decoupling", "TRIMP"]],
+        ["Power", ["Avg power", "Estimated power"]],
+        ["Running dynamics", ["Ground contact", "Vertical oscillation", "Step length"]],
+      ],
+    ],
+    [
+      "a run recorded without heart rate leaves out the heart rate group",
+      detail({
+        sport: "running",
+        is_running: true,
+        avg_heart_rate_bpm: null,
+        max_heart_rate_bpm: null,
+        aerobic_decoupling_percent: null,
+        trimp: null,
+        avg_power_w: null,
+        avg_power_w_per_kg: null,
+      }),
+      [
+        ["Time and distance", ["Distance", "Moving time", "Elapsed time", "Pace", "Grade-adjusted pace est.", "Climb"]],
+        ["Power", ["Estimated power"]],
+      ],
+    ],
+  ])("%s", async (_, activity, groups) => {
     renderActivity(activity, "Europe/Copenhagen");
 
-    const summary = await screen.findByLabelText("Summary");
+    const summary = await screen.findByRole("region", { name: "Summary" });
 
     expect(
       within(summary)
-        .getAllByRole("term")
-        .map((term) => term.textContent),
-    ).toEqual(terms);
+        .getAllByRole("region")
+        .map((group) => [
+          within(group).getByRole("heading").textContent,
+          within(group)
+            .getAllByRole("term")
+            .map((term) => term.textContent),
+        ]),
+    ).toEqual(groups);
   });
 
   it("puts a split's moving time and a lap's elapsed time under headings that name them", async () => {
