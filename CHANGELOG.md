@@ -6,6 +6,10 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ## [Unreleased]
 
+### Changed
+
+- The Timezone setting's help text says it also sets the times shown across the app, not only which day an activity counts toward in daily training load.
+
 ## [0.9.0] - 2026-11-26
 
 ### Added
