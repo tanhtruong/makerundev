@@ -1,20 +1,61 @@
 import { cn } from "cn";
 import { useState } from "react";
-import { Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import { useElementWidth } from "@/hooks/use-element-width";
 import type { Bounds } from "@/lib/api/model/bounds.gen";
 import type { SeriesBounds } from "@/lib/api/model/series-bounds.gen";
 import type { SeriesRow } from "@/lib/api/model/series-row.gen";
-import { distance, duration, heartRate, metres, pace, withUnit } from "@/lib/format";
+import { distance, duration, heartRate, metres, pace, UNITS, withUnit } from "@/lib/format";
+import { clockTicks, type Tick, tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS, valueTicks } from "@/lib/ticks";
 
 type Metric = keyof SeriesBounds;
 
-const CHARTS: { metric: Metric; title: string; format: (value: number) => string; reversed?: boolean }[] = [
-  { metric: "pace_s_per_km", title: "Pace", format: (value) => withUnit("pace", pace(value)), reversed: true },
-  { metric: "heart_rate_bpm", title: "Heart rate", format: (value) => withUnit("heart_rate", heartRate(value)) },
-  { metric: "altitude_m", title: "Elevation", format: (value) => withUnit("metres", metres(value)) },
+const DISTANCE_TICK_GAP = 48;
+const CHART_MARGIN = { top: 8, right: 0, bottom: 8, left: 0 };
+
+const CHARTS: {
+  metric: Metric;
+  title: string;
+  unit: string | null;
+  format: (value: number) => string;
+  ticks: (low: number, high: number, most: number) => Tick[];
+  reversed?: boolean;
+}[] = [
+  {
+    metric: "pace_s_per_km",
+    title: "Pace",
+    unit: UNITS.pace,
+    format: (value) => withUnit("pace", pace(value)),
+    ticks: clockTicks,
+    reversed: true,
+  },
+  {
+    metric: "heart_rate_bpm",
+    title: "Heart rate",
+    unit: UNITS.heart_rate,
+    format: (value) => withUnit("heart_rate", heartRate(value)),
+    ticks: valueTicks,
+  },
+  {
+    metric: "altitude_m",
+    title: "Elevation",
+    unit: UNITS.metres,
+    format: (value) => withUnit("metres", metres(value)),
+    ticks: valueTicks,
+  },
 ];
+
+function distanceTicks(series: SeriesRow[], plotWidth: number): Tick[] {
+  const first = series[0]?.distance_m;
+  const last = series.at(-1)?.distance_m;
+  if (first === undefined || last === undefined) {
+    return [];
+  }
+  const most = Math.max(2, Math.floor(plotWidth / DISTANCE_TICK_GAP));
+  return valueTicks(first / 1000, last / 1000, most).map((tick) => ({ ...tick, value: tick.value * 1000 }));
+}
 
 function domain(bounds: Bounds): [number, number] {
   return bounds.high > bounds.low ? [bounds.low, bounds.high] : [bounds.low - 1, bounds.high + 1];
@@ -30,6 +71,8 @@ export function ActivityCharts({
   className?: string | undefined;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
+  const [measured, width] = useElementWidth();
+  const xTicks = distanceTicks(series, width - VALUE_AXIS_WIDTH);
   const point = hovered === null ? undefined : series[hovered];
   const charts = CHARTS.flatMap((chart) => {
     const metricBounds = bounds[chart.metric];
@@ -39,23 +82,33 @@ export function ActivityCharts({
 
   return (
     <div
+      ref={measured}
       className={cn("flex flex-col gap-5", className)}
       onMouseLeave={() => {
         setHovered(null);
       }}
     >
       <div className="flex items-baseline justify-between font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-        <span>Over distance</span>
+        <span>
+          Over distance <span className="normal-case">(km)</span>
+        </span>
         <span data-testid="hover-position" className="text-sm font-medium tracking-normal normal-case">
           {point ? `${distance(point.distance_m)} · ${duration(point.elapsed_s)}` : ""}
         </span>
       </div>
       {charts.map((chart) => {
         const value = point?.[chart.metric];
+        const yDomain = domain(chart.bounds);
         return (
           <figure key={chart.metric}>
             <figcaption className="flex items-baseline justify-between gap-4">
-              <span className="font-semibold">{chart.title}</span>
+              <span>
+                <span className="font-semibold">
+                  {chart.title}
+                  {chart.unit && ` (${chart.unit})`}
+                </span>
+                {chart.reversed && <span className="ml-2 text-sm text-muted-foreground">↑ faster</span>}
+              </span>
               <span data-testid={`${chart.metric}-readout`} className="font-semi-condensed font-medium">
                 {point === undefined ? (
                   <span className="text-muted-foreground">
@@ -74,24 +127,28 @@ export function ActivityCharts({
             >
               <LineChart
                 data={series}
-                margin={{ top: 6, right: 0, bottom: 0, left: 0 }}
+                margin={CHART_MARGIN}
                 onMouseMove={(state) => {
                   const index = Number(state.activeTooltipIndex);
                   setHovered(Number.isInteger(index) ? index : null);
                 }}
-                aria-label={`${chart.title} over distance`}
+                aria-label={`${chart.title} over distance${chart.reversed ? ", faster is up" : ""}`}
               >
+                <CartesianGrid vertical={false} syncWithTicks />
                 <XAxis
                   dataKey="distance_m"
                   type="number"
                   domain={["dataMin", "dataMax"]}
                   hide={chart.metric !== last}
-                  tickFormatter={(value: number) => withUnit("distance", distance(value))}
-                  tickLine={false}
-                  axisLine={{ stroke: "var(--rule)" }}
-                  minTickGap={48}
+                  {...tickProps(xTicks)}
                 />
-                <YAxis hide domain={domain(chart.bounds)} reversed={chart.reversed} allowDataOverflow />
+                <YAxis
+                  domain={yDomain}
+                  reversed={chart.reversed}
+                  allowDataOverflow
+                  width={VALUE_AXIS_WIDTH}
+                  {...tickProps(chart.ticks(yDomain[0], yDomain[1], VALUE_TICKS))}
+                />
                 <ChartTooltip content={() => null} cursor={false} isAnimationActive={false} />
                 {point && <ReferenceLine x={point.distance_m} stroke="var(--muted-foreground)" ifOverflow="hidden" />}
                 <Line

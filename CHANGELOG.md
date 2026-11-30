@@ -12,6 +12,7 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ### Changed
 
+- Charts carry a scale to read values from. The activity page's pace, heart rate and elevation charts and the training load charts show a few round values up the side, each with a faint grid line; distances tick on whole or round kilometres (`2`, not `2.50 km`) and no tick crowds the run's end; the training load charts label each month (quarters, half years or years over a long range) instead of only the first and last day; and the pace chart says that up is faster. Units moved from the tick labels to the chart captions.
 - Figures round half to even on the decimal value they read as, the same in the app, the CLI and `makerundev.format`, so the last digit of a tie can shift: a 225 m lap shows 0.22 km in `makerundev laps` too (it showed 0.23), a 1015 m lap shows 1.02 km in the app too (it showed 1.01). Only figures exactly halfway between two shown values move, by one in the last digit.
 - `makerundev summary` shows climb without a sign (`151 m`, not `+151 m`), as the app does, and an aerobic decoupling that rounds to zero reads `0.0%` in the app and the CLI instead of `+0.0%` or `-0.0%`.
 
