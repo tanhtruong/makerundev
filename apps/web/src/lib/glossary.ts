@@ -3,6 +3,7 @@ export const TERMS = [
   "Moving time",
   "Elapsed time",
   "Pace",
+  "Pace chart",
   "Grade-adjusted pace",
   "Average power",
   "Estimated power",

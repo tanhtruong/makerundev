@@ -53,6 +53,7 @@ export interface ActivityDetail {
   zones: Zone[];
   series: SeriesRow[];
   series_bounds: SeriesBounds;
+  pace_window_s: number;
   route: RoutePoint[] | null;
   route_shape: RouteShape | null;
 }

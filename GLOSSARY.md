@@ -28,6 +28,8 @@
 
 **Pace** (moving pace) - Moving time per kilometre.
 
+**Pace chart** - The pace line on the activity page: each record's speed averaged over the 30 s centred on it, then shown as pace, so second-to-second GPS noise reads as the pace held. Records under 0.5 m/s have no pace, leave a gap and are left out of their neighbours' averages, so a stop does not slow the pace beside it. A surge shorter than 30 s shows below its peak.
+
 **Grade-adjusted pace** (GAP) - The flat-ground pace with the same energy cost as a run's moving pace, by the running cost model of Minetti et al. (2002).
 
 Their paper, [Energy cost of walking and running at extreme uphill and downhill slopes](https://doi.org/10.1152/japplphysiol.01177.2001), gives the cost of running per metre at grade `g`:

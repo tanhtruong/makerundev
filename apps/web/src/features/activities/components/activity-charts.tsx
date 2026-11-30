@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
 
+import { MetricTerm } from "@/components/metric-term";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { useElementWidth } from "@/hooks/use-element-width";
 import type { Bounds } from "@/lib/api/model/bounds.gen";
@@ -21,6 +22,7 @@ const CHARTS: {
   unit: string | null;
   format: (value: number) => string;
   ticks: (low: number, high: number, most: number) => Tick[];
+  minSpan?: number;
   reversed?: boolean;
 }[] = [
   {
@@ -29,6 +31,7 @@ const CHARTS: {
     unit: UNITS.pace,
     format: (value) => withUnit("pace", pace(value)),
     ticks: clockTicks,
+    minSpan: 60,
     reversed: true,
   },
   {
@@ -57,27 +60,31 @@ function distanceTicks(series: SeriesRow[], plotWidth: number): Tick[] {
   return valueTicks(first / 1000, last / 1000, most).map((tick) => ({ ...tick, value: tick.value * 1000 }));
 }
 
-function domain(bounds: Bounds): [number, number] {
-  return bounds.high > bounds.low ? [bounds.low, bounds.high] : [bounds.low - 1, bounds.high + 1];
+function domain(bounds: Bounds, minSpan = 2): [number, number] {
+  const span = bounds.high - bounds.low;
+  if (span > 0 && span >= minSpan) return [bounds.low, bounds.high];
+  const middle = (bounds.low + bounds.high) / 2;
+  const half = Math.max(span, minSpan) / 2;
+  return [middle - half, middle + half];
 }
 
 type Side = "below" | "above";
 
-function sideOf(value: number | null, bounds: Bounds): Side | null {
+function sideOf(value: number | null, [bottom, top]: [number, number]): Side | null {
   if (value === null) return null;
-  if (value < bounds.low) return "below";
-  if (value > bounds.high) return "above";
+  if (value < bottom) return "below";
+  if (value > top) return "above";
   return null;
 }
 
 type Mark = { distance_m: number; side: Side; value: number };
 
-function offScale(series: SeriesRow[], metric: Metric, bounds: Bounds, [bottom, top]: [number, number]) {
+function offScale(series: SeriesRow[], metric: Metric, [bottom, top]: [number, number]) {
   const marks: Mark[] = [];
   let run: Mark | undefined;
   for (const row of series) {
     const value = row[metric];
-    const side = sideOf(value, bounds);
+    const side = sideOf(value, [bottom, top]);
     if (value === null || side === null) {
       run = undefined;
       continue;
@@ -113,10 +120,12 @@ function Arrow({ cx, cy, fill, up }: { cx?: number; cy?: number; fill?: string; 
 export function ActivityCharts({
   series,
   bounds,
+  paceWindowS,
   className,
 }: {
   series: SeriesRow[];
   bounds: SeriesBounds;
+  paceWindowS: number;
   className?: string | undefined;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
@@ -147,8 +156,8 @@ export function ActivityCharts({
       </div>
       {charts.map((chart) => {
         const value = point?.[chart.metric];
-        const yDomain = domain(chart.bounds);
-        const { pinned, marks, extremes } = offScale(series, chart.metric, chart.bounds, yDomain);
+        const yDomain = domain(chart.bounds, chart.minSpan);
+        const { pinned, marks, extremes } = offScale(series, chart.metric, yDomain);
         return (
           <figure key={chart.metric}>
             <figcaption className="flex items-baseline justify-between gap-4">
@@ -157,6 +166,11 @@ export function ActivityCharts({
                   {chart.title}
                   {chart.unit && ` (${chart.unit})`}
                 </span>
+                {chart.metric === "pace_s_per_km" && (
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    <MetricTerm term="Pace chart">{`${paceWindowS} s average`}</MetricTerm>
+                  </span>
+                )}
                 {chart.reversed && <span className="ml-2 text-sm text-muted-foreground">↑ faster</span>}
               </span>
               <span data-testid={`${chart.metric}-readout`} className="font-semi-condensed font-medium">

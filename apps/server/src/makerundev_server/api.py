@@ -151,6 +151,7 @@ class ActivityDetail(ActivitySummary):
     zones: list[Zone]
     series: list[SeriesRow]
     series_bounds: SeriesBounds
+    pace_window_s: int
     route: list[RoutePoint] | None
     route_shape: RouteShape | None
 
@@ -393,6 +394,7 @@ def _detail(
             for point in charts.chart_series(records)
         ],
         series_bounds=SeriesBounds.model_validate(bounds, from_attributes=True),
+        pace_window_s=charts.PACE_WINDOW_S,
         route=[RoutePoint(latitude_deg=lat, longitude_deg=lon) for lat, lon in route]
         if route is not None
         else None,
