@@ -1,3 +1,4 @@
+import datetime as dt
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -43,6 +44,8 @@ def route_shape(positions: Sequence[tuple[float, float]]) -> RouteShape:
 
 
 SERIES_BUCKETS = 500
+PACE_WINDOW_S = 30
+MOVING_SPEED = 0.5
 OUTLIER_FENCE = 3.0
 SERIES_VALUES = ("pace_s_per_km", "heart_rate_bpm", "altitude_m")
 
@@ -70,16 +73,26 @@ class SeriesBounds:
 
 
 def _chart_frame(records: pl.DataFrame) -> pl.DataFrame:
+    moving = pl.when(pl.col("speed") > MOVING_SPEED).then(pl.col("speed"))
+    smoothed = records.rolling(
+        "timestamp",
+        period=dt.timedelta(seconds=PACE_WINDOW_S),
+        offset=-dt.timedelta(seconds=PACE_WINDOW_S / 2),
+        closed="left",
+    ).agg(moving.mean().alias("smoothed_speed"))["smoothed_speed"]
     return (
         records.with_columns(
             elapsed_s=(pl.col("timestamp") - pl.col("timestamp").first()).dt.total_microseconds()
-            / 1e6
+            / 1e6,
+            smoothed_speed=smoothed,
         )
         .filter(pl.col("distance").is_not_null())
         .select(
             distance_m=pl.col("distance"),
             elapsed_s=pl.col("elapsed_s"),
-            pace_s_per_km=pl.when(pl.col("speed") > 0.5).then(1000 / pl.col("speed")),
+            pace_s_per_km=pl.when(pl.col("speed") > MOVING_SPEED).then(
+                1000 / pl.col("smoothed_speed")
+            ),
             heart_rate_bpm=pl.col("heart_rate"),
             altitude_m=pl.col("altitude"),
         )

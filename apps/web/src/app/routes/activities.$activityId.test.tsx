@@ -47,6 +47,7 @@ function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
     zones: [],
     series: [],
     series_bounds: { pace_s_per_km: null, heart_rate_bpm: null, altitude_m: null },
+    pace_window_s: 30,
     route: null,
     route_shape: null,
     ...overrides,
