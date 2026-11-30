@@ -14,7 +14,7 @@ colors:
   tartan-foreground: "#ffffff"
   lane: "#c8462b"
   series-fitness: "#2a78d6"
-  series-fatigue: "#1baf7a"
+  series-fatigue: "#159a6b"
   series-form: "#6250d6"
 typography:
   display:
@@ -145,7 +145,7 @@ A warm off-white ground and near-black ink, with tartan red kept for place and d
 - **Lane White** (tartan-foreground): text, underlines and the lane line on the tartan bar.
 
 ### Series
-Chart lines take hues from a validated categorical palette, stepped separately for each mode: **Fitness** blue (#2a78d6, dark #3987e5), **Fatigue** aqua (#1baf7a, dark #199e70) and **Form** violet (#6250d6, dark #9085e9). Fitness and fatigue share a chart and pass the colour-blind and normal-vision separation checks in both modes. Aqua sits under 3:1 on the light ground, so a chart with two or more series also carries a legend and a direct label at each line end, and the same numbers are in the table below the charts. A chart with one series, such as Form, needs neither: its caption names it.
+Chart lines take hues from a validated categorical palette, stepped separately for each mode: **Fitness** blue (#2a78d6, dark #3987e5), **Fatigue** aqua (#159a6b, dark #199e70) and **Form** violet (#6250d6, dark #9085e9). Every series is at least 3:1 against the ground in both modes. Fitness and fatigue share a chart and pass the colour-blind and normal-vision separation checks in both modes. A chart with two or more series also carries a legend and a direct label at each line end, and the same numbers are in the table below the charts. A chart with one series, such as Form, needs neither: its caption names it.
 
 ### Named Rules
 **The One Job Rule.** Tartan red marks where you are and how far you went: the top bar, the lane bar and the text selection. Never use it for buttons, links, badges, status or decoration.
@@ -248,7 +248,7 @@ Rows above the activity table, closed by a Hairline rule. Each row starts with a
 
 ### Line chart
 - **Marks:** 2px series lines with no dots; a hovered day gets a dot on each line.
-- **Axes:** no axis lines or tick marks. The value axis shows only its ends (and zero when it crosses zero) in Stand Grey, with Hairline grid lines at those values. The scale comes from the API, never from the chart library's auto-scaling. The first and last dates sit under the plot.
+- **Axes:** no axis lines or tick marks. The value axis shows only its ends (and zero when it crosses zero), with Hairline grid lines at those values. Tick labels on every axis, such as the activity page's distances, are Stand Grey in both modes. The scale comes from the API, never from the chart library's auto-scaling. The first and last dates sit under the plot.
 - **Labels:** with two or more series, a legend above and a direct label at each line's end; the upper series' label sits above the lower one's. A single series is named by the caption alone.
 - **Hover:** a 1px ink crosshair and a tooltip with a 1px Start Line Ink border on the ground, listing the day and every value, the series named in Stand Grey with a short line in its colour and the figure in Track Ink.
 - **Zero:** a chart that crosses zero draws it as a 1px Start Line Ink rule.
