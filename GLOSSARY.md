@@ -22,9 +22,9 @@
 
 **Lap** - A segment the device recorded, by auto-lap or the lap button: its start time, duration (pauses included) and distance, taken as the device reported them and not checked against the record stream. Read from FIT and TCX, and from the laps of a Strava activity; a lap without a start time is dropped.
 
-**Lap pace** - A lap's duration per kilometre. Unlike pace, it includes pauses, because a lap carries only the duration the device reported.
+**Elapsed pace** (lap pace) - A lap's duration per kilometre. Unlike pace, it includes pauses, because a lap carries only the duration the device reported.
 
-**Pace** - Moving time per kilometre.
+**Pace** (moving pace) - Moving time per kilometre.
 
 **Grade-adjusted pace** (GAP) - The flat-ground pace with the same energy cost as a run's moving pace. It uses the running cost model from Minetti et al. (2002), [Energy cost of walking and running at extreme uphill and downhill slopes](https://doi.org/10.1152/japplphysiol.01177.2001):
 
@@ -61,7 +61,7 @@ ECOR(i) = 0.98 + (i / 100) · 9.81 · (45.6 + 1.16 i) / 100   (J/kg/m)
 
 **Climb** (elevation gain) - Ascent with altitude noise filtered out: a rise or fall counts only once it reaches 3 m from the last turning point.
 
-**Split** - A fixed length of an activity's distance, 1 km by default, counted from the start; the last split is whatever distance remains, unless that is under 10 m, which joins the split before it. The time each boundary is crossed is interpolated between records. A split's pace is its moving time per kilometre, so unlike lap pace it leaves pauses out.
+**Split** - A fixed length of an activity's distance, 1 km by default, counted from the start; the last split is whatever distance remains, unless that is under 10 m, which joins the split before it. The time each boundary is crossed is interpolated between records. A split's pace is its moving time per kilometre, so unlike a lap's elapsed pace it leaves pauses out.
 
 **Best effort** - The fastest time over a fixed distance anywhere within an activity, interpolated between samples.
 

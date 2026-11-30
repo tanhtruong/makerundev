@@ -132,7 +132,7 @@ def splits_command(file: File, units: Units = format.Unit.KM) -> None:
         typer.echo(f"{number:>{digits}}  {distance}  {time:>{width}}  {pace}")
 
 
-@app.command(help="Print the distance, time and pace of each lap the watch recorded.")
+@app.command(help="Print the distance, elapsed time and pace of each lap the watch recorded.")
 def laps(file: File, units: Units = format.Unit.KM) -> None:
     rows = [
         (
