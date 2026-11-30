@@ -15,6 +15,7 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ### Fixed
 
+- Chart axis labels are readable in dark mode: they were a fixed grey at 3.2:1 against the dark page and now take the secondary text colour in both modes. The fatigue line on the training load page is a darker aqua in light mode, so it stands out from the page at 3.4:1 instead of 2.7:1.
 - A run recorded without altitude, such as on a treadmill, shows no climb (`-`) in the activity list, on the activity page and in `makerundev summary`, instead of `0 m`; sorted by climb, it comes last either way. A run whose altitude stays flat still shows `0 m`. Activities already imported change at start-up after migration `0014`; back up the data directory first.
 - A run's last split no longer shows a sliver under 10 m, such as the `0.00 km` row a GPX file's few extra millimetres made: a remainder under 10 m now joins the split before it, which keeps its true distance and takes in the remainder's time, in the app, `makerundev splits` and `makerundev.metrics.splits()`. Runs that ended that way show one split fewer, and a run of 1.00 to 1.01 km now shows no Splits table, as runs of 1 km or less already did; the remainder still counts in the activity's distance and times.
 - Climb and descent count a rise or fall of exactly 3 m, as their definition says. Some heights from FIT, GPX and TCX files were read a hair short of each other, so such a rise or fall was dropped. Existing activities are recomputed at start-up, and a few gain some climb and descent.
