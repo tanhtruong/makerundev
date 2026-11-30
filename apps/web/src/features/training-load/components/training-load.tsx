@@ -9,11 +9,12 @@ import { LoadWeeks } from "@/features/training-load/components/load-weeks";
 import { PerformanceSummary } from "@/features/training-load/components/performance-summary";
 import { Figure, Figures, SectionHeading } from "@/features/training-load/components/figures";
 import { activityCount } from "@/features/training-load/utils/count";
+import { shownForm } from "@/features/training-load/utils/form";
 import { apiDays, LOAD_RANGES, type LoadRange, rangeLabel } from "@/features/training-load/utils/ranges";
 import { useGetTrainingLoad } from "@/lib/api/endpoints/training-load/training-load.gen";
 import type { Load } from "@/lib/api/model/load.gen";
 import type { TrainingLoad as TrainingLoadData } from "@/lib/api/model/training-load.gen";
-import { signed, wholeNumber } from "@/lib/format";
+import { wholeNumber } from "@/lib/format";
 
 export function TrainingLoad({ range }: { range: LoadRange }) {
   const query = useGetTrainingLoad({ days: apiDays(range) }, { query: { placeholderData: keepPreviousData } });
@@ -46,8 +47,8 @@ function LoadBody({ query, range }: { query: UseQueryResult<TrainingLoadData, un
       <section aria-labelledby="load-heading">
         <SectionHeading id="load-heading">Fitness, fatigue and form</SectionHeading>
         <p className="mb-5 max-w-[65ch] text-muted-foreground">
-          Fitness and fatigue are 42- and 7-day weighted averages of daily TRIMP. Form is fitness minus fatigue at the
-          start of the day.
+          Fitness and fatigue are 42- and 7-day weighted averages of daily TRIMP, and form is fitness minus fatigue, all
+          three after the day's training.
         </p>
         <LoadSection settingsSet={settings_set} load={load} range={range} loading={query.isPlaceholderData} />
       </section>
@@ -95,7 +96,7 @@ function LoadSection({
         <Figures columns={4}>
           <Figure label="Fitness" value={wholeNumber(load.today.fitness)} />
           <Figure label="Fatigue" value={wholeNumber(load.today.fatigue)} />
-          <Figure label="Form" value={signed(load.today.form)} />
+          <Figure label="Form" value={shownForm(load.today)} />
           <Figure label="Activities" value={load.activities} />
         </Figures>
         {load.without_heart_rate > 0 && (

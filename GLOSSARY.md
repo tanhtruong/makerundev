@@ -105,4 +105,4 @@ VDOT is the VO2max that would produce the effort at average running economy. A r
 
 **Fatigue** - 7-day exponentially weighted average of training load (often called ATL).
 
-**Form** - Fitness minus fatigue as it stood at the start of the day, before that day's training (often called TSB).
+**Form** - Fitness minus fatigue at the end of the day, after that day's training (often called TSB, which other tools take before the day's training).
