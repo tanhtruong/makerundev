@@ -1,4 +1,4 @@
-import { calendarDay, duration } from "@/lib/format";
+import { calendarDay, duration, monthName } from "@/lib/format";
 
 export type Tick = { value: number; label: string };
 
@@ -7,7 +7,6 @@ type Step = { size: number; decimals: number };
 const EPSILON = 1e-9;
 const CLOCK_STEPS_S = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
 const MONTH_STEPS = [1, 3, 6, 12, 24, 60, 120, 240, 600];
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
 
 function multiples(low: number, high: number, step: number): { first: number; count: number } {
   const first = Math.ceil(low / step - EPSILON);
@@ -59,7 +58,7 @@ function monthLabel(index: number, step: number, first: boolean): string {
   if (step >= 12) {
     return String(year);
   }
-  const name = MONTH.format(Date.UTC(year, month, 1));
+  const name = monthName(month);
   return first || month === 0 ? `${name} ${year}` : name;
 }
 

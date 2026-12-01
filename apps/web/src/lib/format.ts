@@ -194,7 +194,8 @@ export function activityCount(count: number): string {
   return `${count} ${count === 1 ? "activity" : "activities"}`;
 }
 
-const DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "numeric", year: "numeric" };
 const TIME: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
 const days = new Map<string, Intl.DateTimeFormat>();
 const times = new Map<string, Intl.DateTimeFormat>();
@@ -208,8 +209,21 @@ function inZone(formatters: Map<string, Intl.DateTimeFormat>, options: Intl.Date
   return formatter;
 }
 
+export function monthName(month: number): string {
+  return MONTHS[month] ?? "";
+}
+
+function dayIn(date: Date, timeZone: string): string {
+  const parts = Object.fromEntries(
+    inZone(days, DAY, timeZone)
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+  return `${Number(parts.day)} ${monthName(Number(parts.month) - 1)} ${parts.year}`;
+}
+
 export function localDay(iso: string, timeZone: string | null): string {
-  return inZone(days, DAY, timeZone ?? "UTC").format(new Date(iso));
+  return dayIn(new Date(iso), timeZone ?? "UTC");
 }
 
 export function localTime(iso: string, timeZone: string | null): string {
@@ -218,7 +232,7 @@ export function localTime(iso: string, timeZone: string | null): string {
 }
 
 export function calendarDay(isoDate: string): string {
-  return inZone(days, DAY, "UTC").format(new Date(`${isoDate}T00:00:00Z`));
+  return dayIn(new Date(`${isoDate}T00:00:00Z`), "UTC");
 }
 
 export function zoneRange(lowBpm: number | null, highBpm: number | null): string {
