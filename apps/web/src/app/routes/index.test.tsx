@@ -126,7 +126,7 @@ describe("the activity list", () => {
     renderAt("/");
 
     const [, row] = await screen.findAllByRole("row");
-    expect(row && within(row).getAllByRole("cell")[0]).toHaveTextContent("1 Mar 202623:30");
+    expect(row && within(row).getAllByRole("cell")[0]).toHaveTextContent("1 Mar 202623:30 UTC");
   });
 
   it("pages through activities fifty at a time", async () => {

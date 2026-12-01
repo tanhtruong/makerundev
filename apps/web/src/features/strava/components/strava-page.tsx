@@ -85,7 +85,7 @@ function Connection({
   onDisconnected,
 }: {
   status: StravaStatus;
-  timeZone: string;
+  timeZone: string | null;
   onSyncStarted: (next: StravaStatus) => void;
   onDisconnected: (removed: number) => void;
 }) {

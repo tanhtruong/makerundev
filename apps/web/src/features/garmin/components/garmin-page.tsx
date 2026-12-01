@@ -67,7 +67,7 @@ function GarminStatusView({
   showStatus,
 }: {
   sync: GarminStatus["sync"];
-  timeZone: string;
+  timeZone: string | null;
   showStatus: (next: GarminStatus, message: string | null) => void;
 }) {
   return (

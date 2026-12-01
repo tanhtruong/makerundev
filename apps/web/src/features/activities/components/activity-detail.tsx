@@ -65,7 +65,7 @@ function isMissing(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
 
-function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: string; route: RouteSlot }) {
+function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: string | null; route: RouteSlot }) {
   const showZoneNotice = activity.zones.length === 0 && !activity.settings_set && activity.avg_heart_rate_bpm !== null;
   const title = `${activity.name ?? activity.filename} - makerundev`;
 

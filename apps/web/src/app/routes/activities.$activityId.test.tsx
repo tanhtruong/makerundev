@@ -96,8 +96,8 @@ function renderActivity(activity: ActivityDetail, timezone: string | null) {
 
 describe("the activity page", () => {
   it.each([
-    ["America/New_York", "Cycling on 1 Mar 2026 at 02:00"],
-    [null, "Cycling on 1 Mar 2026 at 07:00"],
+    ["America/New_York", /^Cycling on 1 Mar 2026 at 02:00$/],
+    [null, /^Cycling on 1 Mar 2026 at 07:00 UTC$/],
   ])("shows the start in the athlete's timezone (%s), not the browser's", async (timezone, heading) => {
     renderActivity(detail({}), timezone);
 

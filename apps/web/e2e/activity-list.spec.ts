@@ -30,17 +30,17 @@ test("runs imported through the form are reported per file, listed newest first 
     /^notes\.txt\s*unsupported file: expected FIT, GPX or TCX$/,
   ]);
   const rows = page.getByRole("row");
-  await expect(rows.nth(1)).toContainText("3 Mar 202623:30Tempo along the canal");
-  await expect(rows.nth(2)).toContainText("1 Mar 202607:00Harbour loop");
+  await expect(rows.nth(1)).toContainText("3 Mar 202623:30 UTCTempo along the canal");
+  await expect(rows.nth(2)).toContainText("1 Mar 202607:00 UTCHarbour loop");
   await expect(page.getByRole("navigation", { name: "Pages" }).getByText("1-2 of 2")).toBeVisible();
   expect([...origins]).toEqual([new URL(page.url()).origin]);
 
   await results.first().getByRole("link", { name: "harbour.gpx" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Running on 1 Mar 2026 at 07:00");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Running on 1 Mar 2026 at 07:00 UTC");
   await page.goBack();
 
   const lane = await rows.nth(1).getByTestId("lane").boundingBox();
   if (!lane) throw new Error("the lane bar is not on screen");
   await page.mouse.click(lane.x + lane.width / 2, lane.y + lane.height / 2);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Running on 3 Mar 2026 at 23:30");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Running on 3 Mar 2026 at 23:30 UTC");
 });

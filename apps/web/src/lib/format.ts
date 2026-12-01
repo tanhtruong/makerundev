@@ -222,12 +222,13 @@ function dayIn(date: Date, timeZone: string): string {
   return `${Number(parts.day)} ${monthName(Number(parts.month) - 1)} ${parts.year}`;
 }
 
-export function localDay(iso: string, timeZone: string): string {
-  return dayIn(new Date(iso), timeZone);
+export function localDay(iso: string, timeZone: string | null): string {
+  return dayIn(new Date(iso), timeZone ?? "UTC");
 }
 
-export function localTime(iso: string, timeZone: string): string {
-  return inZone(times, TIME, timeZone).format(new Date(iso));
+export function localTime(iso: string, timeZone: string | null): string {
+  const time = inZone(times, TIME, timeZone ?? "UTC").format(new Date(iso));
+  return timeZone === null ? `${time} UTC` : time;
 }
 
 export function calendarDay(isoDate: string): string {
