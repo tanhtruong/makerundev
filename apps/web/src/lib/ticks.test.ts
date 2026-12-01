@@ -39,7 +39,7 @@ describe("monthTicks", () => {
     expect(monthTicks("2026-06-04", "2026-11-30", 8)).toEqual([
       { value: Date.UTC(2026, 6, 1), label: "Jul 2026" },
       { value: Date.UTC(2026, 7, 1), label: "Aug" },
-      { value: Date.UTC(2026, 8, 1), label: "Sept" },
+      { value: Date.UTC(2026, 8, 1), label: "Sep" },
       { value: Date.UTC(2026, 9, 1), label: "Oct" },
       { value: Date.UTC(2026, 10, 1), label: "Nov" },
     ]);

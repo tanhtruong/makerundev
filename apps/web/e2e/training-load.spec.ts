@@ -10,6 +10,10 @@ const LOCAL_DAY = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Copenhagen",
 });
 
+function localDay(date: Date): string {
+  return LOCAL_DAY.format(date).replace("Sept", "Sep");
+}
+
 function daysAgo(days: number): Date {
   const start = new Date(Date.now() - days * DAY_MS);
   start.setUTCHours(10, 0, 0, 0);
@@ -68,12 +72,12 @@ test("training load shows current performance, switches range in the URL and lis
     page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Training load" }),
   ).toHaveAttribute("aria-current", "page");
   const performance = page.getByRole("region", { name: "Performance, last 6 weeks" });
-  await expect(performance).toContainText(`VDOT est.52.21 km in 3:20, reps.tcx, ${LOCAL_DAY.format(reps)}`);
+  await expect(performance).toContainText(`VDOT est.52.21 km in 3:20, reps.tcx, ${localDay(reps)}`);
   await expect(performance).toContainText("Critical speed est.4:32 /kmD′ est. 213 m");
   await expect(performance.getByRole("list", { name: "Critical speed fitted on" }).getByRole("listitem")).toHaveText([
-    `1 km in 3:20, reps.tcx, ${LOCAL_DAY.format(reps)}`,
-    `1 mile in 6:42, tempo.tcx, ${LOCAL_DAY.format(tempo)}`,
-    `3 km in 12:30, tempo.tcx, ${LOCAL_DAY.format(tempo)}`,
+    `1 km in 3:20, reps.tcx, ${localDay(reps)}`,
+    `1 mile in 6:42, tempo.tcx, ${localDay(tempo)}`,
+    `3 km in 12:30, tempo.tcx, ${localDay(tempo)}`,
   ]);
 
   const ranges = page.getByRole("navigation", { name: "Range" });

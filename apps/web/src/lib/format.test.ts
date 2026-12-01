@@ -81,7 +81,11 @@ describe("zone ranges", () => {
 
 describe("calendar dates", () => {
   it("shows a calendar date as the date it names, also in a zone behind UTC", async () => {
-    expect([calendarDay("2026-03-01"), calendarDay("2026-12-31")]).toEqual(["1 Mar 2026", "31 Dec 2026"]);
+    expect([calendarDay("2026-03-01"), calendarDay("2026-09-25"), calendarDay("2026-12-31")]).toEqual([
+      "1 Mar 2026",
+      "25 Sep 2026",
+      "31 Dec 2026",
+    ]);
     const zone = process.env.TZ;
     process.env.TZ = "America/Los_Angeles";
     try {
