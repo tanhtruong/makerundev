@@ -12,7 +12,7 @@ const HOUR = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23
 
 function lastSyncNow(): string {
   const now = new Date();
-  return `Last sync ${DAY.format(now)} ${HOUR.format(now)}:`;
+  return `Last sync ${DAY.format(now).replace("Sept", "Sep")} ${HOUR.format(now)}:`;
 }
 
 test.use({ app: "garmin_e2e_server:create" });
