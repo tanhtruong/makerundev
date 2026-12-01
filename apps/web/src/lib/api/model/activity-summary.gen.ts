@@ -19,6 +19,8 @@ export interface ActivitySummary {
   elapsed_s: number;
   moving_s: number;
   pace_s_per_km: number | null;
+  speed_mps: number | null;
+  shows_speed: boolean;
   avg_heart_rate_bpm: number | null;
   max_heart_rate_bpm: number | null;
   elevation_gain_m: number | null;

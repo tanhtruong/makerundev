@@ -100,6 +100,7 @@ def test_a_short_activity_returns_every_sample_even_where_it_stood_still():
         distance_m=2796.0,
         elapsed_s=999.0,
         pace_s_per_km=250.0,
+        speed_mps=4.0,
         heart_rate_bpm=100.0 + 999 % 7,
         altitude_m=None,
     )
@@ -164,7 +165,7 @@ def test_a_change_of_pace_stays_where_it_happened():
     ]
 
 
-def test_a_stop_stays_a_gap_and_does_not_slow_the_pace_beside_it():
+def test_a_stop_stays_a_gap_and_does_not_slow_the_pace_or_speed_beside_it():
     rows = charts.chart_series(stream(1000, speed=lambda i: 0.0 if 500 <= i < 520 else 4.0))
 
     assert [rows[i].pace_s_per_km for i in (499, 500, 519, 520)] == [
@@ -173,9 +174,15 @@ def test_a_stop_stays_a_gap_and_does_not_slow_the_pace_beside_it():
         None,
         pytest.approx(250.0),
     ]
+    assert [rows[i].speed_mps for i in (499, 500, 519, 520)] == [
+        pytest.approx(4.0),
+        None,
+        None,
+        pytest.approx(4.0),
+    ]
 
 
-def test_pace_bounds_leave_out_a_gps_spike_and_a_walk_break_and_other_bounds_are_the_true_range():
+def test_pace_and_speed_bounds_leave_out_a_gps_spike_and_a_walk_break_others_span_the_true_range():
     def speed(i: int) -> float:
         if i in (500, 501):
             return 1000 / 21
@@ -190,11 +197,12 @@ def test_pace_bounds_leave_out_a_gps_spike_and_a_walk_break_and_other_bounds_are
     assert bounds.pace_s_per_km == charts.Bounds(
         low=pytest.approx(250.0), high=pytest.approx(250.0)
     )
+    assert bounds.speed_mps == charts.Bounds(low=pytest.approx(4.0), high=pytest.approx(4.0))
     assert bounds.heart_rate_bpm == charts.Bounds(low=120.0, high=169.0)
     assert bounds.altitude_m is None
 
 
-def test_pace_bounds_keep_every_smoothed_pace_of_a_run_without_outliers():
+def test_pace_and_speed_bounds_keep_every_smoothed_value_of_a_run_without_outliers():
     records = stream(1000, speed=lambda i: 3.0 + i / 1000)
 
     bounds = charts.series_bounds(records)
@@ -202,3 +210,4 @@ def test_pace_bounds_keep_every_smoothed_pace_of_a_run_without_outliers():
     assert bounds.pace_s_per_km == charts.Bounds(
         low=pytest.approx(1000 / 3.9915), high=pytest.approx(1000 / 3.007)
     )
+    assert bounds.speed_mps == charts.Bounds(low=pytest.approx(3.007), high=pytest.approx(3.9915))

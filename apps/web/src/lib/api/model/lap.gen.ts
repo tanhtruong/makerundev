@@ -10,4 +10,5 @@ export interface Lap {
   distance_m: number | null;
   elapsed_s: number | null;
   pace_s_per_km: number | null;
+  speed_mps: number | null;
 }

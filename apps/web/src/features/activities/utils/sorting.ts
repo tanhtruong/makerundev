@@ -7,7 +7,7 @@ const SORT_OPTIONS: Record<SortKey, { first: "asc" | "desc"; asc: string; desc: 
   start_time: { first: "desc", desc: "Newest first", asc: "Oldest first" },
   distance_m: { first: "desc", desc: "Longest first", asc: "Shortest first" },
   moving_s: { first: "desc", desc: "Most moving time", asc: "Least moving time" },
-  pace_s_per_km: { first: "asc", asc: "Fastest pace", desc: "Slowest pace" },
+  pace_s_per_km: { first: "asc", asc: "Fastest first", desc: "Slowest first" },
   avg_heart_rate_bpm: { first: "desc", desc: "Highest avg HR", asc: "Lowest avg HR" },
   elevation_gain_m: { first: "desc", desc: "Most climb", asc: "Least climb" },
   trimp: { first: "desc", desc: "Highest TRIMP", asc: "Lowest TRIMP" },

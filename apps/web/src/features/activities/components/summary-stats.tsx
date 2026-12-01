@@ -12,6 +12,7 @@ import {
   pace,
   power,
   powerPerKg,
+  speed,
   stepLength,
   trimp,
   verticalOscillation,
@@ -50,12 +51,19 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[] }[] {
           measured: activity.elapsed_s,
           value: duration(activity.elapsed_s),
         },
-        {
-          label: "Pace",
-          term: "Pace",
-          measured: activity.pace_s_per_km,
-          value: withUnit("pace", pace(activity.pace_s_per_km)),
-        },
+        activity.shows_speed
+          ? {
+              label: "Speed",
+              term: "Speed",
+              measured: activity.speed_mps,
+              value: withUnit("speed", speed(activity.speed_mps)),
+            }
+          : {
+              label: "Pace",
+              term: "Pace",
+              measured: activity.pace_s_per_km,
+              value: withUnit("pace", pace(activity.pace_s_per_km)),
+            },
         running && {
           label: "Grade-adjusted pace",
           term: "Grade-adjusted pace",

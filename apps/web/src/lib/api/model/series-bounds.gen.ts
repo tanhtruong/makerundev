@@ -8,6 +8,7 @@ import type { Bounds } from "./bounds.gen";
 
 export interface SeriesBounds {
   pace_s_per_km: Bounds | null;
+  speed_mps: Bounds | null;
   heart_rate_bpm: Bounds | null;
   altitude_m: Bounds | null;
 }

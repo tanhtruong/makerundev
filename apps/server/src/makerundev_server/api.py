@@ -9,7 +9,7 @@ from fastapi.routing import APIRoute
 from makerundev import ActivityFileError, Sport, format
 from makerundev.analysis import ZoneTime, analyse
 from makerundev.metrics import splits
-from makerundev.model import Activity, SourceFormat
+from makerundev.model import Activity, SourceFormat, speed_mps
 from makerundev.model import Lap as RecordedLap
 from pydantic import BaseModel
 
@@ -50,6 +50,8 @@ class ActivitySummary(BaseModel):
     elapsed_s: float
     moving_s: float
     pace_s_per_km: float | None
+    speed_mps: float | None
+    shows_speed: bool
     avg_heart_rate_bpm: float | None
     max_heart_rate_bpm: float | None
     elevation_gain_m: float | None
@@ -74,6 +76,7 @@ class Split(BaseModel):
     elapsed_s: float
     moving_s: float
     pace_s_per_km: float | None
+    speed_mps: float | None
 
 
 class Lap(BaseModel):
@@ -81,6 +84,7 @@ class Lap(BaseModel):
     distance_m: float | None
     elapsed_s: float | None
     pace_s_per_km: float | None
+    speed_mps: float | None
 
 
 class BestEffort(BaseModel):
@@ -100,6 +104,7 @@ class SeriesRow(BaseModel):
     distance_m: float
     elapsed_s: float
     pace_s_per_km: float | None
+    speed_mps: float | None
     heart_rate_bpm: float | None
     altitude_m: float | None
 
@@ -111,6 +116,7 @@ class Bounds(BaseModel):
 
 class SeriesBounds(BaseModel):
     pace_s_per_km: Bounds | None
+    speed_mps: Bounds | None
     heart_rate_bpm: Bounds | None
     altitude_m: Bounds | None
 
@@ -295,6 +301,8 @@ def _summary(row: ActivityRow) -> ActivitySummary:
         elapsed_s=row.elapsed_s,
         moving_s=row.moving_s,
         pace_s_per_km=row.pace_s_per_km,
+        speed_mps=speed_mps(row.pace_s_per_km),
+        shows_speed=Sport(row.sport).shows_speed,
         avg_heart_rate_bpm=row.avg_heart_rate,
         max_heart_rate_bpm=row.max_heart_rate,
         elevation_gain_m=row.elevation_gain_m,
@@ -381,6 +389,7 @@ def _detail(
                 distance_m=lap.distance_m,
                 elapsed_s=lap.elapsed_s,
                 pace_s_per_km=lap.pace_s_per_km,
+                speed_mps=lap.speed_mps,
             )
             for number, lap in enumerate(unless_single(laps), start=1)
         ],

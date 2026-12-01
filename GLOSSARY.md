@@ -28,7 +28,13 @@
 
 **Pace** (moving pace) - Moving time per kilometre.
 
+**Speed** (moving speed) - Distance over moving time, shown in km/h: pace the other way up. A ride shows speed wherever a run shows pace, since cyclists read speed; every other sport shows pace.
+
+**Elapsed speed** (lap speed) - A lap's distance over its duration, pauses included, like elapsed pace. A ride's laps show it in place of elapsed pace.
+
 **Pace chart** - The pace line on the activity page: each record's speed averaged over the 30 s centred on it, then shown as pace, so second-to-second GPS noise reads as the pace held. Records under 0.5 m/s have no pace, leave a gap and are left out of their neighbours' averages, so a stop does not slow the pace beside it. A surge shorter than 30 s shows below its peak.
+
+**Speed chart** - A ride's line in place of the pace chart: the same 30 s average, shown as speed in km/h, so faster reads higher. Records under 0.5 m/s have no speed and leave a gap, as on the pace chart.
 
 **Grade-adjusted pace** (GAP) - The flat-ground pace with the same energy cost as a run's moving pace, by the running cost model of Minetti et al. (2002).
 
@@ -73,7 +79,7 @@ ECOR(i) = 0.98 + (i / 100) · 9.81 · (45.6 + 1.16 i) / 100   (J/kg/m)
 
 **Climb** (elevation gain) - Ascent with altitude noise filtered out: a rise or fall counts only once it reaches 3 m from the last turning point.
 
-**Split** - A fixed length of an activity's distance, 1 km by default, counted from the start; the last split is whatever distance remains, unless that is under 10 m, which joins the split before it. The time each boundary is crossed is interpolated between records. A split's pace is its moving time per kilometre, so unlike a lap's elapsed pace it leaves pauses out.
+**Split** - A fixed length of an activity's distance, 1 km, or 5 km for a ride, counted from the start (1 mi or 5 mi in the CLI with `--units mi`); the last split is whatever distance remains, unless that is under 10 m, which joins the split before it. The time each boundary is crossed is interpolated between records. A split's pace is its moving time per kilometre, so unlike a lap's elapsed pace it leaves pauses out; a ride's split shows moving speed instead.
 
 **Best effort** - The fastest time over a fixed distance anywhere within an activity, interpolated between samples.
 
@@ -136,6 +142,7 @@ Chart axis ticks are scale marks, not figures, and go through none of these form
 | `distance` | distance, split and lap distance | km | 8.35 km | 2 decimals; mi in the CLI with `--units mi` | none |
 | `duration` | moving, elapsed, best effort and zone time | none | 1:02:33 | whole seconds, m:ss under an hour, h:mm:ss from an hour | none |
 | `pace` | pace, grade-adjusted pace, critical speed, split and lap pace | min/km | 5:45 /km | whole seconds per km, as `duration`; per mile in the CLI with `--units mi` | none |
+| `speed` | speed, split speed, elapsed speed | km/h | 29.5 km/h | 1 decimal of the decimal speed in m/s times 3.6 exactly, so 7.125 m/s is 25.65 km/h and shows as 25.6 km/h; mph in the CLI with `--units mi` | none |
 | `heart_rate` | heart rate, zone starts | bpm | 152 bpm | whole bpm | none |
 | `metres` | climb, elevation, D′ | m | 151 m | whole metres | none |
 | `trimp` | TRIMP of an activity, a day or a week | none | 87 | whole number | none |

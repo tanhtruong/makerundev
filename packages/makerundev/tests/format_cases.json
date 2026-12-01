@@ -39,6 +39,20 @@
     ],
     "python_cases": [{ "args": [300, "mi"], "shows": "8:03 /mi" }]
   },
+  "speed": {
+    "unit": "km/h",
+    "cases": [
+      { "args": [8.2], "shows": "29.5 km/h" },
+      { "args": [7.125], "shows": "25.6 km/h" },
+      { "args": [8.375], "shows": "30.2 km/h" },
+      { "args": [0], "shows": "0.0 km/h" },
+      { "args": [null], "shows": "-" }
+    ],
+    "python_cases": [
+      { "args": [8.9408, "mi"], "shows": "20.0 mph" },
+      { "args": [8, "mi"], "shows": "17.9 mph" }
+    ]
+  },
   "heart_rate": {
     "unit": "bpm",
     "cases": [

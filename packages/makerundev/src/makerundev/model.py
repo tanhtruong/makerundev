@@ -30,6 +30,10 @@ STREAM_SCHEMA: dict[str, pl.DataType] = {
 }
 
 
+def speed_mps(pace_s_per_km: float | None) -> float | None:
+    return 1000 / pace_s_per_km if pace_s_per_km else None
+
+
 class Sport(StrEnum):
     RUNNING = "running"
     TRAIL_RUNNING = "trail_running"
@@ -44,6 +48,10 @@ class Sport(StrEnum):
     def is_running(self) -> bool:
         return self in {Sport.RUNNING, Sport.TRAIL_RUNNING, Sport.TREADMILL_RUNNING}
 
+    @property
+    def shows_speed(self) -> bool:
+        return self is Sport.CYCLING
+
 
 @dataclass(frozen=True, slots=True)
 class Lap:
@@ -56,6 +64,10 @@ class Lap:
         if self.elapsed_s is None or not self.distance_m:
             return None
         return self.elapsed_s / self.distance_m * 1000
+
+    @property
+    def speed_mps(self) -> float | None:
+        return speed_mps(self.pace_s_per_km)
 
 
 @dataclass(frozen=True, slots=True)

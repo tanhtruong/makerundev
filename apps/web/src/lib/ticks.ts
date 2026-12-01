@@ -42,6 +42,15 @@ export function valueTicks(low: number, high: number, most: number): Tick[] {
   return onSteps(low, high, most, decimalSteps(high - low, most), String);
 }
 
+const KM_PER_HOUR_PER_MPS = 3.6;
+
+export function speedTicks(lowMps: number, highMps: number, most: number): Tick[] {
+  return valueTicks(lowMps * KM_PER_HOUR_PER_MPS, highMps * KM_PER_HOUR_PER_MPS, most).map((tick) => ({
+    ...tick,
+    value: tick.value / KM_PER_HOUR_PER_MPS,
+  }));
+}
+
 export function clockTicks(lowSeconds: number, highSeconds: number, most: number): Tick[] {
   const steps = CLOCK_STEPS_S.map((size) => ({ size, decimals: 0 }));
   return onSteps(lowSeconds, highSeconds, most, steps, duration);

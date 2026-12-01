@@ -21,6 +21,17 @@ RUN = Run(
     ),
 )
 
+RIDE = Run(
+    slug="hand-checked-ride",
+    name="Hand-checked ride",
+    sport="cycling",
+    start=dt.datetime(2026, 3, 2, 7, 0, tzinfo=dt.UTC),
+    route=Route(55.67, 12.56, legs=((0.0, 11000.0),)),
+    altitude_cm=1000,
+    segments=(Segment(1300, 800, heart_rate=(140, 140)),),
+)
+RIDE_SPLITS = [*(5000.0, 8.0), *(5000.0, 8.0), *(400.0, 8.0)]
+
 HAND_COMPUTED = {
     "distance_m": 3300.0,
     "elapsed_s": 1220.0,
@@ -46,14 +57,21 @@ def splits(source: list[dict[str, float]]) -> list[float]:
     return [split[key] for split in source for key in ("distance_m", "elapsed_s", "moving_s")]
 
 
+def ride_splits(source: list[dict[str, float]]) -> list[float]:
+    return [split[key] for split in source for key in ("distance_m", "speed_mps")]
+
+
 def test_a_demo_run_shows_the_figures_it_was_built_with(tmp_path: Path) -> None:
-    (entry,) = fill(tmp_path, [RUN])
-    detail = TestClient(create_app(data_dir=tmp_path)).get(
-        f"/api/activities/{entry['activity_id']}"
-    )
+    entry, ride = fill(tmp_path, [RUN, RIDE])
+    client = TestClient(create_app(data_dir=tmp_path))
+    detail = client.get(f"/api/activities/{entry['activity_id']}")
+    ride_detail = client.get(f"/api/activities/{ride['activity_id']}").json()
 
     expected = pytest.approx(HAND_COMPUTED, abs=0.05)
     assert figures(entry["expected"]) == expected
     assert figures(detail.json()) == expected
     assert splits(entry["expected"]["splits"]) == pytest.approx(HAND_SPLITS, abs=0.05)
     assert splits(detail.json()["splits"]) == pytest.approx(HAND_SPLITS, abs=0.05)
+    assert (ride["expected"]["speed_mps"], ride_detail["speed_mps"]) == pytest.approx((8.0, 8.0))
+    assert ride_splits(ride["expected"]["splits"]) == pytest.approx(RIDE_SPLITS)
+    assert ride_splits(ride_detail["splits"]) == pytest.approx(RIDE_SPLITS, abs=0.05)

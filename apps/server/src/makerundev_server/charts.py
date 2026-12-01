@@ -47,7 +47,7 @@ SERIES_BUCKETS = 500
 PACE_WINDOW_S = 30
 MOVING_SPEED = 0.5
 OUTLIER_FENCE = 3.0
-SERIES_VALUES = ("pace_s_per_km", "heart_rate_bpm", "altitude_m")
+SERIES_VALUES = ("pace_s_per_km", "speed_mps", "heart_rate_bpm", "altitude_m")
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +55,7 @@ class SeriesRow:
     distance_m: float
     elapsed_s: float
     pace_s_per_km: float | None
+    speed_mps: float | None
     heart_rate_bpm: float | None
     altitude_m: float | None
 
@@ -68,12 +69,14 @@ class Bounds:
 @dataclass(frozen=True, slots=True)
 class SeriesBounds:
     pace_s_per_km: Bounds | None
+    speed_mps: Bounds | None
     heart_rate_bpm: Bounds | None
     altitude_m: Bounds | None
 
 
 def _chart_frame(records: pl.DataFrame) -> pl.DataFrame:
-    moving = pl.when(pl.col("speed") > MOVING_SPEED).then(pl.col("speed"))
+    moving_speed = pl.col("speed") > MOVING_SPEED
+    moving = pl.when(moving_speed).then(pl.col("speed"))
     smoothed = records.rolling(
         "timestamp",
         period=dt.timedelta(seconds=PACE_WINDOW_S),
@@ -90,9 +93,8 @@ def _chart_frame(records: pl.DataFrame) -> pl.DataFrame:
         .select(
             distance_m=pl.col("distance"),
             elapsed_s=pl.col("elapsed_s"),
-            pace_s_per_km=pl.when(pl.col("speed") > MOVING_SPEED).then(
-                1000 / pl.col("smoothed_speed")
-            ),
+            pace_s_per_km=pl.when(moving_speed).then(1000 / pl.col("smoothed_speed")),
+            speed_mps=pl.when(moving_speed).then(pl.col("smoothed_speed")),
             heart_rate_bpm=pl.col("heart_rate"),
             altitude_m=pl.col("altitude"),
         )
@@ -151,6 +153,7 @@ def series_bounds(records: pl.DataFrame) -> SeriesBounds:
     frame = _chart_frame(records)
     return SeriesBounds(
         pace_s_per_km=_bounds(frame, _fenced("pace_s_per_km")),
+        speed_mps=_bounds(frame, _fenced("speed_mps")),
         heart_rate_bpm=_bounds(frame, pl.col("heart_rate_bpm")),
         altitude_m=_bounds(frame, pl.col("altitude_m")),
     )

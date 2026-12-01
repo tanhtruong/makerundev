@@ -15,8 +15,10 @@ class Unit(StrEnum):
         return METRES_PER_MILE if self is Unit.MI else 1000.0
 
 
-def _rounded(value: float, digits: int = 0, shift: int = 0) -> Decimal:
-    exact = Decimal(repr(float(value))).scaleb(shift)
+def _rounded(
+    value: float, digits: int = 0, shift: int = 0, factor: Decimal = Decimal(1)
+) -> Decimal:
+    exact = (Decimal(repr(float(value))) * factor).scaleb(shift)
     rounded = exact.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_EVEN)
     return rounded.copy_abs() if rounded.is_zero() else rounded
 
@@ -51,6 +53,17 @@ def pace(seconds_per_km: float | None, unit: Unit = Unit.KM) -> str:
         return "-"
     per_unit = seconds_per_km if unit is Unit.KM else seconds_per_km * (unit.metres / 1000)
     return f"{duration(per_unit)} /{unit}"
+
+
+SECONDS_PER_HOUR = Decimal(3600)
+
+
+def speed(metres_per_second: float | None, unit: Unit = Unit.KM) -> str:
+    if metres_per_second is None:
+        return "-"
+    per_hour = SECONDS_PER_HOUR / Decimal(repr(unit.metres))
+    label = "km/h" if unit is Unit.KM else "mph"
+    return f"{_rounded(metres_per_second, 1, factor=per_hour):f} {label}"
 
 
 def heart_rate(bpm: float | None) -> str:

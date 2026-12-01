@@ -22,6 +22,8 @@ function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
     elapsed_s: 3600,
     moving_s: 3600,
     pace_s_per_km: 180,
+    speed_mps: 1000 / 180,
+    shows_speed: true,
     avg_heart_rate_bpm: 140,
     max_heart_rate_bpm: 160,
     elevation_gain_m: 100,
@@ -46,7 +48,7 @@ function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
     best_efforts: [],
     zones: [],
     series: [],
-    series_bounds: { pace_s_per_km: null, heart_rate_bpm: null, altitude_m: null },
+    series_bounds: { pace_s_per_km: null, speed_mps: null, heart_rate_bpm: null, altitude_m: null },
     pace_window_s: 30,
     route: null,
     route_shape: null,
@@ -109,7 +111,7 @@ describe("the activity page", () => {
       "a ride groups its figures and leaves out the running-only ones",
       detail({}),
       [
-        ["Time and distance", ["Distance", "Moving time", "Elapsed time", "Pace", "Climb"]],
+        ["Time and distance", ["Distance", "Moving time", "Elapsed time", "Speed", "Climb"]],
         ["Heart rate", ["Avg heart rate", "TRIMP"]],
         ["Power", ["Avg power"]],
       ],
@@ -119,6 +121,7 @@ describe("the activity page", () => {
       detail({
         sport: "running",
         is_running: true,
+        shows_speed: false,
         running_dynamics: { ground_contact_time_ms: 245, vertical_oscillation_mm: 82, step_length_m: 1.12 },
       }),
       [
@@ -133,6 +136,7 @@ describe("the activity page", () => {
       detail({
         sport: "running",
         is_running: true,
+        shows_speed: false,
         avg_heart_rate_bpm: null,
         max_heart_rate_bpm: null,
         aerobic_decoupling_percent: null,
@@ -162,29 +166,82 @@ describe("the activity page", () => {
     ).toEqual(groups);
   });
 
-  it("puts a split's moving time and a lap's elapsed time under headings that name them", async () => {
+  it.each([
+    [
+      "a run's pace",
+      detail({
+        sport: "running",
+        is_running: true,
+        shows_speed: false,
+        splits: [{ distance_m: 1000, moving_s: 325, elapsed_s: 420, pace_s_per_km: 325, speed_mps: 1000 / 325 }],
+        laps: [{ number: 1, distance_m: 1600, elapsed_s: 600, pace_s_per_km: 375, speed_mps: 1600 / 600 }],
+      }),
+      [
+        ["Split", "Distance (km)", "Moving time", "Moving pace (min/km)"],
+        ["1", "1.00", "5:25", "5:25"],
+      ],
+      [
+        ["Lap", "Distance (km)", "Elapsed time", "Elapsed pace (min/km)"],
+        ["1", "1.60", "10:00", "6:15"],
+      ],
+    ],
+    [
+      "a ride's speed",
+      detail({
+        splits: [{ distance_m: 5000, moving_s: 625, elapsed_s: 700, pace_s_per_km: 125, speed_mps: 8 }],
+        laps: [{ number: 1, distance_m: 5400, elapsed_s: 700, pace_s_per_km: 700 / 5.4, speed_mps: 5400 / 700 }],
+      }),
+      [
+        ["Split", "Distance (km)", "Moving time", "Moving speed (km/h)"],
+        ["1", "5.00", "10:25", "28.8"],
+      ],
+      [
+        ["Lap", "Distance (km)", "Elapsed time", "Elapsed speed (km/h)"],
+        ["1", "5.40", "11:40", "27.8"],
+      ],
+    ],
+  ])(
+    "shows %s in splits and laps, under headings that name moving and elapsed time",
+    async (_, activity, splits, laps) => {
+      renderActivity(activity, "Europe/Copenhagen");
+
+      const grid = (name: string) =>
+        within(screen.getByRole("region", { name }))
+          .getAllByRole("row")
+          .map((row) => Array.from(row.querySelectorAll("th, td"), (cell) => cell.textContent));
+
+      expect(await screen.findByRole("region", { name: "Splits" })).toBeInTheDocument();
+      expect(grid("Splits")).toEqual(splits);
+      expect(grid("Laps")).toEqual(laps);
+    },
+  );
+
+  it("shows a ride's speed in its summary and its chart, with no pace", async () => {
     renderActivity(
       detail({
-        splits: [{ distance_m: 1000, moving_s: 325, elapsed_s: 420, pace_s_per_km: 325 }],
-        laps: [{ number: 1, distance_m: 1600, elapsed_s: 600, pace_s_per_km: 375 }],
+        series: [8, 8.5, 9].map((speed, index) => ({
+          distance_m: index * 100,
+          elapsed_s: index * 12,
+          pace_s_per_km: 1000 / speed,
+          speed_mps: speed,
+          heart_rate_bpm: null,
+          altitude_m: null,
+        })),
+        series_bounds: {
+          pace_s_per_km: { low: 1000 / 9, high: 125 },
+          speed_mps: { low: 8, high: 9 },
+          heart_rate_bpm: null,
+          altitude_m: null,
+        },
       }),
       "Europe/Copenhagen",
     );
 
-    const grid = (name: string) =>
-      within(screen.getByRole("region", { name }))
-        .getAllByRole("row")
-        .map((row) => Array.from(row.querySelectorAll("th, td"), (cell) => cell.textContent));
-
-    expect(await screen.findByRole("region", { name: "Splits" })).toBeInTheDocument();
-    expect(grid("Splits")).toEqual([
-      ["Split", "Distance (km)", "Moving time", "Moving pace (min/km)"],
-      ["1", "1.00", "5:25", "5:25"],
-    ]);
-    expect(grid("Laps")).toEqual([
-      ["Lap", "Distance (km)", "Elapsed time", "Elapsed pace (min/km)"],
-      ["1", "1.60", "10:00", "6:15"],
-    ]);
+    const summary = await screen.findByRole("region", { name: "Summary" });
+    expect(within(summary).getByText("Speed").closest("div")).toHaveTextContent("20.0 km/h");
+    expect(screen.getByTestId("speed_mps-readout")).toHaveTextContent("28.8 km/h - 32.4 km/h");
+    expect(screen.queryByTestId("pace_s_per_km-readout")).toBeNull();
+    expect(screen.queryByText(/\/km/)).toBeNull();
   });
 
   it.each([
@@ -199,14 +256,21 @@ describe("the activity page", () => {
       detail({
         sport: "running",
         is_running: true,
+        shows_speed: false,
         series: paces.map((pace, index) => ({
           distance_m: index * 100,
           elapsed_s: index * 30,
           pace_s_per_km: pace,
+          speed_mps: 1000 / pace,
           heart_rate_bpm: null,
           altitude_m: null,
         })),
-        series_bounds: { pace_s_per_km: { low: 250, high: 300 }, heart_rate_bpm: null, altitude_m: null },
+        series_bounds: {
+          pace_s_per_km: { low: 250, high: 300 },
+          speed_mps: { low: 1000 / 300, high: 4 },
+          heart_rate_bpm: null,
+          altitude_m: null,
+        },
       }),
       "Europe/Copenhagen",
     );

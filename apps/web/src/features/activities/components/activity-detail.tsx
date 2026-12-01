@@ -101,6 +101,7 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
               series={activity.series}
               bounds={activity.series_bounds}
               paceWindowS={activity.pace_window_s}
+              showsSpeed={activity.shows_speed}
               className={activity.route_shape === null ? "lg:col-span-2" : undefined}
             />
           )}

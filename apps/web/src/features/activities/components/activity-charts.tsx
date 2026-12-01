@@ -8,8 +8,9 @@ import { useElementWidth } from "@/hooks/use-element-width";
 import type { Bounds } from "@/lib/api/model/bounds.gen";
 import type { SeriesBounds } from "@/lib/api/model/series-bounds.gen";
 import type { SeriesRow } from "@/lib/api/model/series-row.gen";
-import { distance, duration, heartRate, metres, pace, UNITS, withUnit } from "@/lib/format";
-import { clockTicks, type Tick, tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS, valueTicks } from "@/lib/ticks";
+import { distance, duration, heartRate, metres, pace, speed, UNITS, withUnit } from "@/lib/format";
+import type { Term } from "@/lib/glossary";
+import { clockTicks, speedTicks, type Tick, tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS, valueTicks } from "@/lib/ticks";
 
 type Metric = keyof SeriesBounds;
 
@@ -24,6 +25,7 @@ const CHARTS: {
   ticks: (low: number, high: number, most: number) => Tick[];
   minSpan?: number;
   reversed?: boolean;
+  smoothing?: Term;
 }[] = [
   {
     metric: "pace_s_per_km",
@@ -33,6 +35,16 @@ const CHARTS: {
     ticks: clockTicks,
     minSpan: 60,
     reversed: true,
+    smoothing: "Pace chart",
+  },
+  {
+    metric: "speed_mps",
+    title: "Speed",
+    unit: UNITS.speed,
+    format: (value) => withUnit("speed", speed(value)),
+    ticks: speedTicks,
+    minSpan: 5 / 3.6,
+    smoothing: "Speed chart",
   },
   {
     metric: "heart_rate_bpm",
@@ -121,19 +133,22 @@ export function ActivityCharts({
   series,
   bounds,
   paceWindowS,
+  showsSpeed,
   className,
 }: {
   series: SeriesRow[];
   bounds: SeriesBounds;
   paceWindowS: number;
+  showsSpeed: boolean;
   className?: string | undefined;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const [measured, width] = useElementWidth();
   const xTicks = distanceTicks(series, width - VALUE_AXIS_WIDTH);
   const point = hovered === null ? undefined : series[hovered];
+  const hidden: Metric = showsSpeed ? "pace_s_per_km" : "speed_mps";
   const charts = CHARTS.flatMap((chart) => {
-    const metricBounds = bounds[chart.metric];
+    const metricBounds = chart.metric === hidden ? null : bounds[chart.metric];
     return metricBounds ? [{ ...chart, bounds: metricBounds }] : [];
   });
   const last = charts.at(-1)?.metric;
@@ -166,9 +181,9 @@ export function ActivityCharts({
                   {chart.title}
                   {chart.unit && ` (${chart.unit})`}
                 </span>
-                {chart.metric === "pace_s_per_km" && (
+                {chart.smoothing && (
                   <span className="ml-2 text-sm text-muted-foreground">
-                    <MetricTerm term="Pace chart">{`${paceWindowS} s average`}</MetricTerm>
+                    <MetricTerm term={chart.smoothing}>{`${paceWindowS} s average`}</MetricTerm>
                   </span>
                 )}
                 {chart.reversed && <span className="ml-2 text-sm text-muted-foreground">↑ faster</span>}

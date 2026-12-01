@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 import polars as pl
 
-from makerundev.model import Activity, Sport
+from makerundev.model import Activity, Sport, speed_mps
 
 FloatArray = np.ndarray[Any, np.dtype[np.float64]]
 IndexArray = np.ndarray[Any, np.dtype[np.intp]]
@@ -18,6 +18,7 @@ MOVING_SPEED_MPS = 0.5
 ELEVATION_THRESHOLD_M = 3.0
 GRADE_WINDOW_M = 60.0
 SPLIT_REMAINDER_MIN_M = 10.0
+RIDE_SPLIT_UNITS = 5
 MAX_RUNNING_GRADE = 0.45
 MINETTI_COST = (155.4, -30.4, -43.3, 46.3, 19.5, 3.6)
 FLAT_RUNNING_COST_J_PER_KG_M = 0.98
@@ -58,6 +59,10 @@ class Summary:
     elevation_gain_m: float | None
     elevation_loss_m: float | None
 
+    @property
+    def speed_mps(self) -> float | None:
+        return speed_mps(self.pace_s_per_km)
+
 
 @dataclass(frozen=True, slots=True)
 class Split:
@@ -65,6 +70,10 @@ class Split:
     elapsed_s: float
     moving_s: float
     pace_s_per_km: float | None
+
+    @property
+    def speed_mps(self) -> float | None:
+        return speed_mps(self.pace_s_per_km)
 
 
 @dataclass(frozen=True, slots=True)
@@ -303,7 +312,13 @@ def vdot(distance_m: float, time_s: float) -> float | None:
     return result if result > 0 else None
 
 
-def splits(activity: Activity, every_m: float = 1000.0) -> list[Split]:
+def split_length_m(sport: Sport, unit_m: float = 1000.0) -> float:
+    return unit_m * RIDE_SPLIT_UNITS if sport.shows_speed else unit_m
+
+
+def splits(activity: Activity, every_m: float | None = None) -> list[Split]:
+    if every_m is None:
+        every_m = split_length_m(activity.sport)
     distance = _column(activity, "distance")
     total = distance[-1] - distance[0]
     if total <= 0:

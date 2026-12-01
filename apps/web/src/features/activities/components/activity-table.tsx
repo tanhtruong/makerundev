@@ -9,7 +9,7 @@ import { nextSort, type SortKey, sortParts } from "@/features/activities/utils/s
 import { sportLabel } from "@/features/activities/utils/sport-label";
 import type { ListActivitiesSort } from "@/lib/api/model/list-activities-sort.gen";
 import type { ActivitySummary } from "@/lib/api/model/activity-summary.gen";
-import { distance, duration, heartRate, localDay, localTime, metres, pace, trimp } from "@/lib/format";
+import { distance, duration, heartRate, localDay, localTime, metres, pace, speed, trimp, withUnit } from "@/lib/format";
 import type { Term } from "@/lib/glossary";
 
 const FROM_MD = "hidden md:table-cell";
@@ -18,6 +18,29 @@ const COMPACT_TOP = "max-md:align-top";
 const FOLD = "text-sm font-normal text-muted-foreground md:hidden";
 const FOLD_HEADER = "font-normal whitespace-nowrap md:hidden";
 const START_LINE = "relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-rule";
+
+type Rate = "pace" | "speed" | "mixed";
+
+function rateOf(activities: ActivitySummary[]): Rate {
+  const rides = activities.filter((activity) => activity.shows_speed).length;
+  if (rides === 0) return "pace";
+  return rides === activities.length ? "speed" : "mixed";
+}
+
+const RATE_HEADERS: Record<Rate, { label: ReactNode; term: Term }> = {
+  pace: { label: <ColumnLabel label="Pace" metric="pace" />, term: "Pace" },
+  speed: { label: <ColumnLabel label="Speed" metric="speed" />, term: "Speed" },
+  mixed: { label: <span className="max-sm:whitespace-normal">Pace&nbsp;/ speed</span>, term: "Speed" },
+};
+
+function rateCell(activity: ActivitySummary, rate: Rate): string {
+  if (activity.shows_speed) {
+    const figure = speed(activity.speed_mps);
+    return rate === "mixed" ? withUnit("speed", figure) : figure;
+  }
+  const figure = pace(activity.pace_s_per_km);
+  return rate === "mixed" ? withUnit("pace", figure) : figure;
+}
 
 export function ActivityTable({
   activities,
@@ -28,8 +51,16 @@ export function ActivityTable({
   timeZone: string | null;
   sort: ListActivitiesSort;
 }) {
-  const header = (key: SortKey, className: string, children: ReactNode, term?: Term, below?: ReactNode) => (
-    <SortHeader sortKey={key} current={sort} className={className} term={term} below={below}>
+  const rate = rateOf(activities);
+  const header = (
+    key: SortKey,
+    className: string,
+    children: ReactNode,
+    term?: Term,
+    below?: ReactNode,
+    inverted = false,
+  ) => (
+    <SortHeader sortKey={key} current={sort} className={className} term={term} below={below} inverted={inverted}>
       {children}
     </SortHeader>
   );
@@ -58,14 +89,15 @@ export function ActivityTable({
           {header(
             "pace_s_per_km",
             `${NUMBER} max-md:w-px`,
-            <ColumnLabel label="Pace" metric="pace" />,
-            "Pace",
+            RATE_HEADERS[rate].label,
+            RATE_HEADERS[rate].term,
             <>
               <div className={FOLD_HEADER}>
                 <ColumnLabel label="HR" metric="heart_rate" breakable={false} />
               </div>
               <div className={FOLD_HEADER}>TRIMP</div>
             </>,
+            rate === "speed",
           )}
           {header(
             "avg_heart_rate_bpm",
@@ -90,7 +122,7 @@ export function ActivityTable({
               <Link
                 to="/activities/$activityId"
                 params={{ activityId: activity.id }}
-                className="line-clamp-2 after:absolute after:inset-0 after:z-10 hover:underline md:line-clamp-none"
+                className="after:absolute after:inset-0 after:z-10 hover:underline max-md:wrap-anywhere"
               >
                 {activity.name ?? activity.filename}
               </Link>
@@ -118,7 +150,7 @@ export function ActivityTable({
             </TableCell>
             <TableCell className={`${FROM_MD} ${NUMBER}`}>{duration(activity.moving_s)}</TableCell>
             <TableCell className={`${NUMBER} ${COMPACT_TOP}`}>
-              {pace(activity.pace_s_per_km)}
+              {rateCell(activity, rate)}
               <div className={FOLD}>{heartRate(activity.avg_heart_rate_bpm)}</div>
               <div className={FOLD}>{trimp(activity.trimp)}</div>
             </TableCell>
@@ -139,6 +171,7 @@ function SortHeader({
   children,
   term,
   below,
+  inverted,
 }: {
   sortKey: SortKey;
   current: ListActivitiesSort;
@@ -146,8 +179,10 @@ function SortHeader({
   children: ReactNode;
   term?: Term;
   below?: ReactNode;
+  inverted: boolean;
 }) {
-  const { key, direction } = sortParts(current);
+  const { key, direction: order } = sortParts(current);
+  const direction = inverted ? (order === "asc" ? "desc" : "asc") : order;
   const sorted = key === sortKey;
   const next = nextSort(current, sortKey);
   const right = className.includes("text-right");

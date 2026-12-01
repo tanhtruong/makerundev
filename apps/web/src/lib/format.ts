@@ -1,8 +1,8 @@
-function fixed(value: number, digits: number, shift = 0): string {
+function fixed(value: number, digits: number, shift = 0, factor = 1n): string {
   const [mantissa = "", exponent = "0"] = String(Math.abs(value)).split("e");
   const [whole = "", fraction = ""] = mantissa.split(".");
-  const significant = whole + fraction;
-  const keep = whole.length + Number(exponent) + shift + digits;
+  const significant = (BigInt(whole + fraction) * factor).toString();
+  const keep = significant.length - fraction.length + Number(exponent) + shift + digits;
   let kept = 0n;
   if (keep >= significant.length) {
     kept = BigInt(significant.padEnd(keep, "0"));
@@ -28,6 +28,7 @@ export type Metric =
   | "distance"
   | "duration"
   | "pace"
+  | "speed"
   | "heart_rate"
   | "metres"
   | "trimp"
@@ -47,6 +48,7 @@ export const UNITS: Record<Metric, string | null> = {
   distance: "km",
   duration: null,
   pace: "min/km",
+  speed: "km/h",
   heart_rate: "bpm",
   metres: "m",
   trimp: null,
@@ -67,6 +69,7 @@ const SUFFIXES: Record<Metric, string> = {
   distance: " km",
   duration: "",
   pace: " /km",
+  speed: " km/h",
   heart_rate: " bpm",
   metres: " m",
   trimp: "",
@@ -110,6 +113,10 @@ export function duration(seconds: number | null): string {
 
 export function pace(secondsPerKm: number | null): string {
   return duration(secondsPerKm);
+}
+
+export function speed(metresPerSecond: number | null): string {
+  return orMissing(metresPerSecond, (value) => fixed(value, 1, -1, 36n));
 }
 
 export function heartRate(bpm: number | null): string {
