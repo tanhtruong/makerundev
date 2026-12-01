@@ -117,8 +117,17 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
           to see time in zones and TRIMP.
         </p>
       )}
-      {activity.counts_for_performance && (
+      {activity.counts_for_performance ? (
         <ExclusionToggle activityId={activity.id} excluded={activity.excluded_from_performance} />
+      ) : (
+        activity.sport === "treadmill_running" && (
+          <div className="mt-10 border-t border-border pt-5">
+            <p className="max-w-[65ch] text-muted-foreground">
+              Treadmill runs don't count toward VDOT and critical speed on the training load page: a treadmill's
+              distance comes from belt or footpod calibration and can inflate an effort.
+            </p>
+          </div>
+        )
       )}
     </Page>
   );

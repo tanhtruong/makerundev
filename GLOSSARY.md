@@ -83,7 +83,7 @@ ECOR(i) = 0.98 + (i / 100) · 9.81 · (45.6 + 1.16 i) / 100   (J/kg/m)
 
 **Best effort** - The fastest time over a fixed distance anywhere within an activity, interpolated between samples.
 
-**Critical speed** - The speed a runner can hold for a long time without fatigue building rapidly, by the linear distance-time model: the slope of the straight line through the distance and time of maximal efforts lasting 2 to 20 minutes, both ends included, fitted by least squares.
+**Critical speed** - The speed a runner can hold for a long time without fatigue building rapidly, by the linear distance-time model: the slope of the straight line through the distance and time of maximal efforts lasting 2 to 20 minutes, both ends included, fitted by least squares. Only running and trail running count, as for current VDOT, and an activity the athlete excluded does not count.
 
 Computed in m/s and shown as a pace. Unavailable with fewer than two such efforts of different durations, or when the line gives a speed or D′ that is not positive.
 
