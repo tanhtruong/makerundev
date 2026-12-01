@@ -21,7 +21,7 @@ import {
 import type { Term } from "@/lib/glossary";
 
 type Stat = { label: string; term: Term; measured: number | null; value: string; detail?: string | null };
-type Group = { name: string; stats: (Stat | false)[] };
+type Group = { name: string; stats: (Stat | false)[]; missing?: string };
 
 function withPerKg(watts: number | null, wattsPerKg: number | null): Pick<Stat, "measured" | "value" | "detail"> {
   return {
@@ -31,7 +31,7 @@ function withPerKg(watts: number | null, wattsPerKg: number | null): Pick<Stat, 
   };
 }
 
-function groups(activity: ActivityDetail): { name: string; stats: Stat[] }[] {
+function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missing?: string }[] {
   const running = activity.is_running;
   const dynamics = activity.running_dynamics;
   const all: Group[] = [
@@ -80,6 +80,7 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[] }[] {
     },
     {
       name: "Heart rate",
+      missing: activity.avg_heart_rate_bpm === null ? "No heart rate was recorded." : undefined,
       stats: [
         {
           label: "Avg heart rate",
@@ -142,15 +143,15 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[] }[] {
     },
   ];
   return all
-    .map((group) => ({ name: group.name, stats: group.stats.filter((stat) => stat !== false) }))
-    .filter((group) => group.stats.some((stat) => stat.measured !== null));
+    .map((group) => ({ ...group, stats: group.stats.filter((stat) => stat !== false) }))
+    .filter((group) => group.missing !== undefined || group.stats.some((stat) => stat.measured !== null));
 }
 
 export function SummaryStats({ activity }: { activity: ActivityDetail }) {
   return (
     <section aria-label="Summary" className="flex flex-wrap gap-x-10 gap-y-6">
       {groups(activity).map((group) => (
-        <StatGroup key={group.name} name={group.name}>
+        <StatGroup key={group.name} name={group.name} missing={group.missing}>
           {group.stats.map((stat) => (
             <Tile key={stat.label} label={<MetricTerm term={stat.term}>{stat.label}</MetricTerm>}>
               {stat.value}
@@ -165,7 +166,7 @@ export function SummaryStats({ activity }: { activity: ActivityDetail }) {
   );
 }
 
-function StatGroup({ name, children }: { name: string; children: ReactNode }) {
+function StatGroup({ name, missing, children }: { name: string; missing?: string; children: ReactNode }) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="min-w-0 basis-full sm:basis-auto">
@@ -175,7 +176,11 @@ function StatGroup({ name, children }: { name: string; children: ReactNode }) {
       >
         {name}
       </h2>
-      <dl className="grid grid-cols-2 sm:flex sm:flex-wrap">{children}</dl>
+      {missing === undefined ? (
+        <dl className="grid grid-cols-2 sm:flex sm:flex-wrap">{children}</dl>
+      ) : (
+        <p className="max-w-[65ch] py-3.5 pr-4 text-muted-foreground">{missing}</p>
+      )}
     </section>
   );
 }

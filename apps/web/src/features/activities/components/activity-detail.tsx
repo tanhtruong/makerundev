@@ -66,7 +66,6 @@ function isMissing(error: unknown): boolean {
 }
 
 function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: string | null; route: RouteSlot }) {
-  const showZoneNotice = activity.zones.length === 0 && !activity.settings_set && activity.avg_heart_rate_bpm !== null;
   const title = `${activity.name ?? activity.filename} - makerundev`;
 
   useEffect(() => {
@@ -108,15 +107,6 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
         </div>
       )}
       <ActivityBreakdown activity={activity} />
-      {showZoneNotice && (
-        <p className="mt-10 max-w-[65ch] text-muted-foreground">
-          Set your max and resting heart rate in{" "}
-          <a href="/settings" className="text-foreground underline">
-            Settings
-          </a>{" "}
-          to see time in zones and TRIMP.
-        </p>
-      )}
       {activity.counts_for_performance ? (
         <ExclusionToggle activityId={activity.id} excluded={activity.excluded_from_performance} />
       ) : (

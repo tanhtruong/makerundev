@@ -12,7 +12,8 @@ const NUMBER = "text-right font-semi-condensed font-medium";
 
 export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
   const { splits, laps, zones, best_efforts: efforts, shows_speed: showsSpeed } = activity;
-  if (splits.length === 0 && laps.length === 0 && zones.length === 0 && efforts.length === 0) {
+  const needsSettings = zones.length === 0 && !activity.settings_set && activity.avg_heart_rate_bpm !== null;
+  if (splits.length === 0 && laps.length === 0 && zones.length === 0 && efforts.length === 0 && !needsSettings) {
     return null;
   }
 
@@ -79,6 +80,17 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
         </Section>
       )}
       {zones.length > 0 && <Zones zones={zones} />}
+      {needsSettings && (
+        <Section title="Time in zones" wide>
+          <p className="max-w-[65ch] text-muted-foreground">
+            Set your max and resting heart rate in{" "}
+            <a href="/settings" className="text-foreground underline">
+              Settings
+            </a>{" "}
+            to see time in zones and TRIMP.
+          </p>
+        </Section>
+      )}
       {efforts.length > 0 && (
         <Section title="Best efforts">
           <Table>

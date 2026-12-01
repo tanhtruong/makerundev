@@ -132,7 +132,7 @@ describe("the activity page", () => {
       ],
     ],
     [
-      "a run recorded without heart rate leaves out the heart rate group",
+      "a run recorded without heart rate says so in the heart rate group",
       detail({
         sport: "running",
         is_running: true,
@@ -146,6 +146,7 @@ describe("the activity page", () => {
       }),
       [
         ["Time and distance", ["Distance", "Moving time", "Elapsed time", "Pace", "Grade-adjusted pace est.", "Climb"]],
+        ["Heart rate", "No heart rate was recorded."],
         ["Power", ["Estimated power"]],
       ],
     ],
@@ -157,12 +158,15 @@ describe("the activity page", () => {
     expect(
       within(summary)
         .getAllByRole("region")
-        .map((group) => [
-          within(group).getByRole("heading").textContent,
-          within(group)
-            .getAllByRole("term")
-            .map((term) => term.textContent),
-        ]),
+        .map((group) => {
+          const terms = within(group)
+            .queryAllByRole("term")
+            .map((term) => term.textContent);
+          return [
+            within(group).getByRole("heading").textContent,
+            terms.length > 0 ? terms : within(group).getByRole("paragraph").textContent,
+          ];
+        }),
     ).toEqual(groups);
   });
 
