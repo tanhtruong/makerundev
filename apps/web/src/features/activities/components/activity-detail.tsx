@@ -8,7 +8,7 @@ import { ActivityBreakdown } from "@/features/activities/components/activity-bre
 import { ExclusionToggle } from "@/features/activities/components/exclusion-toggle";
 import { RouteShape } from "@/features/activities/components/route-shape";
 import { SummaryStats } from "@/features/activities/components/summary-stats";
-import { sportName } from "@/features/activities/utils/sport-label";
+import { sportName } from "@/features/activities/utils/sport-name";
 import { useTimeZone } from "@/hooks/use-time-zone";
 import { ApiError } from "@/lib/api-client";
 import { useGetActivity } from "@/lib/api/endpoints/activities/activities.gen";

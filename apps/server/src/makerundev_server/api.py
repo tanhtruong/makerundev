@@ -323,16 +323,17 @@ def _per_kg(watts: float | None, body_mass_kg: float | None) -> float | None:
 def _zones(zone_times: Sequence[ZoneTime] | None, boundaries: Sequence[float]) -> list[Zone]:
     if zone_times is None:
         return []
-    starts = format.zone_starts(boundaries)
     return [
         Zone(
             name=f"Zone {zone.number}",
-            low_bpm=starts[index - 1] if index else None,
-            high_bpm=starts[index] - 1 if index < len(starts) else None,
+            low_bpm=low_bpm,
+            high_bpm=high_bpm,
             elapsed_s=zone.seconds,
             share=zone.share,
         )
-        for index, zone in enumerate(zone_times)
+        for zone, (low_bpm, high_bpm) in zip(
+            zone_times, format.zone_bounds(boundaries), strict=True
+        )
     ]
 
 

@@ -183,5 +183,26 @@
       { "args": [21097.5], "shows": "Half marathon" },
       { "args": [42195], "shows": "Marathon" }
     ]
+  },
+  "zone_range": {
+    "unit": null,
+    "cases": [
+      { "args": [null, 113], "shows": "up to 113 bpm" },
+      { "args": [114, 132], "shows": "114-132 bpm" },
+      { "args": [171, null], "shows": "171 bpm and up" }
+    ]
+  },
+  "sport": {
+    "unit": null,
+    "cases": [
+      { "args": ["running"], "shows": "Run" },
+      { "args": ["trail_running"], "shows": "Trail run" },
+      { "args": ["treadmill_running"], "shows": "Treadmill" },
+      { "args": ["walking"], "shows": "Walk" },
+      { "args": ["hiking"], "shows": "Hike" },
+      { "args": ["cycling"], "shows": "Ride" },
+      { "args": ["swimming"], "shows": "Swim" },
+      { "args": ["other"], "shows": "Other" }
+    ]
   }
 }

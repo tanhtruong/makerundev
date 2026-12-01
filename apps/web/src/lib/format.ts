@@ -1,3 +1,5 @@
+import type { Sport } from "@/lib/api/model/sport.gen";
+
 function fixed(value: number, digits: number, shift = 0, factor = 1n): string {
   const [mantissa = "", exponent = "0"] = String(Math.abs(value)).split("e");
   const [whole = "", fraction = ""] = mantissa.split(".");
@@ -42,7 +44,9 @@ export type Metric =
   | "step_length"
   | "vdot"
   | "zone_share"
-  | "distance_name";
+  | "distance_name"
+  | "zone_range"
+  | "sport";
 
 export const UNITS: Record<Metric, string | null> = {
   distance: "km",
@@ -63,6 +67,8 @@ export const UNITS: Record<Metric, string | null> = {
   vdot: null,
   zone_share: "%",
   distance_name: null,
+  zone_range: null,
+  sport: null,
 };
 
 const SUFFIXES: Record<Metric, string> = {
@@ -84,6 +90,8 @@ const SUFFIXES: Record<Metric, string> = {
   vdot: "",
   zone_share: "%",
   distance_name: "",
+  zone_range: "",
+  sport: "",
 };
 
 const MISSING = "-";
@@ -250,4 +258,19 @@ export function zoneRange(lowBpm: number | null, highBpm: number | null): string
     return `${lowBpm} bpm and up`;
   }
   return `${lowBpm ?? "-"}-${highBpm ?? "-"} bpm`;
+}
+
+const SPORTS: Record<Sport, string> = {
+  running: "Run",
+  trail_running: "Trail run",
+  treadmill_running: "Treadmill",
+  walking: "Walk",
+  hiking: "Hike",
+  cycling: "Ride",
+  swimming: "Swim",
+  other: "Other",
+};
+
+export function sport(value: Sport): string {
+  return SPORTS[value];
 }

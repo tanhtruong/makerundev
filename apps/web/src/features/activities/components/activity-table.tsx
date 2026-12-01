@@ -6,10 +6,21 @@ import { MetricInfo } from "@/components/metric-term";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DEFAULT_SORT } from "@/features/activities/utils/list-search";
 import { nextSort, type SortKey, sortParts } from "@/features/activities/utils/sorting";
-import { sportLabel } from "@/features/activities/utils/sport-label";
 import type { ListActivitiesSort } from "@/lib/api/model/list-activities-sort.gen";
 import type { ActivitySummary } from "@/lib/api/model/activity-summary.gen";
-import { distance, duration, heartRate, localDay, localTime, metres, pace, speed, trimp, withUnit } from "@/lib/format";
+import {
+  distance,
+  duration,
+  heartRate,
+  localDay,
+  localTime,
+  metres,
+  pace,
+  speed,
+  sport,
+  trimp,
+  withUnit,
+} from "@/lib/format";
 import type { Term } from "@/lib/glossary";
 
 const FROM_MD = "hidden md:table-cell";
@@ -127,13 +138,13 @@ export function ActivityTable({
                 {activity.name ?? activity.filename}
               </Link>
               <div className="text-sm text-muted-foreground md:hidden">
-                <span className="whitespace-nowrap">{sportLabel(activity.sport)} ·</span>{" "}
+                <span className="whitespace-nowrap">{sport(activity.sport)} ·</span>{" "}
                 <span className="whitespace-nowrap">
                   {localDay(activity.start_time, timeZone)} {localTime(activity.start_time, timeZone)}
                 </span>
               </div>
             </TableCell>
-            <TableCell className={FROM_MD}>{sportLabel(activity.sport)}</TableCell>
+            <TableCell className={FROM_MD}>{sport(activity.sport)}</TableCell>
             <TableCell className={`${START_LINE} ${COMPACT_TOP}`}>
               <div className="flex flex-col md:flex-row md:items-center md:gap-3">
                 <span className={`${NUMBER} md:w-20`}>{distance(activity.distance_m)}</span>

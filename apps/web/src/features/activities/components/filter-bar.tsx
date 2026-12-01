@@ -12,9 +12,9 @@ import {
   withoutFilters,
 } from "@/features/activities/utils/list-search";
 import { sortChoices } from "@/features/activities/utils/sorting";
-import { sportLabel } from "@/features/activities/utils/sport-label";
 import { ListActivitiesSort } from "@/lib/api/model/list-activities-sort.gen";
 import { Sport } from "@/lib/api/model/sport.gen";
+import { sport as sportLabel } from "@/lib/format";
 
 const TOGGLE =
   "border-b-2 border-transparent py-1 font-medium whitespace-nowrap text-muted-foreground hover:border-rule/40 hover:text-foreground aria-pressed:border-rule aria-pressed:text-foreground";

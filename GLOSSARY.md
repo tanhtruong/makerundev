@@ -157,3 +157,5 @@ Chart axis ticks are scale marks, not figures, and go through none of these form
 | `vdot` | VDOT | none | 52.2 | 1 decimal | none |
 | `zone_share` | share of time in a heart-rate zone | % | 42% | whole percent | none |
 | `distance_name` | best-effort distances | none | Half marathon | its name, a whole number of miles, or up to 6 significant digits in m below 1 km and km from 1 km | none |
+| `zone_range` | the heart rates a zone covers | none | 114-132 bpm | whole bpm, both ends included; "up to" the top of the lowest zone, "and up" from the start of the highest | none |
+| `sport` | an activity's sport | none | Treadmill | its short name, as the activity list and the CLI show it | none |
