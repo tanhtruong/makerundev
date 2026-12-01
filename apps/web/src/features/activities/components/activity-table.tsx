@@ -48,7 +48,7 @@ export function ActivityTable({
   sort,
 }: {
   activities: ActivitySummary[];
-  timeZone: string;
+  timeZone: string | null;
   sort: ListActivitiesSort;
 }) {
   const rate = rateOf(activities);

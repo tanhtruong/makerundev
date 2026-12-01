@@ -14,7 +14,7 @@ const OUTCOMES: Record<Exclude<NonNullable<SyncStatus["outcome"]>, "paused">, st
   unreachable: "Strava could not be reached. Sync again later.",
 };
 
-function progress(sync: SyncStatus, timeZone: string): string {
+function progress(sync: SyncStatus, timeZone: string | null): string {
   if (sync.syncing) {
     return "Syncing now. This page updates on its own.";
   }
@@ -42,7 +42,7 @@ export function SyncPanel({
   onStarted,
 }: {
   sync: SyncStatus;
-  timeZone: string;
+  timeZone: string | null;
   onStarted: (status: StravaStatus) => void;
 }) {
   const start = useStartStravaSync({ mutation: { onSuccess: onStarted } });

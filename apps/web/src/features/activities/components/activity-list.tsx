@@ -47,7 +47,7 @@ function ListBody({
   search,
 }: {
   query: UseQueryResult<ActivityPage, unknown>;
-  timeZone: UseQueryResult<string, unknown>;
+  timeZone: UseQueryResult<string | null, unknown>;
   search: ListSearch;
 }): ReactNode {
   if (query.isError || timeZone.isError) {

@@ -99,7 +99,7 @@ def summary(
         analysis = analyse(activity, body_mass_kg=body_mass)
         result = analysis.summary
         line = (
-            f"{path.name}  {activity.start_time:%Y-%m-%d %H:%M}  {activity.sport.value}  "
+            f"{path.name}  {activity.start_time:%Y-%m-%d %H:%M} UTC  {activity.sport.value}  "
             f"{format.distance(result.distance_m, units)}  {format.duration(result.moving_s)}  "
             f"{_pace_or_speed(activity.sport, result.pace_s_per_km, units)}  "
             f"{format.heart_rate(result.avg_heart_rate)}  {format.metres(result.elevation_gain_m)}"

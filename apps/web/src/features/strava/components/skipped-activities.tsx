@@ -3,7 +3,7 @@ import { SectionHeading } from "@/features/strava/components/prose";
 import type { SkippedActivity } from "@/lib/api/model/skipped-activity.gen";
 import { localDay } from "@/lib/format";
 
-export function SkippedActivities({ skipped, timeZone }: { skipped: SkippedActivity[]; timeZone: string }) {
+export function SkippedActivities({ skipped, timeZone }: { skipped: SkippedActivity[]; timeZone: string | null }) {
   if (skipped.length === 0) {
     return null;
   }
