@@ -25,7 +25,7 @@ export function ActivityTable({
   sort,
 }: {
   activities: ActivitySummary[];
-  timeZone: string;
+  timeZone: string | null;
   sort: ListActivitiesSort;
 }) {
   const header = (key: SortKey, className: string, children: ReactNode, term?: Term, below?: ReactNode) => (

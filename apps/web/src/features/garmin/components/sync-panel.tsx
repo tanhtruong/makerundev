@@ -5,7 +5,7 @@ import type { GarminStatus } from "@/lib/api/model/garmin-status.gen";
 import type { SyncStatus } from "@/lib/api/model/sync-status.gen";
 import { localDay, localTime } from "@/lib/format";
 
-function progress(sync: SyncStatus, timeZone: string): string {
+function progress(sync: SyncStatus, timeZone: string | null): string {
   if (sync.syncing) {
     return "Syncing now, about one activity a second. This page updates on its own.";
   }
@@ -31,7 +31,7 @@ export function SyncPanel({
   onStarted,
 }: {
   sync: SyncStatus;
-  timeZone: string;
+  timeZone: string | null;
   onStarted: (status: GarminStatus) => void;
 }) {
   const start = useStartGarminSync({ mutation: { onSuccess: onStarted } });

@@ -1,8 +1,8 @@
 import { useGetSettings } from "@/lib/api/endpoints/settings/settings.gen";
 import type { SettingsView } from "@/lib/api/model/settings-view.gen";
 
-function athleteTimeZone(view: SettingsView): string {
-  return view.settings?.timezone ?? "UTC";
+function athleteTimeZone(view: SettingsView): string | null {
+  return view.settings?.timezone ?? null;
 }
 
 export function useTimeZone() {

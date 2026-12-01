@@ -208,12 +208,13 @@ function inZone(formatters: Map<string, Intl.DateTimeFormat>, options: Intl.Date
   return formatter;
 }
 
-export function localDay(iso: string, timeZone: string): string {
-  return inZone(days, DAY, timeZone).format(new Date(iso));
+export function localDay(iso: string, timeZone: string | null): string {
+  return inZone(days, DAY, timeZone ?? "UTC").format(new Date(iso));
 }
 
-export function localTime(iso: string, timeZone: string): string {
-  return inZone(times, TIME, timeZone).format(new Date(iso));
+export function localTime(iso: string, timeZone: string | null): string {
+  const time = inZone(times, TIME, timeZone ?? "UTC").format(new Date(iso));
+  return timeZone === null ? `${time} UTC` : time;
 }
 
 export function calendarDay(isoDate: string): string {
