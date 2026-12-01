@@ -99,21 +99,29 @@ def summary(
         analysis = analyse(activity, body_mass_kg=body_mass)
         result = analysis.summary
         line = (
-            f"{path.name}  {activity.start_time:%Y-%m-%d %H:%M} UTC  {activity.sport.value}  "
+            f"{path.name}  {activity.start_time:%Y-%m-%d %H:%M} UTC  "
+            f"{format.sport(activity.sport)}  "
             f"{format.distance(result.distance_m, units)}  {format.duration(result.moving_s)}  "
             f"{_pace_or_speed(activity.sport, result.pace_s_per_km, units)}  "
             f"{format.heart_rate(result.avg_heart_rate)}  {format.metres(result.elevation_gain_m)}"
         )
         if long:
             line += (
-                f"  est. GAP {format.pace(result.grade_adjusted_pace_s_per_km, units)}"
-                f"  decoupling {format.decoupling(analysis.aerobic_decoupling_percent)}"
+                "  grade-adjusted pace est. "
+                f"{format.pace(result.grade_adjusted_pace_s_per_km, units)}"
+                f"  aerobic decoupling {format.decoupling(analysis.aerobic_decoupling_percent)}"
             )
             if body_mass is not None:
-                line += f"  est. power {format.power(analysis.estimated_power_w)}"
+                line += f"  estimated power {_power(analysis.estimated_power_w, body_mass)}"
         typer.echo(line)
     if failed:
         raise typer.Exit(1)
+
+
+def _power(watts: float | None, body_mass_kg: float) -> str:
+    if watts is None:
+        return format.power(None)
+    return f"{format.power(watts)} {format.power_per_kg(watts / body_mass_kg)}"
 
 
 @app.command(help="Print the fastest time over standard distances.")
@@ -198,10 +206,11 @@ def zones(
     zone_times = analyse(_load(file), zone_boundaries_bpm=boundaries).zones
     if zone_times is None:
         _no_heart_rate(file)
+    bounds = format.zone_bounds(boundaries)
     rows = [
         (
             f"Zone {zone.number}",
-            format.zone_range(zone.number - 1, boundaries),
+            format.zone_range(*bounds[zone.number - 1]),
             format.duration(zone.seconds),
             format.zone_share(zone.share),
         )

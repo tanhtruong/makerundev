@@ -18,6 +18,7 @@ import {
   powerPerKg,
   power,
   speed,
+  sport,
   stepLength,
   trainingLoad,
   trimp,
@@ -29,7 +30,8 @@ import {
   zoneShare,
 } from "@/lib/format";
 
-type Row = { unit: string | null; cases: { args: (number | null)[]; shows: string }[] };
+type Arg = number | string | null;
+type Row = { unit: string | null; cases: { args: Arg[]; shows: string }[] };
 
 const CASES = JSON.parse(
   readFileSync(resolve(import.meta.dirname, "../../../../packages/makerundev/tests/format_cases.json"), "utf8"),
@@ -54,6 +56,8 @@ const FIGURES = {
   vdot,
   zone_share: zoneShare,
   distance_name: distanceName,
+  zone_range: zoneRange,
+  sport,
 } satisfies Record<Metric, (...args: never[]) => string>;
 
 describe("every metric shows as GLOSSARY.md's precision table says, as makerundev.format does", () => {
@@ -62,22 +66,12 @@ describe("every metric shows as GLOSSARY.md's precision table says, as makerunde
       row.cases.map((testCase) => [metric as Metric, testCase.args, testCase.shows] as const),
     ),
   )("%s(%j) shows %s", (metric, args, shows) => {
-    const figure = (FIGURES[metric] as (...values: (number | null)[]) => string)(...args);
+    const figure = (FIGURES[metric] as (...values: Arg[]) => string)(...args);
     expect(withUnit(metric, figure)).toBe(shows);
   });
 
   it("names the header unit of every metric in the table", () => {
     expect(UNITS).toEqual(Object.fromEntries(Object.entries(CASES).map(([metric, row]) => [metric, row.unit])));
-  });
-});
-
-describe("zone ranges", () => {
-  it.each([
-    [null, 110, "up to 110 bpm"],
-    [111, 134, "111-134 bpm"],
-    [135, null, "135 bpm and up"],
-  ])("zoneRange(%s, %s) is %s", (low, high, expected) => {
-    expect(zoneRange(low, high)).toBe(expected);
   });
 });
 

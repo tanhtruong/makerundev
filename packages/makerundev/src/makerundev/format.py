@@ -3,6 +3,8 @@ from collections.abc import Sequence
 from decimal import ROUND_HALF_EVEN, Decimal
 from enum import StrEnum
 
+from makerundev.model import Sport
+
 METRES_PER_MILE = 1609.344
 
 
@@ -136,10 +138,32 @@ def zone_starts(boundaries_bpm: Sequence[float]) -> list[int]:
     return [math.ceil(boundary) for boundary in boundaries_bpm]
 
 
-def zone_range(zone: int, boundaries_bpm: Sequence[float]) -> str:
+def zone_bounds(boundaries_bpm: Sequence[float]) -> list[tuple[int | None, int | None]]:
     starts = zone_starts(boundaries_bpm)
-    if zone == 0:
-        return f"under {starts[0]} bpm"
-    if zone == len(starts):
-        return f"{starts[-1]} bpm and up"
-    return f"{starts[zone - 1]}-{starts[zone] - 1} bpm"
+    lows: list[int | None] = [None, *starts]
+    highs: list[int | None] = [start - 1 for start in starts]
+    return list(zip(lows, [*highs, None], strict=True))
+
+
+def zone_range(low_bpm: int | None, high_bpm: int | None) -> str:
+    if low_bpm is None and high_bpm is not None:
+        return f"up to {high_bpm} bpm"
+    if high_bpm is None and low_bpm is not None:
+        return f"{low_bpm} bpm and up"
+    return f"{'-' if low_bpm is None else low_bpm}-{'-' if high_bpm is None else high_bpm} bpm"
+
+
+SPORTS = {
+    Sport.RUNNING: "Run",
+    Sport.TRAIL_RUNNING: "Trail run",
+    Sport.TREADMILL_RUNNING: "Treadmill",
+    Sport.WALKING: "Walk",
+    Sport.HIKING: "Hike",
+    Sport.CYCLING: "Ride",
+    Sport.SWIMMING: "Swim",
+    Sport.OTHER: "Other",
+}
+
+
+def sport(value: Sport) -> str:
+    return SPORTS[value]

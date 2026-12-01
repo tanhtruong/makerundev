@@ -63,7 +63,7 @@ def test_a_ride_prints_speed_and_splits_every_5_km_or_5_miles(tmp_path, make_fit
     recorded = CliRunner().invoke(app, ["laps", str(path)])
 
     assert summary.output.splitlines() == [
-        "ride.fit  2026-03-01 07:00 UTC  cycling  10.40 km  21:40  28.8 km/h  -  -",
+        "ride.fit  2026-03-01 07:00 UTC  Ride  10.40 km  21:40  28.8 km/h  -  -",
     ]
     assert kilometres.output.splitlines() == [
         " 1  5.00 km  10:25  28.8 km/h",
@@ -92,7 +92,7 @@ def test_zones_prints_the_time_and_share_of_heart_rate_time_in_each_zone(tmp_pat
 
     assert result.exit_code == 0
     assert result.output.splitlines() == [
-        "Zone 1  under 120 bpm   1:00  20%",
+        "Zone 1  up to 119 bpm   1:00  20%",
         "Zone 2  120-139 bpm     0:00   0%",
         "Zone 3  140-159 bpm     2:00  40%",
         "Zone 4  160-179 bpm     0:00   0%",
@@ -113,7 +113,7 @@ def test_zones_with_the_reserve_model_start_at_resting_plus_a_share_of_the_reser
 
     assert result.exit_code == 0
     assert result.output.splitlines() == [
-        "Zone 1  under 140 bpm   0:00    0%",
+        "Zone 1  up to 139 bpm   0:00    0%",
         "Zone 2  140-154 bpm     1:00  100%",
         "Zone 3  155-169 bpm     0:00    0%",
         "Zone 4  170-184 bpm     0:00    0%",
@@ -240,26 +240,28 @@ def test_summary_prints_each_readable_file_and_long_adds_gap_decoupling_and_esti
 
     assert long.exit_code == 0
     assert long.output.splitlines() == [
-        "hill.fit  2026-03-01 07:00 UTC  running  3.00 km  15:00  5:00 /km  144 bpm  300 m"
-        "  est. GAP 3:01 /km  decoupling +4.8%",
-        "bare.fit  2026-03-01 07:00 UTC  running  2.50 km  10:25  4:10 /km  -  -"
-        "  est. GAP -  decoupling -",
+        "hill.fit  2026-03-01 07:00 UTC  Run  3.00 km  15:00  5:00 /km  144 bpm  300 m"
+        "  grade-adjusted pace est. 3:01 /km  aerobic decoupling +4.8%",
+        "bare.fit  2026-03-01 07:00 UTC  Run  2.50 km  10:25  4:10 /km  -  -"
+        "  grade-adjusted pace est. -  aerobic decoupling -",
     ]
     assert default.exit_code == 1
     assert default.stdout.splitlines() == [
-        "hill.fit  2026-03-01 07:00 UTC  running  3.00 km  15:00  5:00 /km  144 bpm  300 m",
+        "hill.fit  2026-03-01 07:00 UTC  Run  3.00 km  15:00  5:00 /km  144 bpm  300 m",
     ]
     assert default.stderr == f"{broken}: unsupported file: expected FIT, GPX or TCX\n"
     assert miles.output.splitlines() == [
-        "hill.fit  2026-03-01 07:00 UTC  running  1.86 mi  15:00  8:03 /mi  144 bpm  300 m"
-        "  est. GAP 4:51 /mi  decoupling +4.8%",
+        "hill.fit  2026-03-01 07:00 UTC  Run  1.86 mi  15:00  8:03 /mi  144 bpm  300 m"
+        "  grade-adjusted pace est. 4:51 /mi  aerobic decoupling +4.8%",
     ]
     assert power.exit_code == 0
     assert power.output.splitlines() == [
-        "hill.fit  2026-03-01 07:00 UTC  running  3.00 km  15:00  5:00 /km  144 bpm  300 m"
-        "  est. GAP 3:01 /km  decoupling +4.8%  est. power 365 W",
-        "bare.fit  2026-03-01 07:00 UTC  running  2.50 km  10:25  4:10 /km  -  -"
-        "  est. GAP -  decoupling -  est. power -",
+        "hill.fit  2026-03-01 07:00 UTC  Run  3.00 km  15:00  5:00 /km  144 bpm  300 m"
+        "  grade-adjusted pace est. 3:01 /km  aerobic decoupling +4.8%"
+        "  estimated power 365 W 5.21 W/kg",
+        "bare.fit  2026-03-01 07:00 UTC  Run  2.50 km  10:25  4:10 /km  -  -"
+        "  grade-adjusted pace est. -  aerobic decoupling -"
+        "  estimated power -",
     ]
     assert without_long.exit_code == 2
     assert without_long.stdout == ""
