@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { PAGE_WIDTH } from "@/components/layouts/page-width";
 
 const FOCUS = "focus-visible:outline-tartan-foreground";
-const ITEM = `border-b-2 border-transparent py-1 font-medium whitespace-nowrap hover:border-tartan-foreground/60 data-[status=active]:border-tartan-foreground ${FOCUS}`;
+const ITEM = `relative border-b-2 border-transparent py-1 font-medium whitespace-nowrap hover:border-tartan-foreground/60 data-[status=active]:border-tartan-foreground before:absolute before:inset-x-0 before:-top-1 before:-bottom-2 ${FOCUS}`;
 
 export function AppHeader() {
   return (
@@ -27,7 +27,10 @@ export function AppHeader() {
             activeOptions={{ includeSearch: false }}
             activeProps={{ "aria-current": "page" }}
           >
-            Training load
+            <span aria-hidden="true" className="sm:hidden">
+              Load
+            </span>
+            <span className="max-sm:sr-only">Training load</span>
           </Link>
           <Link to="/strava" className={ITEM} activeProps={{ "aria-current": "page" }}>
             Strava

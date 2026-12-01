@@ -181,7 +181,7 @@ Content sits in a centred column up to 1400px wide, with a 16px gutter on phones
 
 Tables are dense. Cells have 10px padding, headers are 40px tall, and text never wraps except the activity name and header units on phones. Below `md` (768px) the list keeps Name, Distance and Pace and folds the rest in, top-aligned: sport and date under the name ("Ride · 17 Nov 2026 09:00", breaking after the dot), moving time and climb under the distance, heart rate and TRIMP under the pace. Each fold has a header line of its own, as "HR (bpm)" under Pace, and keeps its line with "-" when missing. A Sort select stands in for the hidden headers. The lane column takes about a third of the table width.
 
-The top bar is 56px tall from `sm`. On phones the wordmark sits above a wrapping row of nav links.
+The top bar is 56px tall from `sm`. On phones the wordmark sits above a single row of nav links, which holds from 360px wide and wraps only below that.
 
 ## Elevation & Depth
 
@@ -208,7 +208,8 @@ Quiet and functional. They sit beside data and never outshout it. There is no fi
 ### Navigation
 - **Style:** the tartan top bar, with the wordmark and links in Lane White at Body size, weight 500, spaced 24px apart from `sm`.
 - **States:** the active link carries a 2px Lane White underline. Hover shows the same underline at 60%. Focus outlines are Lane White on the bar.
-- **Mobile:** the links wrap under the wordmark, spaced 20px apart.
+- **Mobile:** the links sit in one row under the wordmark, spaced 20px apart. Below `sm`, Training load reads Load, and screen readers still hear Training load.
+- **Touch:** every link's tap area is 40px tall, reaching past its text into the bar without moving the text or the underline.
 - **Lane line:** the bar ends in a 3px Lane White line and then a 6px band of tartan.
 
 ### Data table

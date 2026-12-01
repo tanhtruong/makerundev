@@ -30,6 +30,7 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ### Fixed
 
+- On phones at least 360 px wide, the top bar's links fit on one row, with Training load shortened to Load, so the bar takes about 93 px above every page instead of 129 px. Each link in the bar answers a tap across a 40 px height.
 - September reads `Sep`, like every other month in three letters, in dates across the app and on the training load charts' month labels, where it read `Sept`.
 - Chart axis labels are readable in dark mode: they were a fixed grey at 3.2:1 against the dark page and now take the secondary text colour in both modes. The fatigue line on the training load page is a darker aqua in light mode, so it stands out from the page at 3.4:1 instead of 2.7:1.
 - A run recorded without altitude, such as on a treadmill, shows no climb (`-`) in the activity list, on the activity page and in `makerundev summary`, instead of `0 m`; sorted by climb, it comes last either way. A run whose altitude stays flat still shows `0 m`. Activities already imported change at start-up after migration `0014`; back up the data directory first.
