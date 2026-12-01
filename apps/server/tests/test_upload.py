@@ -77,8 +77,20 @@ LAPS = [
     {"t": 330.0, "elapsed": 270.0, "distance": 800.0},
 ]
 DETAIL_LAPS = [
-    {"number": 1, "distance_m": 1000.0, "elapsed_s": 330.0, "pace_s_per_km": 330.0},
-    {"number": 2, "distance_m": 800.0, "elapsed_s": 270.0, "pace_s_per_km": 337.5},
+    {
+        "number": 1,
+        "distance_m": 1000.0,
+        "elapsed_s": 330.0,
+        "pace_s_per_km": 330.0,
+        "speed_mps": pytest.approx(1000 / 330),
+    },
+    {
+        "number": 2,
+        "distance_m": 800.0,
+        "elapsed_s": 270.0,
+        "pace_s_per_km": 337.5,
+        "speed_mps": pytest.approx(800 / 270),
+    },
 ]
 
 
@@ -172,6 +184,38 @@ def test_activity_detail_gives_grade_adjusted_pace_and_decoupling_and_marks_a_ri
     assert hill["aerobic_decoupling_percent"] == pytest.approx(4.8, abs=0.05)
     assert bare["grade_adjusted_pace_s_per_km"] is None
     assert (ride["is_running"], ride["pace_s_per_km"]) == (False, pytest.approx(300.0))
+
+
+def test_a_ride_gives_speed_beside_pace_and_splits_every_5_km(tmp_path, make_fit):
+    client = TestClient(create_app(data_dir=tmp_path))
+    rows = [{"t": float(i), "distance": i * 8.0, "speed": 8.0} for i in range(1301)]
+    laps = [
+        {"t": 0.0, "elapsed": 625.0, "distance": 5000.0},
+        {"t": 625.0, "elapsed": 700.0, "distance": 5400.0},
+    ]
+    ride_id = upload(client, "ride.fit", make_fit(rows, sport=Sport.CYCLING, laps=laps))
+    run_id = upload(client, "run.fit", make_fit(rows[:1001]))
+
+    ride, run = detail(client, ride_id), detail(client, run_id)
+    listed = {item["filename"]: item for item in client.get("/api/activities").json()["items"]}
+
+    assert (ride["shows_speed"], ride["speed_mps"]) == (True, pytest.approx(8.0))
+    assert [(s["distance_m"], s["speed_mps"]) for s in ride["splits"]] == [
+        (pytest.approx(5000.0), pytest.approx(8.0)),
+        (pytest.approx(5000.0), pytest.approx(8.0)),
+        (pytest.approx(400.0), pytest.approx(8.0)),
+    ]
+    assert [lap["speed_mps"] for lap in ride["laps"]] == [8.0, pytest.approx(5400 / 700)]
+    assert {round(row["speed_mps"], 6) for row in ride["series"]} == {8.0}
+    assert ride["series_bounds"]["speed_mps"] == {
+        "low": pytest.approx(8.0),
+        "high": pytest.approx(8.0),
+    }
+    assert (listed["ride.fit"]["shows_speed"], listed["ride.fit"]["speed_mps"]) == (
+        True,
+        pytest.approx(8.0),
+    )
+    assert (run["shows_speed"], len(run["splits"])) == (False, 8)
 
 
 def test_activity_detail_gives_estimated_power_once_body_mass_is_set(tmp_path, make_fit):

@@ -10,4 +10,5 @@ export interface Split {
   elapsed_s: number;
   moving_s: number;
   pace_s_per_km: number | null;
+  speed_mps: number | null;
 }

@@ -3,6 +3,7 @@ from pathlib import Path
 
 import polars as pl
 import pytest
+from fit_tool.profile.profile_type import Sport
 from makerundev.cli import app
 from makerundev.io import load
 from makerundev.model import STREAM_SCHEMA
@@ -39,6 +40,43 @@ def test_splits_in_miles_prints_each_mile_with_its_pace_per_mile(tmp_path, make_
         " 1  1.00 mi  6:42  6:42 /mi",
         " 2  1.00 mi  6:42  6:42 /mi",
         " 3  0.30 mi  2:00  6:42 /mi",
+    ]
+
+
+def test_a_ride_prints_speed_and_splits_every_5_km_or_5_miles(tmp_path, make_fit):
+    path = tmp_path / "ride.fit"
+    laps = [
+        {"t": 0.0, "elapsed": 625.0, "distance": 5000.0},
+        {"t": 625.0, "elapsed": 700.0, "distance": 5400.0},
+    ]
+    path.write_bytes(
+        make_fit(
+            [{"t": float(i), "distance": i * 8.0} for i in range(1301)],
+            sport=Sport.CYCLING,
+            laps=laps,
+        )
+    )
+
+    summary = CliRunner().invoke(app, ["summary", str(path)])
+    kilometres = CliRunner().invoke(app, ["splits", str(path)])
+    miles = CliRunner().invoke(app, ["splits", "--units", "mi", str(path)])
+    recorded = CliRunner().invoke(app, ["laps", str(path)])
+
+    assert summary.output.splitlines() == [
+        "ride.fit  2026-03-01 07:00  cycling  10.40 km  21:40  28.8 km/h  -  -",
+    ]
+    assert kilometres.output.splitlines() == [
+        " 1  5.00 km  10:25  28.8 km/h",
+        " 2  5.00 km  10:25  28.8 km/h",
+        " 3  0.40 km   0:50  28.8 km/h",
+    ]
+    assert miles.output.splitlines() == [
+        " 1  5.00 mi  16:46  17.9 mph",
+        " 2  1.46 mi   4:54  17.9 mph",
+    ]
+    assert recorded.output.splitlines() == [
+        " 1  5.00 km  10:25  28.8 km/h",
+        " 2  5.40 km  11:40  27.8 km/h",
     ]
 
 

@@ -9,6 +9,7 @@ MOVING_CM_PER_S = 50
 CLIMB_THRESHOLD_CM = 300
 ALTITUDE_GRID_CM = 20
 SPLIT_CM = 100_000
+RIDE_SPLIT_CM = 500_000
 SPLIT_REMAINDER_MIN_CM = 1_000
 EFFORT_DISTANCES_M = (400.0, 1000.0, 1609.344, 3000.0, 5000.0, 10000.0, 21097.5, 42195.0)
 
@@ -211,6 +212,7 @@ def expected(run: Run) -> dict[str, object]:
         "elapsed_s": float(elapsed),
         "moving_s": float(moving),
         "pace_s_per_km": moving / (distance_cm / 100_000) if distance_cm else None,
+        "speed_mps": distance_cm / 100 / moving if moving else None,
         "avg_heart_rate_bpm": avg_hr,
         "max_heart_rate_bpm": float(max(peaks)) if peaks else None,
         "elevation_gain_m": None if run.altitude_cm is None else _climb_cm(run) / 100,
@@ -259,9 +261,10 @@ def _climb_cm(run: Run) -> int:
 
 
 def _splits(run: Run) -> list[dict[str, float | None]]:
+    split_cm = RIDE_SPLIT_CM if run.sport == "cycling" else SPLIT_CM
     marks: list[tuple[float, float]] = []
     total_cm = elapsed = moving = 0.0
-    next_mark = SPLIT_CM
+    next_mark = split_cm
     whole_cm = sum(_segment_cm(segment) for segment in run.segments)
     for segment in run.segments:
         length = _segment_cm(segment)
@@ -277,7 +280,7 @@ def _splits(run: Run) -> list[dict[str, float | None]]:
                     moving + share * segment.seconds * _moving(segment),
                 )
             )
-            next_mark += SPLIT_CM
+            next_mark += split_cm
         total_cm += length
         elapsed += segment.seconds
         moving += segment.seconds * _moving(segment)
@@ -286,7 +289,7 @@ def _splits(run: Run) -> list[dict[str, float | None]]:
     previous = (0.0, 0.0)
     for index, (at_elapsed, at_moving) in enumerate(marks):
         last = index == len(marks) - 1
-        metres = (total_cm - index * SPLIT_CM) / 100 if last else SPLIT_CM / 100
+        metres = (total_cm - index * split_cm) / 100 if last else split_cm / 100
         split_moving = at_moving - previous[1]
         result.append(
             {
@@ -294,6 +297,7 @@ def _splits(run: Run) -> list[dict[str, float | None]]:
                 "elapsed_s": at_elapsed - previous[0],
                 "moving_s": split_moving,
                 "pace_s_per_km": split_moving / (metres / 1000) if split_moving else None,
+                "speed_mps": metres / split_moving if split_moving else None,
             }
         )
         previous = (at_elapsed, at_moving)
@@ -321,6 +325,7 @@ def _laps(run: Run) -> list[dict[str, float]]:
             "distance_m": distance / 100,
             "elapsed_s": float(elapsed),
             "pace_s_per_km": elapsed / (distance / 100_000),
+            "speed_mps": distance / 100 / elapsed,
         }
         for _, elapsed, distance in laps(run)
         if distance

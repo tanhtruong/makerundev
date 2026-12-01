@@ -16,11 +16,12 @@ from makerundev.metrics import (
     DEFAULT_ZONE_THRESHOLDS,
     ZoneModel,
     best_efforts,
+    split_length_m,
     splits,
     trimp,
     zone_boundaries_bpm,
 )
-from makerundev.model import Activity
+from makerundev.model import Activity, Sport, speed_mps
 
 app = typer.Typer(no_args_is_help=True, help="Analyse FIT, GPX and TCX activity files.")
 
@@ -45,7 +46,7 @@ ZONE_MODELS = {
 
 Units = Annotated[
     format.Unit,
-    typer.Option(envvar="MAKERUNDEV_UNITS", help="Print distance and pace in km or mi."),
+    typer.Option(envvar="MAKERUNDEV_UNITS", help="Print distance, pace and speed in km, or in mi."),
 ]
 Long = Annotated[
     bool,
@@ -68,8 +69,14 @@ BodyMass = Annotated[
 ]
 
 
+def _pace_or_speed(sport: Sport, pace_s_per_km: float | None, units: format.Unit) -> str:
+    if sport.shows_speed:
+        return format.speed(speed_mps(pace_s_per_km), units)
+    return format.pace(pace_s_per_km, units)
+
+
 @app.command(
-    help="Print distance, time, pace, heart rate and climb for each file, "
+    help="Print distance, time, pace (speed for a ride), heart rate and climb for each file, "
     "and with --long grade-adjusted pace, aerobic decoupling and, given --body-mass, "
     "estimated power."
 )
@@ -94,7 +101,7 @@ def summary(
         line = (
             f"{path.name}  {activity.start_time:%Y-%m-%d %H:%M}  {activity.sport.value}  "
             f"{format.distance(result.distance_m, units)}  {format.duration(result.moving_s)}  "
-            f"{format.pace(result.pace_s_per_km, units)}  "
+            f"{_pace_or_speed(activity.sport, result.pace_s_per_km, units)}  "
             f"{format.heart_rate(result.avg_heart_rate)}  {format.metres(result.elevation_gain_m)}"
         )
         if long:
@@ -115,15 +122,20 @@ def efforts(file: File) -> None:
         typer.echo(f"{format.distance_name(distance):>14}  {format.duration(seconds)}")
 
 
-@app.command("splits", help="Print the moving time and pace of each kilometre or mile.")
+@app.command(
+    "splits",
+    help="Print the moving time and pace of each kilometre or mile, "
+    "or the moving speed of each 5 km or 5 miles of a ride.",
+)
 def splits_command(file: File, units: Units = format.Unit.KM) -> None:
+    activity = _load(file)
     rows = [
         (
             format.distance(split.distance_m, units),
             format.duration(split.moving_s),
-            format.pace(split.pace_s_per_km, units),
+            _pace_or_speed(activity.sport, split.pace_s_per_km, units),
         )
-        for split in splits(_load(file), every_m=units.metres)
+        for split in splits(activity, every_m=split_length_m(activity.sport, units.metres))
     ]
     width = max((len(time) for _, time, _ in rows), default=0)
     digits = max(2, len(str(len(rows))))
@@ -131,15 +143,19 @@ def splits_command(file: File, units: Units = format.Unit.KM) -> None:
         typer.echo(f"{number:>{digits}}  {distance}  {time:>{width}}  {pace}")
 
 
-@app.command(help="Print the distance, elapsed time and pace of each lap the watch recorded.")
+@app.command(
+    help="Print the distance, elapsed time and pace (speed for a ride) "
+    "of each lap the watch recorded."
+)
 def laps(file: File, units: Units = format.Unit.KM) -> None:
+    activity = _load(file)
     rows = [
         (
             format.distance(lap.distance_m, units),
             format.duration(lap.elapsed_s),
-            format.pace(lap.pace_s_per_km, units),
+            _pace_or_speed(activity.sport, lap.pace_s_per_km, units),
         )
-        for lap in _load(file).laps
+        for lap in activity.laps
     ]
     distance_width = max((len(distance) for distance, _, _ in rows), default=0)
     time_width = max((len(time) for _, time, _ in rows), default=0)

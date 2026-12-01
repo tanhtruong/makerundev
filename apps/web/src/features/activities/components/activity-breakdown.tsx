@@ -5,13 +5,13 @@ import { MetricTerm } from "@/components/metric-term";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
 import type { Zone } from "@/lib/api/model/zone.gen";
-import { distance, distanceName, duration, type Metric, pace, zoneRange, zoneShare } from "@/lib/format";
+import { distance, distanceName, duration, type Metric, pace, speed, zoneRange, zoneShare } from "@/lib/format";
 import type { Term } from "@/lib/glossary";
 
 const NUMBER = "text-right font-semi-condensed font-medium";
 
 export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
-  const { splits, laps, zones, best_efforts: efforts } = activity;
+  const { splits, laps, zones, best_efforts: efforts, shows_speed: showsSpeed } = activity;
   if (splits.length === 0 && laps.length === 0 && zones.length === 0 && efforts.length === 0) {
     return null;
   }
@@ -27,7 +27,9 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
                   { label: "Split" },
                   { label: "Distance", metric: "distance", term: "Distance" },
                   { label: "Moving time", term: "Moving time" },
-                  { label: "Moving pace", metric: "pace", term: "Pace" },
+                  showsSpeed
+                    ? { label: "Moving speed", metric: "speed", term: "Speed" }
+                    : { label: "Moving pace", metric: "pace", term: "Pace" },
                 ]}
               />
             </TableHeader>
@@ -37,7 +39,9 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
                   <TableCell className={NUMBER}>{index + 1}</TableCell>
                   <TableCell className={NUMBER}>{distance(split.distance_m)}</TableCell>
                   <TableCell className={NUMBER}>{duration(split.moving_s)}</TableCell>
-                  <TableCell className={NUMBER}>{pace(split.pace_s_per_km)}</TableCell>
+                  <TableCell className={NUMBER}>
+                    {showsSpeed ? speed(split.speed_mps) : pace(split.pace_s_per_km)}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -53,7 +57,9 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
                   { label: "Lap" },
                   { label: "Distance", metric: "distance", term: "Lap" },
                   { label: "Elapsed time", term: "Lap" },
-                  { label: "Elapsed pace", metric: "pace", term: "Elapsed pace" },
+                  showsSpeed
+                    ? { label: "Elapsed speed", metric: "speed", term: "Elapsed speed" }
+                    : { label: "Elapsed pace", metric: "pace", term: "Elapsed pace" },
                 ]}
               />
             </TableHeader>
@@ -63,7 +69,9 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
                   <TableCell className={NUMBER}>{lap.number}</TableCell>
                   <TableCell className={NUMBER}>{distance(lap.distance_m)}</TableCell>
                   <TableCell className={NUMBER}>{duration(lap.elapsed_s)}</TableCell>
-                  <TableCell className={NUMBER}>{pace(lap.pace_s_per_km)}</TableCell>
+                  <TableCell className={NUMBER}>
+                    {showsSpeed ? speed(lap.speed_mps) : pace(lap.pace_s_per_km)}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -4,6 +4,7 @@ import json
 import sqlite3
 
 import httpx2
+import pytest
 from fastapi.testclient import TestClient
 from makerundev_server import create_app
 from makerundev_server.settings import AthleteSettings
@@ -104,8 +105,20 @@ def test_a_sync_stopped_between_import_and_progress_neither_duplicates_nor_skips
 
 
 TWO_LAPS = [
-    {"number": 1, "distance_m": 1000.0, "elapsed_s": 300.0, "pace_s_per_km": 300.0},
-    {"number": 2, "distance_m": 2000.0, "elapsed_s": 700.0, "pace_s_per_km": 350.0},
+    {
+        "number": 1,
+        "distance_m": 1000.0,
+        "elapsed_s": 300.0,
+        "pace_s_per_km": 300.0,
+        "speed_mps": pytest.approx(1000 / 300),
+    },
+    {
+        "number": 2,
+        "distance_m": 2000.0,
+        "elapsed_s": 700.0,
+        "pace_s_per_km": 350.0,
+        "speed_mps": pytest.approx(2000 / 700),
+    },
 ]
 
 

@@ -199,12 +199,14 @@ def test_activity_detail_returns_what_the_activity_page_shows(tmp_path, make_fit
         "distance_m": 0.0,
         "elapsed_s": 0.0,
         "pace_s_per_km": 250.0,
+        "speed_mps": 4.0,
         "heart_rate_bpm": 150.0,
         "altitude_m": 10.0,
     }
     assert (series[-1]["distance_m"], series[-1]["elapsed_s"]) == (6000.0, 1500.0)
     assert detail["series_bounds"] == {
         "pace_s_per_km": {"low": 250.0, "high": 250.0},
+        "speed_mps": {"low": 4.0, "high": 4.0},
         "heart_rate_bpm": {"low": 150.0, "high": 150.0},
         "altitude_m": {"low": 10.0, "high": 10.0},
     }

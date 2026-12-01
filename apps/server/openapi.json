@@ -863,6 +863,21 @@
             ],
             "title": "Pace S Per Km"
           },
+          "speed_mps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Mps"
+          },
+          "shows_speed": {
+            "type": "boolean",
+            "title": "Shows Speed"
+          },
           "avg_heart_rate_bpm": {
             "anyOf": [
               {
@@ -1116,6 +1131,8 @@
           "elapsed_s",
           "moving_s",
           "pace_s_per_km",
+          "speed_mps",
+          "shows_speed",
           "avg_heart_rate_bpm",
           "max_heart_rate_bpm",
           "elevation_gain_m",
@@ -1242,6 +1259,21 @@
             ],
             "title": "Pace S Per Km"
           },
+          "speed_mps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Mps"
+          },
+          "shows_speed": {
+            "type": "boolean",
+            "title": "Shows Speed"
+          },
           "avg_heart_rate_bpm": {
             "anyOf": [
               {
@@ -1322,6 +1354,8 @@
           "elapsed_s",
           "moving_s",
           "pace_s_per_km",
+          "speed_mps",
+          "shows_speed",
           "avg_heart_rate_bpm",
           "max_heart_rate_bpm",
           "elevation_gain_m",
@@ -1624,6 +1658,17 @@
               }
             ],
             "title": "Pace S Per Km"
+          },
+          "speed_mps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Mps"
           }
         },
         "type": "object",
@@ -1631,7 +1676,8 @@
           "number",
           "distance_m",
           "elapsed_s",
-          "pace_s_per_km"
+          "pace_s_per_km",
+          "speed_mps"
         ],
         "title": "Lap"
       },
@@ -2191,6 +2237,16 @@
               }
             ]
           },
+          "speed_mps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "heart_rate_bpm": {
             "anyOf": [
               {
@@ -2215,6 +2271,7 @@
         "type": "object",
         "required": [
           "pace_s_per_km",
+          "speed_mps",
           "heart_rate_bpm",
           "altitude_m"
         ],
@@ -2240,6 +2297,17 @@
               }
             ],
             "title": "Pace S Per Km"
+          },
+          "speed_mps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Mps"
           },
           "heart_rate_bpm": {
             "anyOf": [
@@ -2269,6 +2337,7 @@
           "distance_m",
           "elapsed_s",
           "pace_s_per_km",
+          "speed_mps",
           "heart_rate_bpm",
           "altitude_m"
         ],
@@ -2469,6 +2538,17 @@
               }
             ],
             "title": "Pace S Per Km"
+          },
+          "speed_mps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Mps"
           }
         },
         "type": "object",
@@ -2476,7 +2556,8 @@
           "distance_m",
           "elapsed_s",
           "moving_s",
-          "pace_s_per_km"
+          "pace_s_per_km",
+          "speed_mps"
         ],
         "title": "Split"
       },

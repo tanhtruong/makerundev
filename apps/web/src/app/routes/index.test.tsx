@@ -23,6 +23,8 @@ function activity(id: number, overrides: Partial<ActivitySummary>): ActivitySumm
     elapsed_s: 1800,
     moving_s: 1800,
     pace_s_per_km: 360,
+    speed_mps: 1000 / 360,
+    shows_speed: false,
     avg_heart_rate_bpm: null,
     max_heart_rate_bpm: null,
     elevation_gain_m: 0,
@@ -31,6 +33,18 @@ function activity(id: number, overrides: Partial<ActivitySummary>): ActivitySumm
     external_id: null,
     ...overrides,
   };
+}
+
+function ride(id: number): ActivitySummary {
+  return activity(id, {
+    filename: `ride-${id}.fit`,
+    sport: "cycling",
+    distance_m: 44280,
+    moving_s: 5400,
+    pace_s_per_km: 5400 / 44.28,
+    speed_mps: 8.2,
+    shows_speed: true,
+  });
 }
 
 function settingsIn(timezone: string | null) {
@@ -113,6 +127,30 @@ describe("the activity list", () => {
     expect(within(unnamed).getByRole("link")).toHaveAttribute("href", "/activities/1");
     expect(screen.getAllByTestId("lane").map((lane) => lane.style.width)).toEqual(["100%", "25%"]);
     expect(screen.getByText("2 activities")).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      "names the unit in each cell where runs and rides share a page",
+      [activity(1, { pace_s_per_km: 300 }), ride(2)],
+      "Pace / speed",
+      ["5:00 /km", "29.5 km/h"],
+    ],
+    ["names speed once, in the header, on a page of rides", [ride(1), ride(2)], "Speed (km/h)", ["29.5", "29.5"]],
+  ])("%s", async (_, items, header, cells) => {
+    server.use(
+      settingsIn("Europe/Copenhagen"),
+      http.get("/api/activities", () => HttpResponse.json({ items, total: items.length })),
+    );
+
+    renderAt("/");
+
+    const [head, ...rows] = await screen.findAllByRole("row");
+    const column = within(head as HTMLElement)
+      .getAllByRole("columnheader")
+      .findIndex((cell) => cell.textContent.replace(/\s+/g, " ").includes(header));
+    expect(column).toBeGreaterThan(-1);
+    expect(rows.map((row) => within(row).getAllByRole("cell")[column]?.firstChild?.textContent)).toEqual(cells);
   });
 
   it("shows times in UTC before the athlete's timezone is saved", async () => {
