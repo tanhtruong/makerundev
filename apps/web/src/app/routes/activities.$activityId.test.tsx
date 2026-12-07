@@ -347,6 +347,32 @@ describe("the activity page", () => {
     expect(paceReadout).toHaveTextContent("4:00 /km - 5:00 /km");
   });
 
+  it("marks the route shape's start at its first point and its finish at its last", async () => {
+    renderActivity(
+      detail({
+        route_shape: {
+          points: [
+            { x: 0, y: 0 },
+            { x: 500, y: 250 },
+            { x: 1000, y: 400 },
+          ],
+          width: 1000,
+          height: 400,
+        },
+      }),
+      "Europe/Copenhagen",
+    );
+
+    const shape = await screen.findByRole("img", { name: "Route shape, north up" });
+    const centre = (testId: string) => {
+      const mark = within(shape).getByTestId(testId);
+      return [mark.getAttribute("cx"), mark.getAttribute("cy")];
+    };
+
+    expect(centre("route-start")).toEqual(["32", "32"]);
+    expect(centre("route-finish")).toEqual(["1032", "432"]);
+  });
+
   it.each([
     [
       "names the paces beyond the axis",

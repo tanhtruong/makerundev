@@ -42,7 +42,16 @@ export function withRoute(style: Style, points: RoutePoint[], colors: RouteColor
           type: "FeatureCollection",
           features: [
             { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } },
-            { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: coordinates[0] ?? [0, 0] } },
+            {
+              type: "Feature",
+              properties: { mark: "start" },
+              geometry: { type: "Point", coordinates: coordinates[0] ?? [0, 0] },
+            },
+            {
+              type: "Feature",
+              properties: { mark: "finish" },
+              geometry: { type: "Point", coordinates: coordinates.at(-1) ?? [0, 0] },
+            },
           ],
         },
       },
@@ -71,10 +80,22 @@ function routeLayers(colors: RouteColors): Layer[] {
       paint: { "line-color": colors.line, "line-width": 3 },
     },
     {
+      id: `${ROUTE}-finish`,
+      type: "circle",
+      source: ROUTE,
+      filter: ["==", ["get", "mark"], "finish"],
+      paint: {
+        "circle-radius": 9,
+        "circle-color": colors.casing,
+        "circle-stroke-color": colors.line,
+        "circle-stroke-width": 3,
+      },
+    },
+    {
       id: `${ROUTE}-start`,
       type: "circle",
       source: ROUTE,
-      filter: ["==", ["geometry-type"], "Point"],
+      filter: ["==", ["get", "mark"], "start"],
       paint: {
         "circle-radius": 6,
         "circle-color": colors.line,
