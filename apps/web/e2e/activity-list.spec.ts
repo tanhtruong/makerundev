@@ -1,3 +1,5 @@
+import type { Response } from "@playwright/test";
+
 import { gpx } from "./gpx";
 import { expect, test } from "./server";
 
@@ -45,4 +47,33 @@ test("runs imported through the form are reported per file, listed newest first 
   await page.mouse.click(lane.x + lane.width / 2, lane.y + lane.height / 2);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tempo along the canal");
   await expect(page.getByText("Running on 3 Mar 2026 at 23:30 UTC · tempo.gpx")).toBeVisible();
+});
+
+test("the activity list loads neither the map nor the chart library", async ({ page, request }) => {
+  const imported = await request.post("/api/activities", {
+    multipart: {
+      files: {
+        name: "harbour.gpx",
+        mimeType: "application/gpx+xml",
+        buffer: Buffer.from(gpx("Harbour loop", "2026-03-01T07:00:00Z", 2)),
+      },
+    },
+  });
+  expect(imported.ok()).toBe(true);
+  const scripts: Response[] = [];
+  page.on("response", (response) => {
+    if (new URL(response.url()).pathname.endsWith(".js")) scripts.push(response);
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("row").nth(1)).toContainText("Harbour loop");
+  await page.waitForLoadState("networkidle");
+
+  const loaded = await Promise.all(
+    scripts.map(async (script) => ({ path: new URL(script.url()).pathname, code: (await script.body()).toString() })),
+  );
+  const holding = (library: string) => loaded.filter(({ code }) => code.includes(library)).map(({ path }) => path);
+  expect(loaded).not.toHaveLength(0);
+  expect(holding("maplibregl")).toEqual([]);
+  expect(holding("recharts")).toEqual([]);
 });
