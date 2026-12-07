@@ -217,6 +217,22 @@ def test_laps_prints_each_recorded_lap_with_its_distance_time_and_pace(tmp_path,
     ]
 
 
+def test_laps_and_splits_print_a_single_lap_and_split(tmp_path, make_fit):
+    path = tmp_path / "run.fit"
+    path.write_bytes(
+        make_fit(
+            [{"t": float(i), "distance": i * 4.0} for i in range(201)],
+            laps=[{"t": 0.0, "elapsed": 200.0, "distance": 800.0}],
+        )
+    )
+
+    laps = CliRunner().invoke(app, ["laps", str(path)])
+    splits = CliRunner().invoke(app, ["splits", str(path)])
+
+    assert laps.output.splitlines() == [" 1  0.80 km  3:20  4:10 /km"]
+    assert splits.output.splitlines() == [" 1  0.80 km  3:20  4:10 /km"]
+
+
 def test_summary_prints_each_readable_file_and_long_adds_gap_decoupling_and_estimated_power(
     tmp_path, make_fit
 ):

@@ -116,6 +116,28 @@ def test_uploaded_activity_keeps_its_laps_with_their_pace(tmp_path, make_fit):
     assert detail(client, activity_id)["laps"] == DETAIL_LAPS
 
 
+SINGLE_LAP_ROWS = [{"t": float(i), "distance": i * 4.0} for i in range(201)]
+SINGLE_LAP = [{"t": 0.0, "elapsed": 200.0, "distance": 800.0}]
+
+
+def test_a_file_with_one_lap_lists_that_lap_and_its_one_split(tmp_path, make_fit):
+    client = TestClient(create_app(data_dir=tmp_path))
+    activity_id = upload(client, "one-lap.fit", make_fit(SINGLE_LAP_ROWS, laps=SINGLE_LAP))
+
+    shown = detail(client, activity_id)
+
+    assert shown["laps"] == [
+        {
+            "number": 1,
+            "distance_m": 800.0,
+            "elapsed_s": 200.0,
+            "pace_s_per_km": 250.0,
+            "speed_mps": 4.0,
+        }
+    ]
+    assert [split["distance_m"] for split in shown["splits"]] == [pytest.approx(800.0)]
+
+
 def test_outdoor_activity_has_a_route_and_treadmill_run_has_none(
     tmp_path, steady_run_fit, make_fit
 ):

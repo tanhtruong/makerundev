@@ -314,10 +314,6 @@ def _summary(row: ActivityRow) -> ActivitySummary:
     )
 
 
-def unless_single[T](rows: Sequence[T]) -> list[T]:
-    return list(rows) if len(rows) >= 2 else []
-
-
 def _per_kg(watts: float | None, body_mass_kg: float | None) -> float | None:
     return watts / body_mass_kg if watts is not None and body_mass_kg is not None else None
 
@@ -389,10 +385,7 @@ def _detail(
             vertical_oscillation_mm=summary.avg_vertical_oscillation,
             step_length_m=summary.avg_step_length,
         ),
-        splits=[
-            Split.model_validate(split, from_attributes=True)
-            for split in unless_single(splits(activity))
-        ],
+        splits=[Split.model_validate(split, from_attributes=True) for split in splits(activity)],
         laps=[
             Lap(
                 number=number,
@@ -401,7 +394,7 @@ def _detail(
                 pace_s_per_km=lap.pace_s_per_km,
                 speed_mps=lap.speed_mps,
             )
-            for number, lap in enumerate(unless_single(laps), start=1)
+            for number, lap in enumerate(laps, start=1)
         ],
         best_efforts=[_best_effort(distance, seconds) for distance, seconds in effort_times(row)],
         zones=_zones(analysis.zones, boundaries),

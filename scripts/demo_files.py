@@ -2,7 +2,7 @@ import datetime as dt
 import random
 from xml.sax.saxutils import escape
 
-from demo_runs import Run, Sample, laps, offset, position
+from demo_runs import Run, Sample, offset, position, recorded_laps
 from fit_tool.fit_file_builder import FitFileBuilder
 from fit_tool.profile.messages.file_id_message import FileIdMessage
 from fit_tool.profile.messages.lap_message import LapMessage
@@ -79,7 +79,7 @@ def fit(run: Run, rows: list[Sample], points: list[Point], speed: list[float]) -
         if row.dynamics is not None:
             record.stance_time, record.vertical_oscillation, record.step_length = row.dynamics
         builder.add(record)
-    for start, elapsed, distance in laps(run):
+    for start, elapsed, distance in recorded_laps(run, "fit"):
         lap = LapMessage()
         lap.start_time = millis(start)
         lap.timestamp = millis(start + elapsed)
@@ -134,8 +134,7 @@ def tcx(run: Run, rows: list[Sample], points: list[Point], speed: list[float]) -
         ' xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">',
         f'<Activities><Activity Sport="{TCX_SPORTS[run.sport]}"><Id>{_time(run, 0)}</Id>',
     ]
-    bounds = laps(run) or [(0, rows[-1].t, rows[-1].distance_cm)]
-    for start, elapsed, distance in bounds:
+    for start, elapsed, distance in recorded_laps(run, "tcx"):
         lines.append(
             f'<Lap StartTime="{_time(run, start)}"><TotalTimeSeconds>{elapsed}</TotalTimeSeconds>'
             f"<DistanceMeters>{distance / 100:.2f}</DistanceMeters><Track>"

@@ -194,7 +194,7 @@ def _destination(
     return math.degrees(lat2), math.degrees(lon2)
 
 
-def expected(run: Run) -> dict[str, object]:
+def expected(run: Run, fmt: Format) -> dict[str, object]:
     distance_cm = sum(_segment_cm(s) for s in run.segments)
     elapsed = sum(s.seconds for s in run.segments)
     moving = sum(s.seconds for s in run.segments if _moving(s))
@@ -217,7 +217,7 @@ def expected(run: Run) -> dict[str, object]:
         "max_heart_rate_bpm": float(max(peaks)) if peaks else None,
         "elevation_gain_m": None if run.altitude_cm is None else _climb_cm(run) / 100,
         "splits": _splits(run),
-        "laps": _laps(run),
+        "laps": _laps(run, fmt),
         **_best_efforts(run, distance_cm / 100),
     }
 
@@ -309,7 +309,7 @@ def _splits(run: Run) -> list[dict[str, float | None]]:
     return result
 
 
-def laps(run: Run) -> list[tuple[int, int, int]]:
+def _segment_laps(run: Run) -> list[tuple[int, int, int]]:
     if not any(segment.lap for segment in run.segments):
         return []
     result: list[tuple[int, int, int]] = []
@@ -324,7 +324,17 @@ def laps(run: Run) -> list[tuple[int, int, int]]:
     return result
 
 
-def _laps(run: Run) -> list[dict[str, float]]:
+def recorded_laps(run: Run, fmt: Format) -> list[tuple[int, int, int]]:
+    if fmt == "gpx":
+        return []
+    bounds = _segment_laps(run)
+    if fmt == "tcx" and not bounds:
+        whole_s = sum(segment.seconds for segment in run.segments)
+        return [(0, whole_s, sum(_segment_cm(segment) for segment in run.segments))]
+    return bounds
+
+
+def _laps(run: Run, fmt: Format) -> list[dict[str, float]]:
     return [
         {
             "distance_m": distance / 100,
@@ -332,6 +342,6 @@ def _laps(run: Run) -> list[dict[str, float]]:
             "pace_s_per_km": elapsed / (distance / 100_000),
             "speed_mps": distance / 100 / elapsed,
         }
-        for _, elapsed, distance in laps(run)
+        for _, elapsed, distance in recorded_laps(run, fmt)
         if distance
     ]

@@ -1,4 +1,5 @@
 import datetime as dt
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,9 @@ HAND_SPLITS = [
 ]
 
 
+WHOLE_RUN_LAP = [3300.0, 1220.0]
+
+
 def figures(source: dict[str, object]) -> dict[str, object]:
     return {key: source[key] for key in HAND_COMPUTED}
 
@@ -69,6 +73,10 @@ def ride_splits(source: list[dict[str, float]]) -> list[float]:
     return [split[key] for split in source for key in ("distance_m", "speed_mps")]
 
 
+def laps(source: list[dict[str, float]]) -> list[float]:
+    return [lap[key] for lap in source for key in ("distance_m", "elapsed_s")]
+
+
 def efforts(source: list[dict[str, float]]) -> list[float]:
     return [
         effort[key]
@@ -78,9 +86,10 @@ def efforts(source: list[dict[str, float]]) -> list[float]:
 
 
 def test_a_demo_run_shows_the_figures_it_was_built_with(tmp_path: Path) -> None:
-    entry, ride = fill(tmp_path, [RUN, RIDE])
+    entry, tcx, ride = fill(tmp_path, [replace(RUN, formats=("fit", "tcx")), RIDE])
     client = TestClient(create_app(data_dir=tmp_path))
     detail = client.get(f"/api/activities/{entry['activity_id']}")
+    tcx_detail = client.get(f"/api/activities/{tcx['activity_id']}").json()
     ride_detail = client.get(f"/api/activities/{ride['activity_id']}").json()
 
     expected = pytest.approx(HAND_COMPUTED, abs=0.05)
@@ -93,3 +102,5 @@ def test_a_demo_run_shows_the_figures_it_was_built_with(tmp_path: Path) -> None:
     assert ride_splits(ride_detail["splits"]) == pytest.approx(RIDE_SPLITS, abs=0.05)
     assert efforts(ride["expected"]["best_efforts"]) == pytest.approx(RIDE_EFFORTS)
     assert efforts(ride_detail["best_efforts"]) == pytest.approx(RIDE_EFFORTS, abs=0.05)
+    assert laps(tcx["expected"]["laps"]) == pytest.approx(WHOLE_RUN_LAP)
+    assert laps(tcx_detail["laps"]) == pytest.approx(WHOLE_RUN_LAP, abs=0.05)
