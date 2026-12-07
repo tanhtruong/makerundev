@@ -4,7 +4,7 @@ Date: 2026-11-25
 
 ## Status
 
-Accepted
+Accepted. Extended by [ADR 13](0013-re-read-originals-when-the-parser-changes.md): a row behind the parser version is re-read from its original, which replaces the filling of missing running dynamics described below.
 
 ## Context
 
