@@ -5,7 +5,7 @@ RUN corepack enable
 COPY apps/web/package.json apps/web/pnpm-lock.yaml apps/web/pnpm-workspace.yaml ./
 RUN COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile
 COPY apps/web ./
-COPY GLOSSARY.md /src/GLOSSARY.md
+COPY glossary /src/glossary
 COPY apps/server/openapi.json /src/apps/server/openapi.json
 RUN pnpm build
 

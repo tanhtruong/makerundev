@@ -17,9 +17,9 @@ const SETTINGS = {
 const GAP_ENTRY = "**Grade-adjusted pace** (GAP) - ";
 
 function gapDefinition(): string {
-  const glossary = readFileSync(path.resolve(import.meta.dirname, "../../../GLOSSARY.md"), "utf8");
+  const glossary = readFileSync(path.resolve(import.meta.dirname, "../../../glossary/pace-speed-and-power.md"), "utf8");
   const line = glossary.split("\n").find((entry) => entry.startsWith(GAP_ENTRY));
-  if (!line) throw new Error("GLOSSARY.md has no grade-adjusted pace entry");
+  if (!line) throw new Error("the glossary has no grade-adjusted pace entry");
   return line.slice(GAP_ENTRY.length);
 }
 

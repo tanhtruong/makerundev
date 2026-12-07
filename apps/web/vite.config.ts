@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -60,14 +60,18 @@ function chunkBudgets(): Plugin {
 
 function glossary(): Plugin {
   const id = "virtual:glossary";
-  const source = path.resolve(import.meta.dirname, "../../GLOSSARY.md");
+  const folder = path.resolve(import.meta.dirname, "../../glossary");
   return {
     name: "glossary",
     resolveId: (requested) => (requested === id ? `\0${id}` : undefined),
     load(resolved) {
       if (resolved !== `\0${id}`) return undefined;
-      this.addWatchFile(source);
-      return `export default ${JSON.stringify(definitions(readFileSync(source, "utf8")))};`;
+      const sources = readdirSync(folder)
+        .filter((name) => name.endsWith(".md"))
+        .map((name) => path.join(folder, name));
+      for (const source of sources) this.addWatchFile(source);
+      const markdown = sources.map((source) => readFileSync(source, "utf8")).join("\n");
+      return `export default ${JSON.stringify(definitions(markdown))};`;
     },
   };
 }
