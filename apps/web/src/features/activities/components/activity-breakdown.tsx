@@ -95,13 +95,25 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
         <Section title="Best efforts">
           <Table>
             <TableHeader>
-              <HeaderRow columns={[{ label: "Distance" }, { label: "Time", term: "Best effort" }]} first="left" />
+              <HeaderRow
+                columns={[
+                  { label: "Distance" },
+                  { label: "Elapsed time", term: "Best effort" },
+                  showsSpeed
+                    ? { label: "Elapsed speed", metric: "speed", term: "Elapsed speed" }
+                    : { label: "Elapsed pace", metric: "pace", term: "Elapsed pace" },
+                ]}
+                first="left"
+              />
             </TableHeader>
             <TableBody>
               {efforts.map((effort) => (
                 <TableRow key={effort.distance_m}>
                   <TableCell>{distanceName(effort.distance_m)}</TableCell>
                   <TableCell className={NUMBER}>{duration(effort.elapsed_s)}</TableCell>
+                  <TableCell className={NUMBER}>
+                    {showsSpeed ? speed(effort.speed_mps) : pace(effort.pace_s_per_km)}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

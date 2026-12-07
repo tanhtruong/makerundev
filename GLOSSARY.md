@@ -24,13 +24,13 @@
 
 **Lap** - A segment the device recorded, by auto-lap or the lap button: its start time, duration (pauses included) and distance, taken as the device reported them and not checked against the record stream. Read from FIT and TCX, and from the laps of a Strava activity; a lap without a start time is dropped.
 
-**Elapsed pace** (lap pace) - A lap's duration per kilometre. Unlike pace, it includes pauses, because a lap carries only the duration the device reported.
+**Elapsed pace** (lap pace) - A lap's or a best effort's duration per kilometre. Unlike pace, it includes pauses: a lap carries only the duration the device reported, and a best effort is timed by the clock.
 
 **Pace** (moving pace) - Moving time per kilometre.
 
 **Speed** (moving speed) - Distance over moving time, shown in km/h: pace the other way up. A ride shows speed wherever a run shows pace, since cyclists read speed; every other sport shows pace.
 
-**Elapsed speed** (lap speed) - A lap's distance over its duration, pauses included, like elapsed pace. A ride's laps show it in place of elapsed pace.
+**Elapsed speed** (lap speed) - A lap's or a best effort's distance over its duration, pauses included, like elapsed pace. A ride's laps and best efforts show it in place of elapsed pace.
 
 **Pace chart** - The pace line on the activity page: each record's speed averaged over the 30 s centred on it, then shown as pace, so second-to-second GPS noise reads as the pace held. Records under 0.5 m/s have no pace, leave a gap and are left out of their neighbours' averages, so a stop does not slow the pace beside it. A surge shorter than 30 s shows below its peak.
 
@@ -81,7 +81,7 @@ ECOR(i) = 0.98 + (i / 100) · 9.81 · (45.6 + 1.16 i) / 100   (J/kg/m)
 
 **Split** - A fixed length of an activity's distance, 1 km, or 5 km for a ride, counted from the start (1 mi or 5 mi in the CLI with `--units mi`); the last split is whatever distance remains, unless that is under 10 m, which joins the split before it. The time each boundary is crossed is interpolated between records. A split's pace is its moving time per kilometre, so unlike a lap's elapsed pace it leaves pauses out; a ride's split shows moving speed instead.
 
-**Best effort** - The fastest time over a fixed distance anywhere within an activity, interpolated between samples.
+**Best effort** - The fastest elapsed time over a fixed distance anywhere within an activity, interpolated between samples, so a pause inside it counts. Its elapsed pace is that time per kilometre; a ride shows elapsed speed.
 
 **Critical speed** - The speed a runner can hold for a long time without fatigue building rapidly, by the linear distance-time model: the slope of the straight line through the distance and time of maximal efforts lasting 2 to 20 minutes, both ends included, fitted by least squares. Only running and trail running count, as for current VDOT, and an activity the athlete excluded does not count.
 
@@ -141,7 +141,7 @@ Chart axis ticks are scale marks, not figures, and go through none of these form
 | --- | --- | --- | --- | --- | --- |
 | `distance` | distance, split and lap distance | km | 8.35 km | 2 decimals; mi in the CLI with `--units mi` | none |
 | `duration` | moving, elapsed, best effort and zone time | none | 1:02:33 | whole seconds, m:ss under an hour, h:mm:ss from an hour | none |
-| `pace` | pace, grade-adjusted pace, critical speed, split and lap pace | min/km | 5:45 /km | whole seconds per km, as `duration`; per mile in the CLI with `--units mi` | none |
+| `pace` | pace, grade-adjusted pace, critical speed, split, lap and best effort pace | min/km | 5:45 /km | whole seconds per km, as `duration`; per mile in the CLI with `--units mi` | none |
 | `speed` | speed, split speed, elapsed speed | km/h | 29.5 km/h | 1 decimal of the decimal speed in m/s times 3.6 exactly, so 7.125 m/s is 25.65 km/h and shows as 25.6 km/h; mph in the CLI with `--units mi` | none |
 | `heart_rate` | heart rate, zone starts | bpm | 152 bpm | whole bpm | none |
 | `metres` | climb, elevation, D′ | m | 151 m | whole metres | none |

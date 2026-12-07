@@ -179,6 +179,10 @@ describe("the activity page", () => {
         shows_speed: false,
         splits: [{ distance_m: 1000, moving_s: 325, elapsed_s: 420, pace_s_per_km: 325, speed_mps: 1000 / 325 }],
         laps: [{ number: 1, distance_m: 1600, elapsed_s: 600, pace_s_per_km: 375, speed_mps: 1600 / 600 }],
+        best_efforts: [
+          { distance_m: 1000, elapsed_s: 250, pace_s_per_km: 250, speed_mps: 4 },
+          { distance_m: 21097.5, elapsed_s: 5400, pace_s_per_km: 5400 / 21.0975, speed_mps: 21097.5 / 5400 },
+        ],
       }),
       [
         ["Split", "Distance (km)", "Moving time", "Moving pace (min/km)"],
@@ -188,12 +192,18 @@ describe("the activity page", () => {
         ["Lap", "Distance (km)", "Elapsed time", "Elapsed pace (min/km)"],
         ["1", "1.60", "10:00", "6:15"],
       ],
+      [
+        ["Distance", "Elapsed time", "Elapsed pace (min/km)"],
+        ["1 km", "4:10", "4:10"],
+        ["Half marathon", "1:30:00", "4:16"],
+      ],
     ],
     [
       "a ride's speed",
       detail({
         splits: [{ distance_m: 5000, moving_s: 625, elapsed_s: 700, pace_s_per_km: 125, speed_mps: 8 }],
         laps: [{ number: 1, distance_m: 5400, elapsed_s: 700, pace_s_per_km: 700 / 5.4, speed_mps: 5400 / 700 }],
+        best_efforts: [{ distance_m: 10000, elapsed_s: 1250, pace_s_per_km: 125, speed_mps: 8 }],
       }),
       [
         ["Split", "Distance (km)", "Moving time", "Moving speed (km/h)"],
@@ -203,10 +213,14 @@ describe("the activity page", () => {
         ["Lap", "Distance (km)", "Elapsed time", "Elapsed speed (km/h)"],
         ["1", "5.40", "11:40", "27.8"],
       ],
+      [
+        ["Distance", "Elapsed time", "Elapsed speed (km/h)"],
+        ["10 km", "20:50", "28.8"],
+      ],
     ],
   ])(
-    "shows %s in splits and laps, under headings that name moving and elapsed time",
-    async (_, activity, splits, laps) => {
+    "shows %s in splits, laps and best efforts, under headings that name moving and elapsed time",
+    async (_, activity, splits, laps, efforts) => {
       renderActivity(activity, "Europe/Copenhagen");
 
       const grid = (name: string) =>
@@ -217,6 +231,7 @@ describe("the activity page", () => {
       expect(await screen.findByRole("region", { name: "Splits" })).toBeInTheDocument();
       expect(grid("Splits")).toEqual(splits);
       expect(grid("Laps")).toEqual(laps);
+      expect(grid("Best efforts")).toEqual(efforts);
     },
   );
 

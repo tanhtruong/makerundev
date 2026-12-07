@@ -1427,12 +1427,36 @@
           "elapsed_s": {
             "type": "number",
             "title": "Elapsed S"
+          },
+          "pace_s_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace S Per Km"
+          },
+          "speed_mps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Mps"
           }
         },
         "type": "object",
         "required": [
           "distance_m",
-          "elapsed_s"
+          "elapsed_s",
+          "pace_s_per_km",
+          "speed_mps"
         ],
         "title": "BestEffort"
       },

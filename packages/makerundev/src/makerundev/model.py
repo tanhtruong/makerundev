@@ -34,6 +34,10 @@ def speed_mps(pace_s_per_km: float | None) -> float | None:
     return 1000 / pace_s_per_km if pace_s_per_km else None
 
 
+def seconds_per_km(seconds: float, distance_m: float) -> float | None:
+    return seconds / (distance_m / 1000) if distance_m > 0 else None
+
+
 class Sport(StrEnum):
     RUNNING = "running"
     TRAIL_RUNNING = "trail_running"

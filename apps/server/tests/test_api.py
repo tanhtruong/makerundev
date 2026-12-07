@@ -184,8 +184,14 @@ def test_activity_detail_returns_what_the_activity_page_shows(tmp_path, make_fit
         (pytest.approx(1000.0), pytest.approx(250.0))
     ] * 6
     assert detail["laps"] == []
-    efforts = {e["distance_m"]: e["elapsed_s"] for e in detail["best_efforts"]}
-    assert (efforts[1000.0], efforts[5000.0]) == (pytest.approx(250.0), pytest.approx(1250.0))
+    efforts = {
+        e["distance_m"]: (e["elapsed_s"], e["pace_s_per_km"], e["speed_mps"])
+        for e in detail["best_efforts"]
+    }
+    assert (efforts[1000.0], efforts[5000.0]) == (
+        pytest.approx((250.0, 250.0, 4.0)),
+        pytest.approx((1250.0, 250.0, 4.0)),
+    )
     assert [(z["name"], z["low_bpm"], z["high_bpm"], z["elapsed_s"]) for z in detail["zones"]] == [
         ("Zone 1", None, 113, 0.0),
         ("Zone 2", 114, 132, 0.0),

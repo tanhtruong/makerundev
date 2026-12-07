@@ -61,6 +61,7 @@ def test_a_ride_prints_speed_and_splits_every_5_km_or_5_miles(tmp_path, make_fit
     kilometres = CliRunner().invoke(app, ["splits", str(path)])
     miles = CliRunner().invoke(app, ["splits", "--units", "mi", str(path)])
     recorded = CliRunner().invoke(app, ["laps", str(path)])
+    efforts = CliRunner().invoke(app, ["efforts", str(path)])
 
     assert summary.output.splitlines() == [
         "ride.fit  2026-03-01 07:00 UTC  Ride  10.40 km  21:40  28.8 km/h  -  -",
@@ -77,6 +78,14 @@ def test_a_ride_prints_speed_and_splits_every_5_km_or_5_miles(tmp_path, make_fit
     assert recorded.output.splitlines() == [
         " 1  5.00 km  10:25  28.8 km/h",
         " 2  5.40 km  11:40  27.8 km/h",
+    ]
+    assert efforts.output.splitlines() == [
+        "         400 m   0:50  28.8 km/h",
+        "          1 km   2:05  28.8 km/h",
+        "        1 mile   3:21  28.8 km/h",
+        "          3 km   6:15  28.8 km/h",
+        "          5 km  10:25  28.8 km/h",
+        "         10 km  20:50  28.8 km/h",
     ]
 
 
@@ -267,18 +276,27 @@ def test_summary_prints_each_readable_file_and_long_adds_gap_decoupling_and_esti
     assert without_long.stdout == ""
 
 
-def test_efforts_prints_the_fastest_time_over_each_distance_the_run_covers(tmp_path, make_fit):
+def test_efforts_prints_the_fastest_time_and_its_pace_over_each_distance_the_run_covers(
+    tmp_path, make_fit
+):
     path = tmp_path / "run.fit"
     path.write_bytes(make_fit([{"t": float(i), "distance": i * 4.0} for i in range(801)]))
 
-    result = CliRunner().invoke(app, ["efforts", str(path)])
+    kilometres = CliRunner().invoke(app, ["efforts", str(path)])
+    miles = CliRunner().invoke(app, ["efforts", "--units", "mi", str(path)])
 
-    assert result.exit_code == 0
-    assert result.output.splitlines() == [
-        "         400 m  1:40",
-        "          1 km  4:10",
-        "        1 mile  6:42",
-        "          3 km  12:30",
+    assert kilometres.exit_code == 0
+    assert kilometres.output.splitlines() == [
+        "         400 m   1:40  4:10 /km",
+        "          1 km   4:10  4:10 /km",
+        "        1 mile   6:42  4:10 /km",
+        "          3 km  12:30  4:10 /km",
+    ]
+    assert miles.output.splitlines() == [
+        "         400 m   1:40  6:42 /mi",
+        "          1 km   4:10  6:42 /mi",
+        "        1 mile   6:42  6:42 /mi",
+        "          3 km  12:30  6:42 /mi",
     ]
 
 

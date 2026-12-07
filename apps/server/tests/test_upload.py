@@ -333,7 +333,9 @@ def test_activity_detail_serves_the_stored_best_efforts(tmp_path, steady_run_fit
             """UPDATE activities SET best_efforts = '[{"distance_m": 1000.0, "elapsed_s": 1.5}]'"""
         )
 
-    assert detail(client, activity_id)["best_efforts"] == [{"distance_m": 1000.0, "elapsed_s": 1.5}]
+    assert detail(client, activity_id)["best_efforts"] == [
+        {"distance_m": 1000.0, "elapsed_s": 1.5, "pace_s_per_km": 1.5, "speed_mps": 1000 / 1.5}
+    ]
 
 
 def test_a_row_that_cannot_catch_up_leaves_start_up_running_and_is_not_retried(
