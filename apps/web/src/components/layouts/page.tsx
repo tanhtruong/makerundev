@@ -13,7 +13,7 @@ export function SectionHeading({ children }: { children: ReactNode }) {
 export function PageHeading({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-6 flex items-baseline justify-between gap-4">
-      <h1 className="font-condensed text-[2.5rem] leading-none font-bold">{children}</h1>
+      <h1 className="min-w-0 font-condensed text-[2.5rem] leading-none font-bold wrap-anywhere">{children}</h1>
       {aside}
     </div>
   );
