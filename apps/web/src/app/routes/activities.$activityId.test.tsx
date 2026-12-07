@@ -1,5 +1,6 @@
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -278,6 +279,72 @@ describe("the activity page", () => {
     expect(screen.getByTestId("speed_mps-readout")).toHaveTextContent("28.8 km/h - 32.4 km/h");
     expect(screen.queryByTestId("pace_s_per_km-readout")).toBeNull();
     expect(screen.queryByText(/\/km/)).toBeNull();
+  });
+
+  it("steps every chart's crosshair and readouts from the keyboard, keeping the point between charts", async () => {
+    const user = userEvent.setup();
+    renderActivity(
+      detail({
+        sport: "running",
+        is_running: true,
+        shows_speed: false,
+        series: Array.from({ length: 21 }, (_, index) => ({
+          distance_m: index * 100,
+          elapsed_s: index * 30,
+          pace_s_per_km: 240 + index * 3,
+          speed_mps: 1000 / (240 + index * 3),
+          heart_rate_bpm: 130 + index,
+          altitude_m: null,
+        })),
+        series_bounds: {
+          pace_s_per_km: { low: 240, high: 300 },
+          speed_mps: { low: 1000 / 300, high: 1000 / 240 },
+          heart_rate_bpm: { low: 130, high: 150 },
+          altitude_m: null,
+        },
+      }),
+      "Europe/Copenhagen",
+    );
+
+    const heartRate = await screen.findByRole("slider", { name: "Heart rate over distance" });
+    const position = screen.getByTestId("hover-position");
+    const paceReadout = screen.getByTestId("pace_s_per_km-readout");
+    const steps: [string, string][] = [
+      ["{ArrowRight}", "0.10 km · 0:30, Heart rate 131 bpm"],
+      ["{End}", "2.00 km · 10:00, Heart rate 150 bpm"],
+      ["{ArrowRight}", "2.00 km · 10:00, Heart rate 150 bpm"],
+      ["{Home}", "0.00 km · 0:00, Heart rate 130 bpm"],
+      ["{ArrowLeft}", "0.00 km · 0:00, Heart rate 130 bpm"],
+      ["{PageUp}", "0.30 km · 1:30, Heart rate 133 bpm"],
+    ];
+
+    act(() => {
+      heartRate.focus();
+    });
+    expect(heartRate).toHaveAttribute("aria-valuetext", "0.00 km · 0:00, Heart rate 130 bpm");
+    expect(position).toHaveTextContent("0.00 · 0:00");
+    const shown = [];
+    for (const [key] of steps) {
+      await user.keyboard(key);
+      shown.push(heartRate.getAttribute("aria-valuetext"));
+    }
+    expect(shown).toEqual(steps.map(([, text]) => text));
+    expect(position).toHaveTextContent("0.30 · 1:30");
+    expect(paceReadout).toHaveTextContent("4:09 /km");
+
+    const pace = screen.getByRole("slider", { name: "Pace over distance, faster is up" });
+    act(() => {
+      pace.focus();
+    });
+    expect(pace).toHaveAttribute("aria-valuetext", "0.30 km · 1:30, Pace 4:09 /km");
+    expect(screen.getByTestId("heart_rate_bpm-readout")).toHaveTextContent("133 bpm");
+
+    act(() => {
+      screen.getAllByRole("link")[0]?.focus();
+    });
+    expect(position).toBeEmptyDOMElement();
+    expect(screen.getByTestId("heart_rate_bpm-readout")).toHaveTextContent("130 bpm - 150 bpm");
+    expect(paceReadout).toHaveTextContent("4:00 /km - 5:00 /km");
   });
 
   it.each([
