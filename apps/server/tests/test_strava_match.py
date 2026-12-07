@@ -59,7 +59,7 @@ def test_a_file_uploaded_after_a_sync_replaces_the_synced_stream(tmp_path, stead
     assert (replaced["filename"], replaced["source_format"], replaced["device"]) == (
         "morning.fit",
         "fit",
-        "garmin fr965",
+        "Garmin FR965",
     )
     assert (replaced["external_id"], replaced["name"]) == ("77", "Run 77")
     assert not (tmp_path / "streams" / "strava-77.parquet").exists()

@@ -29,12 +29,16 @@ def build_fit(
     sub_sport: Any = SubSport.GENERIC,
     laps: Sequence[FitRow] = (),
     start: dt.datetime = FIT_START,
+    manufacturer: int = Manufacturer.GARMIN.value,
+    product: int | None = 4315,
+    product_name: str | None = None,
 ) -> bytes:
     builder = FitFileBuilder(auto_define=True, min_string_size=50)
     file_id = FileIdMessage()
     file_id.type = FileType.ACTIVITY
-    file_id.manufacturer = Manufacturer.GARMIN.value
-    file_id.product = 4315
+    file_id.manufacturer = manufacturer
+    file_id.product = product
+    file_id.product_name = product_name
     file_id.time_created = _millis(0, start)
     file_id.serial_number = 1
     builder.add(file_id)

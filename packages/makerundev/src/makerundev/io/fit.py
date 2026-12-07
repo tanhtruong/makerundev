@@ -1,5 +1,6 @@
 import datetime as dt
 import io
+import re
 from typing import Any
 
 import fitdecode
@@ -18,6 +19,73 @@ FIT_SPORTS = {
     "swimming": Sport.SWIMMING,
 }
 FIT_RUNNING_SUB_SPORTS = {"trail": Sport.TRAIL_RUNNING, "treadmill": Sport.TREADMILL_RUNNING}
+MANUFACTURERS = {
+    "garmin": "Garmin",
+    "dynastream": "Dynastream",
+    "dynastream_oem": "Dynastream",
+    "tacx": "Tacx",
+    "coros": "COROS",
+    "coros_byte": "COROS",
+    "suunto": "Suunto",
+    "polar_electro": "Polar",
+    "wahoo_fitness": "Wahoo",
+    "hammerhead": "Hammerhead",
+    "bryton": "Bryton",
+    "bryton_sensors": "Bryton",
+    "stryd": "Stryd",
+    "zwift": "Zwift",
+    "zwift_byte": "Zwift",
+    "strava": "Strava",
+    "decathlon": "Decathlon",
+    "decathlon_byte": "Decathlon",
+    "timex": "Timex",
+    "tomtom": "TomTom",
+    "lezyne": "Lezyne",
+    "sigmasport": "SIGMA",
+    "igpsport": "iGPSPORT",
+    "magene": "Magene",
+    "xplova": "Xplova",
+    "mywhoosh": "MyWhoosh",
+    "trainer_road": "TrainerRoad",
+    "the_sufferfest": "The Sufferfest",
+}
+GARMIN_REGIONS = {
+    "asia",
+    "apac",
+    "japan",
+    "jpn",
+    "china",
+    "chn",
+    "taiwan",
+    "twn",
+    "korea",
+    "kor",
+    "sea",
+    "russia",
+    "thai",
+    "emea",
+    "ww",
+    "hebrew",
+}
+GARMIN_ACRONYMS = {
+    "hrm",
+    "hr",
+    "xt",
+    "lte",
+    "gps",
+    "gpsmap",
+    "gnss",
+    "amoled",
+    "ohr",
+    "bsm",
+    "bcm",
+    "sdm",
+    "rct",
+    "nfc",
+    "id",
+}
+MODEL_WORD = re.compile(r"([a-z]*)(\d+)([a-z]*)")
+CAMEL_CASE = re.compile(r"(?<=[a-z])(?=[A-Z])")
 
 
 def read_fit(data: bytes) -> Activity:
@@ -114,6 +182,34 @@ def _sport(sport: Any, sub_sport: Any) -> Sport:
 
 def _device(frame: Any) -> str | None:
     manufacturer = _value(frame, "manufacturer")
-    product = _first(frame, "garmin_product", "product_name", "product")
+    if isinstance(manufacturer, str):
+        manufacturer = MANUFACTURERS.get(manufacturer, manufacturer)
+    product = _value(frame, "garmin_product")
+    if isinstance(product, str):
+        product = _garmin_product(product)
+    elif product is None:
+        product = _first(frame, "product_name", "product")
     parts = [str(part) for part in (manufacturer, product) if part is not None]
     return " ".join(parts) or None
+
+
+def _garmin_product(name: str) -> str:
+    words = CAMEL_CASE.sub("_", name).lower().split("_")
+    return " ".join(_model_word(word) for word in words if word and word not in GARMIN_REGIONS)
+
+
+def _model_word(word: str) -> str:
+    match = MODEL_WORD.fullmatch(word)
+    if match is None:
+        return _word(word)
+    letters, digits, suffix = match.groups()
+    shown = f"{letters.upper()}{digits}" if len(letters) <= 2 else f"{_word(letters)} {digits}"
+    if suffix in ("mm", "i") or not suffix:
+        return f"{shown}{suffix}"
+    if len(suffix) <= 2:
+        return f"{shown}{suffix.upper()}"
+    return f"{shown} {_word(suffix)}"
+
+
+def _word(word: str) -> str:
+    return word.upper() if word in GARMIN_ACRONYMS else word.capitalize()

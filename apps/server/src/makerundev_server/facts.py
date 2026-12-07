@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from makerundev_server.db import ActivityRow
 from makerundev_server.settings import AthleteSettings
 
-FACTS_VERSION = 3
+FACTS_VERSION = 4
 RUNNING_DYNAMICS = ("ground_contact_time", "vertical_oscillation", "step_length")
 
 log = logging.getLogger(__name__)
@@ -124,6 +124,7 @@ class StoredFacts:
             records = records.with_columns(_dynamics(row, records, original))
             _replace(self._stream(row), records.write_parquet)
         if original is not None:
+            row.device = original.device
             row.laps = _encode_laps(original.laps)
         elif row.sha256 is not None and row.laps is None:
             row.laps = []
