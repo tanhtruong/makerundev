@@ -12,6 +12,7 @@ import {
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { RouteCaption } from "@/components/route-caption";
 import { MapNote } from "@/features/map/components/map-note";
 import { prefersDark, routeColors, usePrefersDark } from "@/features/map/utils/color-scheme";
 import { escapeHtml } from "@/features/map/utils/escape-html";
@@ -157,7 +158,7 @@ export function MapCanvas({
           className={cn("col-start-1 row-start-1 flex flex-col", !mapShown && "invisible")}
           aria-hidden={!mapShown}
         >
-          <figcaption className="mb-2 type-label">Route</figcaption>
+          <RouteCaption />
           <div className="relative min-h-0 flex-1 border-y border-border">
             <div className="absolute inset-0">
               <div ref={container} className="size-full" />

@@ -259,6 +259,13 @@ Rows above the activity table, closed by a Hairline rule. Each row starts with a
 - **Zero:** a chart that crosses zero draws it as a 1px Start Line Ink rule.
 - **Off scale:** a value beyond the axis is pinned to the plot's edge, and each stretch of them gets one small triangle in the line's colour, on the edge and pointing out, under its most extreme value. At rest the caption follows the range with the extremes, "· 0:21 /km off scale"; hover shows the true value.
 
+### Route
+- **Line:** the route is drawn as a 2px Track Ink line; on the map it sits over a casing in the ground colour.
+- **Marks:** the start is a filled Track Ink dot. The finish is a larger ring, a Track Ink stroke around the ground colour, drawn under the dot, so a loop reads as a dot inside a ring.
+- **Legend:** a legend under the Route caption names Start and Finish.
+- **Theme:** both marks take their colours from the theme.
+- **Rules:** these marks are data marks like the chart's 2px lines, not borders, so the Lane Line Rule does not apply to them.
+
 ### Loading, empty and error states
 - **Loading:** eight placeholder rows of Infield Wash blocks, square, under an ink top rule, with no shimmer.
 - **Empty and error:** a block bounded by Hairline rules above and below, with plain-text guidance and inline links in Track Ink. Error offers an outline "Try again" button.
