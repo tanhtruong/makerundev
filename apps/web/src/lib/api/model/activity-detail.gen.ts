@@ -37,6 +37,7 @@ export interface ActivityDetail {
   external_source: string | null;
   external_id: string | null;
   strava_url: string | null;
+  garmin_url: string | null;
   is_running: boolean;
   settings_set: boolean;
   body_mass_kg: number | null;

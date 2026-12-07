@@ -66,6 +66,7 @@ class ActivityRow(Base):
     __table_args__ = (
         UniqueConstraint("storage_key", name="uq_activities_storage_key"),
         UniqueConstraint("external_source", "external_id", name="uq_activities_external"),
+        UniqueConstraint("garmin_id", name="uq_activities_garmin_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -73,6 +74,7 @@ class ActivityRow(Base):
     storage_key: Mapped[str] = mapped_column(String(64))
     external_source: Mapped[str | None] = mapped_column(String(16))
     external_id: Mapped[str | None] = mapped_column(String(32))
+    garmin_id: Mapped[str | None] = mapped_column(String(32))
     filename: Mapped[str] = mapped_column(String(255))
     name: Mapped[str | None] = mapped_column(String(NAME_LENGTH))
     source_format: Mapped[SourceFormat] = mapped_column(String(8))
@@ -156,6 +158,8 @@ class GarminConnectionRow(SyncState, Base):
     api_key: Mapped[str] = mapped_column(Text)
     token: Mapped[str | None] = mapped_column(Text)
     token_expires_at: Mapped[dt.datetime | None] = mapped_column(UtcDateTime)
+    ids_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    ids_before: Mapped[dt.datetime | None] = mapped_column(UtcDateTime)
 
 
 class MapSourceRow(Base):

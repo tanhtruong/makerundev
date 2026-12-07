@@ -1,17 +1,44 @@
+import datetime as dt
+import gzip
+import json
 import threading
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any
 
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from makerundev_server import garmin
 from makerundev_server.db import GarminConnectionRow
+from makerundev_server.facts import replace_file
 from makerundev_server.sync_state import CONNECTION_ID, Disconnected
 
 
 class GarminStore:
-    def __init__(self, engine: Engine, writing: threading.Lock) -> None:
+    def __init__(self, data_dir: Path, engine: Engine, writing: threading.Lock) -> None:
+        self.entries = data_dir / "garmin"
         self.engine = engine
         self.writing = writing
+
+    def keep_entry(self, garmin_id: str, entry: Mapping[str, Any]) -> None:
+        self.entries.mkdir(exist_ok=True)
+        data = gzip.compress(json.dumps(entry).encode())
+        replace_file(
+            self.entries / f"{garmin_id}.json.gz", lambda temporary: temporary.write_bytes(data)
+        )
+
+    def name_listed(self, start: dt.datetime, name: Callable[[Session], object]) -> None:
+        with self.writing, Session(self.engine) as session:
+            row = _connection(session)
+            name(session)
+            row.ids_before = start
+            session.commit()
+
+    def finish_naming(self) -> None:
+        with self.writing, Session(self.engine) as session:
+            _connection(session).ids_done = True
+            session.commit()
 
     def connection(self) -> GarminConnectionRow | None:
         with Session(self.engine) as session:
@@ -39,9 +66,7 @@ class GarminStore:
 
     def save_token(self, token: garmin.Token) -> None:
         with self.writing, Session(self.engine) as session:
-            row = session.get(GarminConnectionRow, CONNECTION_ID)
-            if row is None:
-                raise Disconnected
+            row = _connection(session)
             row.token = token.value
             row.token_expires_at = token.expires_at
             session.commit()
@@ -52,3 +77,10 @@ class GarminStore:
             if row is not None:
                 session.delete(row)
                 session.commit()
+
+
+def _connection(session: Session) -> GarminConnectionRow:
+    row = session.get(GarminConnectionRow, CONNECTION_ID)
+    if row is None:
+        raise Disconnected
+    return row

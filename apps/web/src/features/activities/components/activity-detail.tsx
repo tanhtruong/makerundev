@@ -132,6 +132,14 @@ function Meta({ activity, start }: { activity: Detail; start: string }) {
   return (
     <p className="-mt-3 mb-8 text-muted-foreground">
       {parts.join(" · ")}
+      {activity.garmin_url !== null && (
+        <>
+          {" · "}
+          <a href={activity.garmin_url} rel="noopener" className="text-foreground underline">
+            View on Garmin Connect
+          </a>
+        </>
+      )}
       {activity.strava_url !== null && (
         <>
           {" · "}

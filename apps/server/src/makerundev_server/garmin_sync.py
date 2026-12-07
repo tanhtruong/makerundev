@@ -1,16 +1,18 @@
 import datetime as dt
 import logging
 from collections.abc import Iterator
+from functools import partial
 from pathlib import PurePosixPath
 from typing import Any
 
 from makerundev import ActivityFileError
 from makerundev.io import unzip
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from makerundev_server import garmin
-from makerundev_server.db import GarminConnectionRow, activity_name
+from makerundev_server.db import ActivityRow, GarminConnectionRow, activity_name
 from makerundev_server.matching import nearby, same_activity, strava_id_in
 from makerundev_server.store import Store
 from makerundev_server.sync_run import Listed, Skipped, SyncRun, Token
@@ -20,6 +22,7 @@ UNREADABLE = "the file could not be imported; see the server log"
 MANUAL = "a manual entry, with no file"
 NOT_A_ZIP = "Garmin did not send a ZIP"
 DATE_MARGIN = dt.timedelta(days=1)
+ID_LENGTH = 32
 
 log = logging.getLogger(__name__)
 
@@ -71,18 +74,13 @@ class GarminProvider:
                 return
 
     def claim(self, session: Session, item: Listed) -> Claim | None:
-        match = next(
-            (
-                row
-                for row in nearby(session, item.start)
-                if row.sha256 is not None
-                and same_activity(item.start, item.distance_m, row.start_time, row.distance_m)
-            ),
-            None,
-        )
+        if _known(session, item):
+            return "matched"
+        match = _unnamed_match(session, item)
         if match is None:
             return None
         match.name = match.name or item.name
+        self._tag(match, item)
         return "matched"
 
     def bring_in(self, item: Listed, token: Token) -> bool:
@@ -90,7 +88,9 @@ class GarminProvider:
             raise Skipped(MANUAL)
         name, body = _garmin_file(item.source_id, self.client.download(token(), item.source_id))
         try:
-            return self.store.import_file(name, body, item.name, self.state.ensure).created
+            return self.store.import_file(
+                name, body, item.name, self.state.ensure, lambda row: self._tag(row, item)
+            ).created
         except (ActivityFileError, Disconnected, OSError, SQLAlchemyError):
             raise
         except Exception as error:
@@ -98,20 +98,58 @@ class GarminProvider:
             raise Skipped(UNREADABLE) from error
 
     def finish(self, token: Token) -> None:
-        return None
+        row = self.state.connection()
+        if row is None or row.ids_done:
+            return
+        for batch in self.listed(None, row.ids_before, token):
+            for item in batch:
+                self.store.garmin.name_listed(item.start, partial(self._name, item=item))
+        self.store.garmin.finish_naming()
+
+    def _name(self, session: Session, item: Listed) -> None:
+        if _known(session, item):
+            return
+        match = _unnamed_match(session, item)
+        if match is not None:
+            self._tag(match, item)
+
+    def _tag(self, row: ActivityRow, item: Listed) -> None:
+        if row.garmin_id is None:
+            row.garmin_id = item.source_id
+            self.store.garmin.keep_entry(item.source_id, item.entry)
 
 
 def garmin_sync(store: Store, client: garmin.GarminClient) -> SyncRun[GarminConnectionRow]:
     return SyncRun(GarminProvider(store, client))
 
 
+def _known(session: Session, item: Listed) -> bool:
+    found = session.scalar(select(ActivityRow.id).where(ActivityRow.garmin_id == item.source_id))
+    return found is not None
+
+
+def _unnamed_match(session: Session, item: Listed) -> ActivityRow | None:
+    candidates = [
+        row
+        for row in nearby(session, item.start)
+        if row.sha256 is not None
+        and row.garmin_id is None
+        and same_activity(item.start, item.distance_m, row.start_time, row.distance_m)
+    ]
+    return min(candidates, key=lambda row: abs(row.start_time - item.start), default=None)
+
+
 def _listed(page: list[dict[str, Any]]) -> list[Listed]:
     listed = []
     for entry in page:
+        source_id = str(entry.get("activityId"))
+        if not source_id.isdigit() or len(source_id) > ID_LENGTH:
+            log.warning("Garmin listed an activity with an unreadable id")
+            continue
         try:
             listed.append(
                 Listed(
-                    source_id=str(entry["activityId"]),
+                    source_id=source_id,
                     start=utc(str(entry["startTimeGMT"])),
                     name=activity_name(entry.get("activityName")),
                     distance_m=float(entry.get("distance") or 0.0),

@@ -170,7 +170,7 @@ def test_activity_detail_returns_what_the_activity_page_shows(tmp_path, make_fit
         75.0,
     )
     assert (detail["counts_for_performance"], detail["excluded_from_performance"]) == (True, False)
-    assert detail["strava_url"] is None
+    assert (detail["strava_url"], detail["garmin_url"]) == (None, None)
     assert detail["grade_adjusted_pace_s_per_km"] == pytest.approx(250.0)
     assert detail["aerobic_decoupling_percent"] == pytest.approx(0.0, abs=1e-9)
     assert (detail["avg_power_w"], detail["avg_power_w_per_kg"]) == (300.0, 4.0)
