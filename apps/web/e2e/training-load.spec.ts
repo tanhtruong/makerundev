@@ -14,6 +14,14 @@ function localDay(date: Date): string {
   return LOCAL_DAY.format(date).replace("Sept", "Sep");
 }
 
+function localToday(): Date {
+  const [year = 0, month = 1, day = 1] = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Copenhagen" })
+    .format(new Date())
+    .split("-")
+    .map(Number);
+  return new Date(Date.UTC(year, month - 1, day, 12));
+}
+
 function daysAgo(days: number): Date {
   const start = new Date(Date.now() - days * DAY_MS);
   start.setUTCHours(10, 0, 0, 0);
@@ -85,8 +93,24 @@ test("training load shows current performance, switches range in the URL and lis
   const weeks = page.getByRole("table", { name: "By week" }).getByRole("rowgroup").last().getByRole("row");
   await expect(ranges.getByRole("link", { name: "180 days" })).toHaveAttribute("aria-current", "page");
   await expect(weeks).toHaveCount(26);
-  await expect(page.getByRole("img", { name: "Fitness and fatigue by day" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Form by day" })).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Form by day" })).toBeVisible();
+  const loadChart = page.getByRole("slider", { name: "Fitness and fatigue by day" });
+  const loadFigure = page.getByRole("figure").filter({ has: loadChart });
+  const today = localDay(localToday());
+  const firstDay = localDay(new Date(localToday().getTime() - 179 * DAY_MS));
+  await loadFigure.getByText("Fitness and fatigue", { exact: true }).click();
+  await page.keyboard.press("Tab");
+  await expect(loadChart).toBeFocused();
+  await expect(loadChart).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("End");
+  await expect(loadFigure.getByText(today, { exact: true })).toBeVisible();
+  await page.keyboard.press("Home");
+  await expect(loadFigure.getByText(firstDay, { exact: true })).toBeVisible();
+  await expect(loadFigure.getByText(today, { exact: true })).toBeHidden();
+  const plot = await loadChart.boundingBox();
+  if (!plot) throw new Error("the fitness and fatigue chart is not on screen");
+  await page.mouse.move(plot.x + plot.width - 66, plot.y + plot.height / 2);
+  await expect(loadFigure.getByText(today, { exact: true })).toBeVisible();
 
   await ranges.getByRole("link", { name: "90 days" }).click();
   await expect(page).toHaveURL(/\/load\?days=90$/);

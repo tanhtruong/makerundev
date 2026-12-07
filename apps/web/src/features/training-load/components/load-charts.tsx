@@ -1,6 +1,9 @@
-import { CartesianGrid, Line, LineChart, ReferenceLine, type TooltipContentProps, XAxis, YAxis } from "recharts";
+import { cn } from "cn";
+import type { CSSProperties, ReactNode } from "react";
+import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import { useChartCursor } from "@/hooks/use-chart-cursor";
 import { useElementWidth } from "@/hooks/use-element-width";
 import { shownForm } from "@/features/training-load/utils/form";
 import type { Bounds } from "@/lib/api/model/bounds.gen";
@@ -12,8 +15,8 @@ import { monthTicks, type Tick, tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS, valueT
 const END_LABEL_WIDTH = 64;
 const MARGIN = { top: 10, right: END_LABEL_WIDTH, bottom: 10, left: 0 };
 const PLOT = "aspect-auto h-56 w-full";
-const ACTIVE_DOT = { r: 4, stroke: "var(--background)", strokeWidth: 2 };
 const END_LABEL_GAP = 8;
+const TOOLTIP_GAP = 8;
 const END_LABEL_SEPARATION = 7;
 const DATE_TICK_GAP = 64;
 const DAY_MS = 86_400_000;
@@ -28,6 +31,7 @@ const FORM_CONFIG = {
 } satisfies ChartConfig;
 
 type Series = keyof typeof LOAD_CONFIG;
+type Plotted = Series | keyof typeof FORM_CONFIG;
 
 const TOOLTIP_ROWS: {
   key: Exclude<keyof LoadDay, "date">;
@@ -77,52 +81,131 @@ export function LoadCharts({ load }: { load: Load }) {
             </li>
           ))}
         </ul>
-        <ChartContainer config={LOAD_CONFIG} className={PLOT} role="img" aria-label="Fitness and fatigue by day">
-          <LineChart data={plottedDays} margin={MARGIN}>
-            <Axes bounds={bounds.fitness_fatigue} xTicks={xTicks} />
-            <ChartTooltip cursor isAnimationActive={false} content={DayTooltip} />
-            {(Object.keys(LOAD_CONFIG) as Series[]).map((series) => (
-              <Line
-                key={series}
-                dataKey={series}
-                stroke={`var(--color-${series})`}
-                strokeWidth={2}
-                dot={false}
-                activeDot={ACTIVE_DOT}
-                isAnimationActive={false}
-                label={(props: EndLabelProps) => (
-                  <EndLabel
-                    {...props}
-                    last={plottedDays.length - 1}
-                    text={LOAD_CONFIG[series].label}
-                    shift={series === labelledAbove ? -END_LABEL_SEPARATION : END_LABEL_SEPARATION}
-                  />
-                )}
-              />
-            ))}
-          </LineChart>
-        </ChartContainer>
+        <DayChart
+          label="Fitness and fatigue by day"
+          config={LOAD_CONFIG}
+          days={days}
+          plottedDays={plottedDays}
+          bounds={bounds.fitness_fatigue}
+          xTicks={xTicks}
+          width={width}
+        >
+          {(Object.keys(LOAD_CONFIG) as Series[]).map((series) => (
+            <Line
+              key={series}
+              dataKey={series}
+              stroke={`var(--color-${series})`}
+              strokeWidth={2}
+              dot={false}
+              activeDot={false}
+              isAnimationActive={false}
+              label={(props: EndLabelProps) => (
+                <EndLabel
+                  {...props}
+                  last={plottedDays.length - 1}
+                  text={LOAD_CONFIG[series].label}
+                  shift={series === labelledAbove ? -END_LABEL_SEPARATION : END_LABEL_SEPARATION}
+                />
+              )}
+            />
+          ))}
+        </DayChart>
       </figure>
       <figure>
         <Caption title="Form" unit="fitness minus fatigue" />
-        <ChartContainer config={FORM_CONFIG} className={PLOT} role="img" aria-label="Form by day">
-          <LineChart data={plottedDays} margin={MARGIN}>
-            <Axes bounds={bounds.form} xTicks={xTicks} />
-            <ReferenceLine y={0} stroke="var(--rule)" strokeWidth={1} />
-            <ChartTooltip cursor isAnimationActive={false} content={DayTooltip} />
-            <Line
-              dataKey="form"
-              stroke="var(--color-form)"
-              strokeWidth={2}
-              dot={false}
-              activeDot={ACTIVE_DOT}
-              isAnimationActive={false}
-            />
-          </LineChart>
-        </ChartContainer>
+        <DayChart
+          label="Form by day"
+          config={FORM_CONFIG}
+          days={days}
+          plottedDays={plottedDays}
+          bounds={bounds.form}
+          xTicks={xTicks}
+          width={width}
+        >
+          <ReferenceLine y={0} stroke="var(--rule)" strokeWidth={1} />
+          <Line
+            dataKey="form"
+            stroke="var(--color-form)"
+            strokeWidth={2}
+            dot={false}
+            activeDot={false}
+            isAnimationActive={false}
+          />
+        </DayChart>
       </figure>
     </div>
   );
+}
+
+function DayChart({
+  label,
+  config,
+  days,
+  plottedDays,
+  bounds,
+  xTicks,
+  width,
+  children,
+}: {
+  label: string;
+  config: Partial<Record<Plotted, ChartConfig[string]>>;
+  days: LoadDay[];
+  plottedDays: PlottedDay[];
+  bounds: Bounds;
+  xTicks: Tick[];
+  width: number;
+  children: ReactNode;
+}) {
+  const cursor = useChartCursor(days.length);
+  const day = cursor.index === null ? undefined : plottedDays[cursor.index];
+  const start = plottedDays[0]?.time ?? 0;
+  const span = (plottedDays.at(-1)?.time ?? start) - start;
+  const plotWidth = width - VALUE_AXIS_WIDTH - END_LABEL_WIDTH;
+  const x = day && VALUE_AXIS_WIDTH + (span > 0 ? ((day.time - start) / span) * plotWidth : 0);
+  const flipped = x !== undefined && x > VALUE_AXIS_WIDTH + plotWidth / 2;
+
+  return (
+    <div className="relative">
+      <ChartContainer
+        config={config}
+        className={PLOT}
+        {...cursor.focus}
+        aria-label={label}
+        aria-valuetext={day && dayText(day)}
+        onMouseLeave={cursor.onMouseLeave}
+      >
+        <LineChart data={plottedDays} margin={MARGIN} accessibilityLayer={false} onMouseMove={cursor.onMouseMove}>
+          <Axes bounds={bounds} xTicks={xTicks} />
+          <ChartTooltip content={() => null} cursor={false} isAnimationActive={false} />
+          {day && <ReferenceLine x={day.time} stroke="var(--rule)" strokeWidth={1} />}
+          {children}
+          {day &&
+            (Object.keys(config) as Plotted[]).map((series) => (
+              <ReferenceDot
+                key={series}
+                x={day.time}
+                y={day[series]}
+                r={4}
+                fill={`var(--color-${series})`}
+                stroke="var(--background)"
+                strokeWidth={2}
+              />
+            ))}
+        </LineChart>
+      </ChartContainer>
+      {day && x !== undefined && (
+        <DayTooltip
+          day={day}
+          className={flipped ? "-translate-x-full" : undefined}
+          style={{ top: MARGIN.top, left: flipped ? x - TOOLTIP_GAP : x + TOOLTIP_GAP }}
+        />
+      )}
+    </div>
+  );
+}
+
+function dayText(day: LoadDay): string {
+  return `${calendarDay(day.date)}: ${TOOLTIP_ROWS.map((row) => `${row.label} ${row.show(day)}`).join(", ")}`;
 }
 
 function Caption({ title, unit }: { title: string; unit: string }) {
@@ -162,13 +245,12 @@ function EndLabel({ x, y, index, last, text, shift }: EndLabelProps & { last: nu
   );
 }
 
-function DayTooltip({ active, payload }: TooltipContentProps) {
-  const day = payload[0]?.payload as LoadDay | undefined;
-  if (!active || !day) {
-    return null;
-  }
+function DayTooltip({ day, className, style }: { day: LoadDay; className?: string | undefined; style: CSSProperties }) {
   return (
-    <div className="border border-rule bg-background px-3 py-2 text-sm">
+    <div
+      className={cn("pointer-events-none absolute border border-rule bg-background px-3 py-2 text-sm", className)}
+      style={style}
+    >
       <p className="mb-1 font-semibold">{calendarDay(day.date)}</p>
       <dl className="grid grid-cols-[auto_auto] gap-x-4">
         {TOOLTIP_ROWS.map((row) => (

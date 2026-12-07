@@ -1,9 +1,9 @@
 import { cn } from "cn";
-import { useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { MetricTerm } from "@/components/metric-term";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import { useChartCursor } from "@/hooks/use-chart-cursor";
 import { useElementWidth } from "@/hooks/use-element-width";
 import type { Bounds } from "@/lib/api/model/bounds.gen";
 import type { SeriesBounds } from "@/lib/api/model/series-bounds.gen";
@@ -142,10 +142,10 @@ export function ActivityCharts({
   showsSpeed: boolean;
   className?: string | undefined;
 }) {
-  const [hovered, setHovered] = useState<number | null>(null);
+  const cursor = useChartCursor(series.length);
   const [measured, width] = useElementWidth();
   const xTicks = distanceTicks(series, width - VALUE_AXIS_WIDTH);
-  const point = hovered === null ? undefined : series[hovered];
+  const point = cursor.index === null ? undefined : series[cursor.index];
   const hidden: Metric = showsSpeed ? "pace_s_per_km" : "speed_mps";
   const charts = CHARTS.flatMap((chart) => {
     const metricBounds = chart.metric === hidden ? null : bounds[chart.metric];
@@ -154,13 +154,7 @@ export function ActivityCharts({
   const last = charts.at(-1)?.metric;
 
   return (
-    <div
-      ref={measured}
-      className={cn("flex flex-col gap-5", className)}
-      onMouseLeave={() => {
-        setHovered(null);
-      }}
-    >
+    <div ref={measured} className={cn("flex flex-col gap-5", className)} onMouseLeave={cursor.onMouseLeave}>
       <div className="flex items-baseline justify-between font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
         <span>
           Over distance <span className="normal-case">(km)</span>
@@ -171,6 +165,7 @@ export function ActivityCharts({
       </div>
       {charts.map((chart) => {
         const value = point?.[chart.metric];
+        const shown = value === null || value === undefined ? "no data" : chart.format(value);
         const yDomain = domain(chart.bounds, chart.minSpan);
         const { pinned, marks, extremes } = offScale(series, chart.metric, yDomain);
         return (
@@ -204,15 +199,18 @@ export function ActivityCharts({
             <ChartContainer
               config={{ [chart.metric]: { label: chart.title, color: "var(--foreground)" } }}
               className="h-32 w-full"
+              {...cursor.focus}
+              aria-label={`${chart.title} over distance${chart.reversed ? ", faster is up" : ""}`}
+              aria-valuetext={
+                point &&
+                `${withUnit("distance", distance(point.distance_m))} · ${duration(point.elapsed_s)}, ${chart.title} ${shown}`
+              }
             >
               <LineChart
                 data={pinned}
                 margin={CHART_MARGIN}
-                onMouseMove={(state) => {
-                  const index = Number(state.activeTooltipIndex);
-                  setHovered(Number.isInteger(index) ? index : null);
-                }}
-                aria-label={`${chart.title} over distance${chart.reversed ? ", faster is up" : ""}`}
+                accessibilityLayer={false}
+                onMouseMove={cursor.onMouseMove}
               >
                 <CartesianGrid vertical={false} syncWithTicks />
                 <XAxis

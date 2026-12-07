@@ -66,7 +66,8 @@ test("an activity page draws the run, links its charts on hover and excludes it 
   await expect(zones.getByRole("row")).toHaveCount(6);
   await expect(zones.getByTestId("zone-bar")).toHaveCount(2);
 
-  const pace = await page.getByRole("application", { name: "Pace over distance, faster is up" }).boundingBox();
+  const paceChart = page.getByRole("slider", { name: "Pace over distance, faster is up" });
+  const pace = await paceChart.boundingBox();
   if (!pace) throw new Error("the pace chart is not on screen");
   const heartRate = page.getByTestId("heart_rate_bpm-readout");
   await expect(heartRate).toHaveText("140 bpm - 155 bpm");
@@ -75,6 +76,22 @@ test("an activity page draws the run, links its charts on hover and excludes it 
   await expect(page.getByTestId("pace_s_per_km-readout")).toHaveText(/^\d:\d\d \/km$/);
   await page.mouse.move(pace.x + pace.width * 0.75, pace.y + pace.height / 2);
   await expect(heartRate).toHaveText("155 bpm");
+  await page.mouse.move(0, 0);
+  await expect(heartRate).toHaveText("140 bpm - 155 bpm");
+
+  await page.getByRole("button", { name: "30 s average" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(paceChart).toBeFocused();
+  await expect(paceChart).toHaveCSS("outline-style", "solid");
+  await expect(heartRate).toHaveText("140 bpm");
+  await page.keyboard.press("End");
+  await expect(heartRate).toHaveText("155 bpm");
+  await page.keyboard.press("Home");
+  await expect(heartRate).toHaveText("140 bpm");
+  const heartRateChart = page.getByRole("slider", { name: "Heart rate over distance" });
+  await heartRateChart.click();
+  await expect(heartRateChart).toBeFocused();
+  await expect(heartRateChart).toHaveCSS("outline-style", "none");
 
   await page.getByRole("button", { name: "Exclude from VDOT and critical speed" }).click();
   await expect(page.getByText("Excluded from VDOT and critical speed on the training load page.")).toBeVisible();
