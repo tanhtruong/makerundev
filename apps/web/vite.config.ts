@@ -12,6 +12,9 @@ import { SERVER_PATHS } from "./src/lib/server-pages";
 
 const SERVER = "http://127.0.0.1:8000";
 const FONTS = ["barlow", "barlow-semi-condensed", "barlow-condensed"];
+const CHUNK_BUDGET_KB = 500;
+const MAPLIBRE_CHUNK = "maplibre-gl";
+const MAPLIBRE_CHUNK_BUDGET_KB = 1100;
 const MAP_LICENSES = {
   "noto-sans.txt": "public/assets/map/fonts/OFL.txt",
   "protomaps-sprites.txt": "public/assets/map/sprites/LICENSE.md",
@@ -33,6 +36,24 @@ function assetLicenses(): Plugin {
           source: readFileSync(path.resolve(import.meta.dirname, source)),
         });
       }
+    },
+  };
+}
+
+function chunkBudgets(): Plugin {
+  return {
+    name: "chunk-budgets",
+    apply: "build",
+    generateBundle(_options, bundle) {
+      const over = Object.values(bundle).flatMap((output) => {
+        if (output.type !== "chunk") return [];
+        const kilobytes = Buffer.byteLength(output.code) / 1000;
+        const budget = output.name === MAPLIBRE_CHUNK ? MAPLIBRE_CHUNK_BUDGET_KB : CHUNK_BUDGET_KB;
+        return kilobytes > budget
+          ? [`${output.fileName} is ${kilobytes.toFixed(2)} kB, over its ${String(budget)} kB budget`]
+          : [];
+      });
+      if (over.length > 0) this.error(over.join("; "));
     },
   };
 }
@@ -63,6 +84,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     assetLicenses(),
+    chunkBudgets(),
     glossary(),
   ],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
@@ -70,6 +92,12 @@ export default defineConfig({
     outDir: "../server/src/makerundev_server/web",
     emptyOutDir: true,
     license: { fileName: "third-party-licenses.md" },
+    chunkSizeWarningLimit: Math.max(CHUNK_BUDGET_KB, MAPLIBRE_CHUNK_BUDGET_KB),
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: MAPLIBRE_CHUNK, test: /node_modules[\\/].*maplibre-gl/ }] },
+      },
+    },
   },
   server: {
     proxy: Object.fromEntries(SERVER_PATHS.map((prefix) => [prefix, SERVER])),
