@@ -6,6 +6,8 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-07
+
 ### Added
 
 - `makerundev.format` has a formatter for every figure the app shows, worded as the app words it: `heart_rate`, `metres`, `trimp`, `training_load`, `form`, `power_per_kg`, `ground_contact`, `vertical_oscillation`, `step_length`, `vdot`, `zone_share` and `sport`, the short sport name the activity list shows (`Treadmill`). `zone_bounds(boundaries_bpm)` gives each heart-rate zone's lowest and highest bpm, as the app and `makerundev zones` show them. `distance` and `duration` also take `None` and return `-`. GLOSSARY.md's new Precision section gives the unit, decimals, sign and missing value of each.
@@ -27,7 +29,6 @@ A change to a metric definition is always listed, with how results shift for exi
 - `makerundev summary` and `makerundev zones` word figures as the app does: the sport by its short name (`Run`, `Treadmill`, not `running`, `treadmill_running`), `--long` as `grade-adjusted pace est.`, `aerobic decoupling` and `estimated power` (they read `GAP`, `decoupling` and `est. power`), estimated power with its W/kg (`231 W 3.30 W/kg`), and the lowest zone as `up to 113 bpm` (it read `under 114 bpm`). The `--long` help names the model behind each estimate.
 - **Breaking:** `makerundev.format.zone_range(low_bpm, high_bpm)` takes a zone's lowest and highest bpm, `None` for the open end, and words the lowest zone `up to 113 bpm`. For `zone_range(zone, boundaries_bpm)`, call `zone_range(*zone_bounds(boundaries_bpm)[zone])`.
 - `makerundev summary` shows climb without a sign (`151 m`, not `+151 m`), as the app does, and an aerobic decoupling that rounds to zero reads `0.0%` in the app and the CLI instead of `+0.0%` or `-0.0%`.
-
 - On the activity page, splits head their columns Moving time and Moving pace and laps Elapsed time and Elapsed pace, so it shows that a split leaves pauses out and a lap counts them; laps now list distance before time, as splits do. The summary says Elapsed time instead of Elapsed, and `makerundev laps --help` says it prints elapsed time.
 - Tables name each unit once, in the column header, and their cells hold bare figures: the activity list's "Distance (km)", "Pace (min/km)", "Avg HR (bpm)" and "Climb (m)", the splits' and laps' distance and pace, the zones' "Share (%)", and "(TRIMP/day)" over fitness, fatigue and form in the weekly load table. Summary tiles and chart readouts keep the unit beside the figure.
 - The activity page groups its summary figures under Time and distance, Heart rate, Power and Running dynamics, so moving and elapsed time sit together and aerobic decoupling sits with heart rate. A group with nothing to show is left out, except Heart rate: an activity recorded without heart rate keeps the group and says "No heart rate was recorded." where it showed a lone `-` for average heart rate. The note to set max and resting heart rate in Settings now sits where Time in zones would be, instead of below the tables.
@@ -209,7 +210,8 @@ A change to a metric definition is always listed, with how results shift for exi
 - `pacelab-server`: a self-hosted web app to import files, list activities and see pace, heart-rate and elevation charts, with a read-only JSON API.
 - Docker image `ghcr.io/tanhtruong/pacelab-server`, keeping its data in a volume.
 
-[Unreleased]: https://github.com/tanhtruong/makerundev/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/tanhtruong/makerundev/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/tanhtruong/makerundev/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/tanhtruong/makerundev/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/tanhtruong/makerundev/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/tanhtruong/makerundev/compare/v0.6.0...v0.7.0
