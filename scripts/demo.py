@@ -54,7 +54,6 @@ def fill(data_dir: Path, runs: Sequence[Run], seed: int = SEED) -> list[dict[str
         rows = samples(run, rng)
         points = track(run, rows, rng)
         speed = speeds(rows, rng)
-        figures = expected(run)
         for fmt in run.formats:
             filename = f"{run.start:%Y-%m-%d}-{run.slug}.{fmt}"
             data = write(fmt, run, rows, points, speed)
@@ -74,7 +73,7 @@ def fill(data_dir: Path, runs: Sequence[Run], seed: int = SEED) -> list[dict[str
                     "name": run.name,
                     "start_time": run.start.isoformat(),
                     "flaws": list(run.flaws),
-                    "expected": figures if fmt != "gpx" else {**figures, "laps": []},
+                    "expected": expected(run, fmt),
                 }
             )
     return entries
