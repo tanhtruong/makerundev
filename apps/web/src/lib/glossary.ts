@@ -57,7 +57,7 @@ export function definitions(markdown: string): Record<Term, string> {
   const entries = parseGlossary(markdown);
   const missing = TERMS.filter((term) => !entries.has(term));
   if (missing.length > 0) {
-    throw new Error(`GLOSSARY.md has no entry for ${missing.join(", ")}`);
+    throw new Error(`The glossary has no entry for ${missing.join(", ")}`);
   }
   return Object.fromEntries(TERMS.map((term) => [term, entries.get(term)])) as Record<Term, string>;
 }

@@ -1,0 +1,19 @@
+# Time and distance
+
+**Interval** - The span between two consecutive records. Metrics are computed over intervals, not samples: an interval's duration and distance are the differences between its two records, and its heart rate, cadence and power are those of its first record.
+
+**Recording interval** - An interval no longer than 30 s. A longer gap means the watch was paused or lost signal; it counts toward elapsed time and distance, and nothing else.
+
+**Moving interval** - A recording interval covered at 0.5 m/s or faster.
+
+**Moving time** - The summed duration of moving intervals: stretches between records of up to 30 s, covered at 0.5 m/s or faster.
+
+**Elapsed time** - Last record's time minus first record's time.
+
+**Distance** - How far an activity went: the summed distance of its intervals, from the first record to the last, pauses and gaps included.
+
+**Lap** - A segment the device recorded, by auto-lap or the lap button: its start time, duration (pauses included) and distance, taken as the device reported them and not checked against the record stream. Read from FIT and TCX, and from the laps of a Strava activity; a lap without a start time is dropped.
+
+**Split** - A fixed length of an activity's distance, 1 km, or 5 km for a ride, counted from the start (1 mi or 5 mi in the CLI with `--units mi`); the last split is whatever distance remains, unless that is under 10 m, which joins the split before it. The time each boundary is crossed is interpolated between records. A split's pace is its moving time per kilometre, so unlike a lap's elapsed pace it leaves pauses out; a ride's split shows moving speed instead.
+
+**Climb** (elevation gain) - Ascent with altitude noise filtered out: a rise or fall counts only once it reaches 3 m from the last turning point.

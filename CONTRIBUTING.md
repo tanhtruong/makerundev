@@ -36,7 +36,7 @@ The most useful report includes the file that fails. Activity files contain GPS 
 
 Metric definitions are part of the public contract. A change needs:
 
-1. The definition updated in `GLOSSARY.md`. The app shows the first paragraph of the entry as the metric's definition, so that paragraph stands on its own and, for an estimate, names the model.
+1. The definition updated in its file under `glossary/`, listed in `GLOSSARY.md`. The app shows the first paragraph of the entry as the metric's definition, so that paragraph stands on its own and, for an estimate, names the model.
 2. A test in `packages/makerundev/tests/test_metrics.py` with hand-computed expected values, seen failing before the change.
 3. A note in the pull request on how results shift for existing users.
 4. An entry under `[Unreleased]` in `CHANGELOG.md` saying the same.

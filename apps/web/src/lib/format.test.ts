@@ -60,7 +60,7 @@ const FIGURES = {
   sport,
 } satisfies Record<Metric, (...args: never[]) => string>;
 
-describe("every metric shows as GLOSSARY.md's precision table says, as makerundev.format does", () => {
+describe("every metric shows as the glossary's precision table says, as makerundev.format does", () => {
   it.each(
     Object.entries(CASES).flatMap(([metric, row]) =>
       row.cases.map((testCase) => [metric as Metric, testCase.args, testCase.shows] as const),
