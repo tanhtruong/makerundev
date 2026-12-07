@@ -1,6 +1,8 @@
 import datetime as dt
+import hashlib
 import sqlite3
 
+import polars as pl
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
@@ -11,7 +13,7 @@ from fastapi.testclient import TestClient
 from makerundev.model import normalize_records
 from makerundev_server import create_app
 from makerundev_server.db import MIGRATIONS, Base, connect
-from makerundev_server.facts import FACTS_VERSION
+from makerundev_server.facts import FACTS_VERSION, PARSER_VERSION
 from sqlalchemy import create_engine
 
 SCHEMA_0_1_0 = """
@@ -212,3 +214,35 @@ def test_stored_sync_messages_become_outcome_codes(tmp_path):
             for table in ("strava_connection", "garmin_connection")
         ]
     assert outcomes == [("paused_short", None), ("paused", None)]
+
+
+def test_a_data_directory_from_0_10_0_gains_newly_parsed_columns_after_one_start_up(
+    tmp_path, make_fit
+):
+    rows = [
+        {"t": float(i), "distance": i * 3.0, "step_length": 1200.0, "stance_time": 250.0}
+        for i in range(601)
+    ]
+    fit = make_fit(rows)
+    client = TestClient(create_app(data_dir=tmp_path))
+    response = client.post(
+        "/api/activities", files=[("files", ("run.fit", fit, "application/octet-stream"))]
+    )
+    activity_id = response.json()["results"][0]["activity_id"]
+    engine = create_engine(f"sqlite:///{tmp_path / 'makerundev.db'}")
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.downgrade(config, "0014")
+    stream = tmp_path / "streams" / f"{hashlib.sha256(fit).hexdigest()}.parquet"
+    pl.read_parquet(stream).drop("step_length").write_parquet(stream)
+
+    restarted = TestClient(create_app(data_dir=tmp_path))
+
+    records = restarted.get(f"/api/activities/{activity_id}/records").json()
+    assert {record["step_length"] for record in records} == {1.2}
+    with sqlite3.connect(tmp_path / "makerundev.db") as db:
+        versions = db.execute("SELECT facts_version, parser_version FROM activities").fetchall()
+    assert versions == [(FACTS_VERSION, PARSER_VERSION)]
+    assert_at_head_and_matches_models(connect(tmp_path))

@@ -1,5 +1,7 @@
+import dataclasses
 import hashlib
 import json
+import logging
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -8,8 +10,11 @@ import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 from fit_tool.profile.profile_type import Sport
+from makerundev import Activity, Lap
+from makerundev.model import STREAM_SCHEMA
 from makerundev_server import create_app
 from makerundev_server.db import connect
+from makerundev_server.facts import PARSER_VERSION
 from makerundev_server.settings import AthleteSettings
 from makerundev_server.store import Store
 
@@ -278,8 +283,8 @@ def strip_dynamics(tmp_path, data: bytes) -> Path:
 def age(tmp_path, data: bytes) -> None:
     with sqlite3.connect(tmp_path / "makerundev.db") as db:
         db.execute(
-            "UPDATE activities SET facts_version = 0, laps = NULL, best_efforts = NULL,"
-            " distance_m = 0"
+            "UPDATE activities SET facts_version = 0, parser_version = 0, laps = NULL,"
+            " best_efforts = NULL, distance_m = 0"
         )
     strip_dynamics(tmp_path, data)
 
@@ -295,11 +300,27 @@ def stored(tmp_path) -> tuple[list[tuple[Any, ...]], dict[str, bytes]]:
     return rows, files
 
 
-def test_activity_stored_before_its_facts_were_kept_shows_them_after_start_up(tmp_path, make_fit):
+KEPT = "name, filename, excluded_from_performance, external_source, external_id, garmin_id"
+
+
+def kept(tmp_path) -> list[tuple[Any, ...]]:
+    with sqlite3.connect(tmp_path / "makerundev.db") as db:
+        return db.execute(f"SELECT {KEPT}, imported_at FROM activities ORDER BY id").fetchall()
+
+
+def test_activity_read_by_an_older_parser_is_re_read_from_its_original_at_start_up(
+    tmp_path, make_fit
+):
     client = TestClient(create_app(data_dir=tmp_path))
     fit = make_fit(DYNAMICS_ROWS, laps=LAPS)
     activity_id = upload(client, "old.fit", fit)
     efforts = detail(client, activity_id)["best_efforts"]
+    with sqlite3.connect(tmp_path / "makerundev.db") as db:
+        db.execute(
+            "UPDATE activities SET name = 'Kept', excluded_from_performance = 1,"
+            " external_source = 'strava', external_id = '5', garmin_id = '9'"
+        )
+    owned = kept(tmp_path)
     age(tmp_path, fit)
 
     restarted = TestClient(create_app(data_dir=tmp_path))
@@ -314,6 +335,26 @@ def test_activity_stored_before_its_facts_were_kept_shows_them_after_start_up(tm
     assert shown["distance_m"] == 1800.0
     first = restarted.get(f"/api/activities/{activity_id}/records").json()[0]
     assert first["vertical_oscillation"] == 85.0
+    assert kept(tmp_path) == owned
+    assert owned[0][:6] == ("Kept", "old.fit", 1, "strava", "5", "9")
+
+
+def test_activity_already_read_by_this_parser_has_its_facts_worked_out_from_its_stream(
+    tmp_path, make_fit
+):
+    client = TestClient(create_app(data_dir=tmp_path))
+    fit = make_fit(DYNAMICS_ROWS, laps=LAPS)
+    activity_id = upload(client, "run.fit", fit)
+    with sqlite3.connect(tmp_path / "makerundev.db") as db:
+        db.execute("UPDATE activities SET facts_version = 0, distance_m = 0")
+    stream = strip_dynamics(tmp_path, fit)
+
+    restarted = TestClient(create_app(data_dir=tmp_path))
+    shown = detail(restarted, activity_id)
+
+    assert shown["distance_m"] == 1800.0
+    assert shown["running_dynamics"] == NO_DYNAMICS
+    assert not set(DYNAMICS_COLUMNS) & set(pl.read_parquet(stream).columns)
 
 
 def test_device_stored_in_the_profile_case_is_shown_in_its_usual_case_after_start_up(
@@ -322,7 +363,7 @@ def test_device_stored_in_the_profile_case_is_shown_in_its_usual_case_after_star
     client = TestClient(create_app(data_dir=tmp_path))
     activity_id = upload(client, "old.fit", steady_run_fit)
     with sqlite3.connect(tmp_path / "makerundev.db") as db:
-        db.execute("UPDATE activities SET device = 'garmin fr965', facts_version = 3")
+        db.execute("UPDATE activities SET device = 'garmin fr965', parser_version = 0")
 
     restarted = TestClient(create_app(data_dir=tmp_path))
 
@@ -360,52 +401,74 @@ def test_activity_detail_serves_the_stored_best_efforts(tmp_path, steady_run_fit
     ]
 
 
-def test_a_row_that_cannot_catch_up_leaves_start_up_running_and_is_not_retried(
-    tmp_path, make_fit, steady_run_fit
+def test_an_original_that_cannot_be_re_read_keeps_its_stream_and_is_not_retried(
+    tmp_path, make_fit, steady_run_fit, caplog
 ):
     client = TestClient(create_app(data_dir=tmp_path))
     fit = make_fit(DYNAMICS_ROWS, laps=LAPS)
     activity_id = upload(client, "old.fit", fit)
     lost_id = upload(client, "lost.fit", steady_run_fit)
+    lost_distance = detail(client, lost_id)["distance_m"]
     age(tmp_path, fit)
     original = tmp_path / "originals" / hashlib.sha256(fit).hexdigest()
-    kept = original.read_bytes()
-    original.unlink()
+    kept_original = original.read_bytes()
+    original.write_bytes(b"no longer a FIT file")
     stream = tmp_path / "streams" / f"{hashlib.sha256(steady_run_fit).hexdigest()}.parquet"
-    lost_stream = stream.read_bytes()
     stream.unlink()
 
-    restarted = TestClient(create_app(data_dir=tmp_path))
+    with caplog.at_level(logging.WARNING):
+        restarted = TestClient(create_app(data_dir=tmp_path))
     shown = detail(restarted, activity_id)
-    listed = restarted.get("/api/activities").json()["items"]
-    original.write_bytes(kept)
-    stream.write_bytes(lost_stream)
+    original.write_bytes(kept_original)
     again = TestClient(create_app(data_dir=tmp_path))
     shown_again = detail(again, activity_id)
 
+    assert f"cannot re-read the original of activity {activity_id}" in caplog.text
     assert (shown["laps"], shown["running_dynamics"]) == ([], NO_DYNAMICS)
+    assert shown["distance_m"] == 1800.0
+    kept_stream = pl.read_parquet(stream_of(tmp_path, fit))
+    assert list(kept_stream.columns) == list(STREAM_SCHEMA)
+    for column in DYNAMICS_COLUMNS:
+        assert kept_stream[column].null_count() == kept_stream.height
     assert (shown_again["laps"], shown_again["running_dynamics"]) == ([], NO_DYNAMICS)
-    assert shown_again["best_efforts"] == shown["best_efforts"] != []
-    assert {row["id"] for row in listed} == {activity_id, lost_id}
-    assert detail(again, lost_id)["distance_m"] == 0.0
+    assert detail(again, lost_id)["distance_m"] == lost_distance
 
 
-def test_activity_whose_original_no_longer_matches_gets_empty_running_dynamics(tmp_path, make_fit):
-    client = TestClient(create_app(data_dir=tmp_path))
-    fit = make_fit(DYNAMICS_ROWS)
-    activity_id = upload(client, "dynamics.fit", fit)
-    age(tmp_path, fit)
-    (tmp_path / "originals" / hashlib.sha256(fit).hexdigest()).write_bytes(
-        make_fit(DYNAMICS_ROWS[:-1])
+def stream_of(tmp_path, data: bytes) -> Path:
+    return tmp_path / "streams" / f"{hashlib.sha256(data).hexdigest()}.parquet"
+
+
+PARSED_BY_VERSION = {
+    1: (
+        (
+            "timestamp",
+            "latitude",
+            "longitude",
+            "distance",
+            "speed",
+            "altitude",
+            "heart_rate",
+            "cadence",
+            "power",
+            "temperature",
+            "ground_contact_time",
+            "vertical_oscillation",
+            "step_length",
+        ),
+        ("sport", "start_time", "records", "source_format", "device", "laps", "name"),
+        ("start_time", "elapsed_s", "distance_m"),
+    ),
+}
+
+
+def test_a_new_stream_column_or_model_field_comes_with_a_parser_version_bump():
+    parsed = (
+        tuple(STREAM_SCHEMA),
+        tuple(field.name for field in dataclasses.fields(Activity)),
+        tuple(field.name for field in dataclasses.fields(Lap)),
     )
 
-    restarted = TestClient(create_app(data_dir=tmp_path))
-
-    assert detail(restarted, activity_id)["running_dynamics"] == NO_DYNAMICS
-    stream = pl.read_parquet(tmp_path / "streams" / f"{hashlib.sha256(fit).hexdigest()}.parquet")
-    assert set(DYNAMICS_COLUMNS) <= set(stream.columns)
-    for column in DYNAMICS_COLUMNS:
-        assert stream[column].null_count() == stream.height
+    assert parsed == PARSED_BY_VERSION[PARSER_VERSION]
 
 
 GPX = b"""<?xml version="1.0"?>
