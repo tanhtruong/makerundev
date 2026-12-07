@@ -4,6 +4,7 @@ import json
 import sqlite3
 
 import httpx2
+import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 from makerundev_server import create_app
@@ -275,13 +276,22 @@ def test_an_activity_cut_off_between_its_streams_and_its_laps_comes_in_whole_nex
     assert laps(client, activity["id"]) == TWO_LAPS
 
 
-def test_activities_synced_before_laps_get_them_once_on_a_later_sync(tmp_path, steady_run_fit):
+def test_activities_synced_before_laps_are_re_read_and_get_them_once_on_a_later_sync(
+    tmp_path, steady_run_fit
+):
     fake = FakeStrava([summary(1, 1), summary(2, 2), summary(77, 9, distance=9000.0)])
     client, store = connected(tmp_path, fake)
     upload(client, "77.fit.gz", gzip.compress(steady_run_fit))
     sync(store, fake)
     with sqlite3.connect(tmp_path / "makerundev.db") as db:
-        db.execute("UPDATE activities SET laps = NULL, facts_version = 0")
+        db.execute("UPDATE activities SET laps = NULL, facts_version = 0, parser_version = 0")
+    for strava_id in ("1", "2"):
+        path = tmp_path / "originals" / f"strava-{strava_id}"
+        original = json.loads(gzip.decompress(path.read_bytes()))
+        original["activity"].pop("laps", None)
+        path.write_bytes(gzip.compress(json.dumps(original).encode()))
+        stream = tmp_path / "streams" / f"strava-{strava_id}.parquet"
+        pl.read_parquet(stream).drop("cadence").write_parquet(stream)
     client = TestClient(create_app(data_dir=tmp_path, strava_transport=httpx2.MockTransport(fake)))
     fake.laps["1"] = [
         lap("2026-03-01T07:05:00Z", 700, 2000.0),
@@ -291,6 +301,8 @@ def test_activities_synced_before_laps_get_them_once_on_a_later_sync(tmp_path, s
     fake.requests.clear()
     ids = {a["external_id"]: a["id"] for a in client.get("/api/activities").json()["items"]}
     assert laps(client, ids["1"]) == []
+    records = client.get(f"/api/activities/{ids['1']}/records").json()
+    assert records[0]["cadence"] == 170.0
 
     assert sync(store, fake) == "up_to_date"
 

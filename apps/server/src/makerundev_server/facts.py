@@ -10,8 +10,10 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
-from makerundev import Activity, ActivityFileError, Lap, Sport, load
+from makerundev import Activity, Lap, Sport, load
+from makerundev.io.strava import read_strava
 from makerundev.metrics import best_efforts, summarize, trimp
+from makerundev.model import STREAM_SCHEMA
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
@@ -20,7 +22,8 @@ from makerundev_server.db import ActivityRow
 from makerundev_server.settings import AthleteSettings
 
 FACTS_VERSION = 4
-RUNNING_DYNAMICS = ("ground_contact_time", "vertical_oscillation", "step_length")
+PARSER_VERSION = 1
+PROGRESS_EVERY = 100
 
 log = logging.getLogger(__name__)
 
@@ -46,11 +49,7 @@ class StoredFacts:
         original: bytes,
         settings: AthleteSettings | None,
     ) -> None:
-        row.source_format = activity.source_format
-        row.sport = activity.sport.value
-        row.device = activity.device
-        row.start_time = activity.start_time
-        row.laps = _encode_laps(activity.laps)
+        _parsed(row, activity, laps=True)
         _derive(row, activity, settings)
         session.add(row)
         session.flush()
@@ -86,22 +85,37 @@ class StoredFacts:
 
     def catch_up(self, engine: Engine, settings: AthleteSettings | None) -> int:
         with Session(engine) as session:
-            behind = session.scalars(
-                select(ActivityRow.id).where(ActivityRow.facts_version < FACTS_VERSION)
+            behind = session.execute(
+                select(ActivityRow.id, ActivityRow.parser_version < PARSER_VERSION).where(
+                    (ActivityRow.facts_version < FACTS_VERSION)
+                    | (ActivityRow.parser_version < PARSER_VERSION)
+                )
             ).all()
-        for activity_id in behind:
+        rereads = sum(1 for _, reread in behind if reread)
+        if rereads:
+            log.info("re-reading %s activities from their originals", rereads)
+        done = 0
+        for activity_id, reread in behind:
             with Session(engine) as session:
                 row = session.get(ActivityRow, activity_id)
                 if row is None:
                     continue
                 try:
-                    self._catch_up(row, settings)
+                    if reread:
+                        self._reread(row, settings)
+                    else:
+                        _derive(row, self.read(row), settings)
                 except Exception:
                     log.exception(
                         "activity %s could not catch up; its missing facts stay empty", row.id
                     )
                 row.facts_version = FACTS_VERSION
+                row.parser_version = PARSER_VERSION
                 session.commit()
+            if reread:
+                done += 1
+                if done % PROGRESS_EVERY == 0:
+                    log.info("re-read %s of %s activities", done, rereads)
         return len(behind)
 
     def read(self, row: ActivityRow) -> Activity:
@@ -117,24 +131,40 @@ class StoredFacts:
     def _stream(self, row: ActivityRow) -> Path:
         return self.streams / f"{row.storage_key}.parquet"
 
-    def _catch_up(self, row: ActivityRow, settings: AthleteSettings | None) -> None:
-        records = self.records(row)
-        original = self._original(row) if row.sha256 is not None else None
-        if row.source_format == "fit" and not set(RUNNING_DYNAMICS) <= set(records.columns):
-            records = records.with_columns(_dynamics(row, records, original))
-            replace_file(self._stream(row), records.write_parquet)
-        if original is not None:
-            row.device = original.device
-            row.laps = _encode_laps(original.laps)
-        elif row.sha256 is not None and row.laps is None:
-            row.laps = []
-        _derive(row, _activity(row, records), settings)
+    def _reread(self, row: ActivityRow, settings: AthleteSettings | None) -> None:
+        parsed = self._original(row)
+        if parsed is None:
+            records = self.records(row)
+            missing = [name for name in STREAM_SCHEMA if name not in records.columns]
+            if missing:
+                records = records.with_columns(
+                    pl.lit(None, STREAM_SCHEMA[name]).alias(name) for name in missing
+                )
+                replace_file(self._stream(row), records.write_parquet)
+            if row.sha256 is not None and row.laps is None:
+                row.laps = []
+            _derive(row, _activity(row, records), settings)
+            return
+        activity, laps = parsed
+        replace_file(self._stream(row), activity.records.write_parquet)
+        _parsed(row, activity, laps=laps)
+        _derive(row, activity, settings)
 
-    def _original(self, row: ActivityRow) -> Activity | None:
+    def _original(self, row: ActivityRow) -> tuple[Activity, bool] | None:
+        path = self.originals / row.storage_key
         try:
-            return load(self.originals / row.storage_key)
-        except (OSError, ActivityFileError) as error:
-            log.warning("cannot read the original of activity %s: %s", row.id, error)
+            if row.sha256 is None:
+                stored = json.loads(gzip.decompress(path.read_bytes()))
+                return read_strava(stored["activity"], stored["streams"]), (
+                    "laps" in stored["activity"]
+                )
+            return load(path), True
+        except Exception as error:
+            log.warning(
+                "cannot re-read the original of activity %s; it keeps its stream: %s",
+                row.id,
+                error,
+            )
             return None
 
 
@@ -145,6 +175,16 @@ def _activity(row: ActivityRow, records: pl.DataFrame) -> Activity:
         records=records,
         laps=_decode_laps(row.laps or []),
     )
+
+
+def _parsed(row: ActivityRow, activity: Activity, laps: bool) -> None:
+    row.source_format = activity.source_format
+    row.sport = activity.sport.value
+    row.device = activity.device
+    row.start_time = activity.start_time
+    if laps:
+        row.laps = _encode_laps(activity.laps)
+    row.parser_version = PARSER_VERSION
 
 
 def _derive(row: ActivityRow, activity: Activity, settings: AthleteSettings | None) -> None:
@@ -162,20 +202,6 @@ def _derive(row: ActivityRow, activity: Activity, settings: AthleteSettings | No
         for distance, seconds in best_efforts(activity).items()
     ]
     row.facts_version = FACTS_VERSION
-
-
-def _dynamics(
-    row: ActivityRow, stored: pl.DataFrame, original: Activity | None
-) -> tuple[pl.Series, ...]:
-    if original is not None:
-        parsed = original.records
-        if parsed.height == stored.height and parsed["timestamp"].equals(stored["timestamp"]):
-            return tuple(parsed[name].cast(pl.Float64) for name in RUNNING_DYNAMICS)
-        log.warning(
-            "the original of activity %s no longer matches its stream; running dynamics left empty",
-            row.id,
-        )
-    return tuple(pl.Series(name, [None] * stored.height, pl.Float64) for name in RUNNING_DYNAMICS)
 
 
 def _trimp(activity: Activity, settings: AthleteSettings) -> float | None:
