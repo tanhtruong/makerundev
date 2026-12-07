@@ -27,7 +27,7 @@ Open source running analytics: a Python library and CLI (`packages/makerundev`) 
 - Stored facts (summary, TRIMP, laps, best efforts, running dynamics) are written only by `makerundev_server/facts.py`; reads never write, and old rows catch up at start-up by facts version, so a change to how a fact is computed bumps `FACTS_VERSION` instead of shipping a clearing migration (ADR 10).
 - Strava: the stream mapping is library code with no HTTP (`makerundev/io/strava.py`); OAuth, the HTTP client (`httpx2`) and the sync live in the server (ADR 6).
 - Map: off until the owner picks a tile source in settings; the browser fetches tiles straight from the provider, the app proxies nothing, and the route shape stays the fallback (ADR 9). A local `.pmtiles` file is served as-is from `/tiles/{name}`, only for a name in the data directory's listing, and drawn with the bundled Protomaps style, sprites and font.
-- Garmin: the owner pastes their own Personal API key; the token, search and download calls live in the server on `httpx2`. A downloaded ZIP is unwrapped and imported as an ordinary file row, with no Garmin id stored (ADR 7).
+- Garmin: the owner pastes their own Personal API key; the token, search and download calls live in the server on `httpx2`. A downloaded ZIP is unwrapped and imported as an ordinary file row (ADR 7), which keeps its Garmin activity id in its own column, apart from Strava's `external_id`, and its listing entry on disk (ADR 11).
 
 ## Changelog
 
