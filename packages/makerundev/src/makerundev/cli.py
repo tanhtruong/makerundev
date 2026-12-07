@@ -21,7 +21,7 @@ from makerundev.metrics import (
     trimp,
     zone_boundaries_bpm,
 )
-from makerundev.model import Activity, Sport, speed_mps
+from makerundev.model import Activity, Sport, seconds_per_km, speed_mps
 
 app = typer.Typer(no_args_is_help=True, help="Analyse FIT, GPX and TCX activity files.")
 
@@ -124,10 +124,22 @@ def _power(watts: float | None, body_mass_kg: float) -> str:
     return f"{format.power(watts)} {format.power_per_kg(watts / body_mass_kg)}"
 
 
-@app.command(help="Print the fastest time over standard distances.")
-def efforts(file: File) -> None:
-    for distance, seconds in best_efforts(_load(file)).items():
-        typer.echo(f"{format.distance_name(distance):>14}  {format.duration(seconds)}")
+@app.command(
+    help="Print the fastest elapsed time and pace (speed for a ride) over standard distances."
+)
+def efforts(file: File, units: Units = format.Unit.KM) -> None:
+    activity = _load(file)
+    rows = [
+        (
+            format.distance_name(distance),
+            format.duration(seconds),
+            _pace_or_speed(activity.sport, seconds_per_km(seconds, distance), units),
+        )
+        for distance, seconds in best_efforts(activity).items()
+    ]
+    width = max((len(time) for _, time, _ in rows), default=0)
+    for name, time, pace in rows:
+        typer.echo(f"{name:>14}  {time:>{width}}  {pace}")
 
 
 @app.command(

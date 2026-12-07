@@ -20,6 +20,7 @@ from makerundev.metrics import (
     trimp,
     vdot,
 )
+from makerundev.model import seconds_per_km
 
 START = dt.datetime(2026, 3, 1, 7, 0, tzinfo=dt.UTC)
 
@@ -86,6 +87,12 @@ def test_best_efforts_interpolate_and_skip_distances_longer_than_the_run():
     efforts = best_efforts(run(rows), distances_m=(400.0, 1000.0, 1609.344, 5000.0))
 
     assert efforts == pytest.approx({400.0: 80.0, 1000.0: 200.0, 1609.344: 352.336})
+
+
+def test_a_kilometre_paces_at_exactly_its_time_and_a_distance_of_zero_has_no_pace():
+    assert seconds_per_km(501.5, 1000.0) == 501.5
+    assert seconds_per_km(1250.0, 5000.0) == 250.0
+    assert seconds_per_km(10.0, 0.0) is None
 
 
 def test_critical_speed_fits_efforts_of_two_to_twenty_minutes_by_least_squares():

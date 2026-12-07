@@ -58,7 +58,7 @@ uvx makerundev summary --long --body-mass 70 2026-10-11-long.fit
 2026-10-11-long.fit  2026-10-11 05:30 UTC  Run  17.64 km  1:30:55  5:09 /km  152 bpm  151 m  grade-adjusted pace est. 5:03 /km  aerobic decoupling +3.1%  estimated power 231 W 3.30 W/kg
 ```
 
-Prefer miles? Pass `--units mi` to `summary`, `splits` or `laps`, or set `MAKERUNDEV_UNITS=mi` once:
+Prefer miles? Pass `--units mi` to `summary`, `splits`, `laps` or `efforts`, or set `MAKERUNDEV_UNITS=mi` once:
 
 ```text
 2026-10-11-long.fit  2026-10-11 05:30 UTC  Run  10.96 mi  1:30:55  8:18 /mi  152 bpm  151 m
@@ -71,13 +71,13 @@ uvx makerundev efforts race.fit
 ```
 
 ```text
-         400 m  1:34
-          1 km  3:56
-        1 mile  6:21
-          3 km  11:52
-          5 km  19:53
-         10 km  39:48
- Half marathon  1:24:04
+         400 m     1:34  3:55 /km
+          1 km     3:56  3:56 /km
+        1 mile     6:21  3:57 /km
+          3 km    11:52  3:57 /km
+          5 km    19:53  3:59 /km
+         10 km    39:48  3:59 /km
+ Half marathon  1:24:04  3:59 /km
 ```
 
 Or the moving time and pace of every kilometre with `uvx makerundev splits race.fit`, or of every mile with `uvx makerundev splits --units mi race.fit`.

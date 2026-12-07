@@ -9,7 +9,7 @@ from fastapi.routing import APIRoute
 from makerundev import ActivityFileError, Sport, format
 from makerundev.analysis import ZoneTime, analyse
 from makerundev.metrics import splits
-from makerundev.model import Activity, SourceFormat, speed_mps
+from makerundev.model import Activity, SourceFormat, seconds_per_km, speed_mps
 from makerundev.model import Lap as RecordedLap
 from pydantic import BaseModel
 
@@ -90,6 +90,8 @@ class Lap(BaseModel):
 class BestEffort(BaseModel):
     distance_m: float
     elapsed_s: float
+    pace_s_per_km: float | None
+    speed_mps: float | None
 
 
 class Zone(BaseModel):
@@ -320,6 +322,13 @@ def _per_kg(watts: float | None, body_mass_kg: float | None) -> float | None:
     return watts / body_mass_kg if watts is not None and body_mass_kg is not None else None
 
 
+def _best_effort(distance_m: float, elapsed_s: float) -> BestEffort:
+    pace = seconds_per_km(elapsed_s, distance_m)
+    return BestEffort(
+        distance_m=distance_m, elapsed_s=elapsed_s, pace_s_per_km=pace, speed_mps=speed_mps(pace)
+    )
+
+
 def _zones(zone_times: Sequence[ZoneTime] | None, boundaries: Sequence[float]) -> list[Zone]:
     if zone_times is None:
         return []
@@ -394,10 +403,7 @@ def _detail(
             )
             for number, lap in enumerate(unless_single(laps), start=1)
         ],
-        best_efforts=[
-            BestEffort(distance_m=distance, elapsed_s=seconds)
-            for distance, seconds in effort_times(row)
-        ],
+        best_efforts=[_best_effort(distance, seconds) for distance, seconds in effort_times(row)],
         zones=_zones(analysis.zones, boundaries),
         series=[
             SeriesRow.model_validate(point, from_attributes=True)

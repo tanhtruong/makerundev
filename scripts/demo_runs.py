@@ -229,7 +229,12 @@ def _best_efforts(run: Run, metres: float) -> dict[str, object]:
     (speed,) = speeds
     return {
         "best_efforts": [
-            {"distance_m": target, "elapsed_s": target / (speed / 100)}
+            {
+                "distance_m": target,
+                "elapsed_s": target / (speed / 100),
+                "pace_s_per_km": 100_000 / speed,
+                "speed_mps": speed / 100,
+            }
             for target in EFFORT_DISTANCES_M
             if target <= metres
         ]

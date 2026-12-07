@@ -31,6 +31,14 @@ RIDE = Run(
     segments=(Segment(1300, 800, heart_rate=(140, 140)),),
 )
 RIDE_SPLITS = [*(5000.0, 8.0), *(5000.0, 8.0), *(400.0, 8.0)]
+RIDE_EFFORTS = [
+    *(400.0, 50.0, 125.0, 8.0),
+    *(1000.0, 125.0, 125.0, 8.0),
+    *(1609.344, 201.168, 125.0, 8.0),
+    *(3000.0, 375.0, 125.0, 8.0),
+    *(5000.0, 625.0, 125.0, 8.0),
+    *(10000.0, 1250.0, 125.0, 8.0),
+]
 
 HAND_COMPUTED = {
     "distance_m": 3300.0,
@@ -61,6 +69,14 @@ def ride_splits(source: list[dict[str, float]]) -> list[float]:
     return [split[key] for split in source for key in ("distance_m", "speed_mps")]
 
 
+def efforts(source: list[dict[str, float]]) -> list[float]:
+    return [
+        effort[key]
+        for effort in source
+        for key in ("distance_m", "elapsed_s", "pace_s_per_km", "speed_mps")
+    ]
+
+
 def test_a_demo_run_shows_the_figures_it_was_built_with(tmp_path: Path) -> None:
     entry, ride = fill(tmp_path, [RUN, RIDE])
     client = TestClient(create_app(data_dir=tmp_path))
@@ -75,3 +91,5 @@ def test_a_demo_run_shows_the_figures_it_was_built_with(tmp_path: Path) -> None:
     assert (ride["expected"]["speed_mps"], ride_detail["speed_mps"]) == pytest.approx((8.0, 8.0))
     assert ride_splits(ride["expected"]["splits"]) == pytest.approx(RIDE_SPLITS)
     assert ride_splits(ride_detail["splits"]) == pytest.approx(RIDE_SPLITS, abs=0.05)
+    assert efforts(ride["expected"]["best_efforts"]) == pytest.approx(RIDE_EFFORTS)
+    assert efforts(ride_detail["best_efforts"]) == pytest.approx(RIDE_EFFORTS, abs=0.05)

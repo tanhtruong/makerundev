@@ -8,4 +8,6 @@
 export interface BestEffort {
   distance_m: number;
   elapsed_s: number;
+  pace_s_per_km: number | null;
+  speed_mps: number | null;
 }
