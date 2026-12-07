@@ -1,9 +1,12 @@
 import datetime as dt
+import gzip
 import hashlib
+import json
+import sqlite3
 
 import httpx2
 import pytest
-from garmin_fake import FakeGarmin, app_with, listing, save_key, sync
+from garmin_fake import FakeGarmin, app_with, listing, run_start, save_key, sync
 from makerundev_server import garmin
 from makerundev_server.garmin import Token
 from makerundev_server.strava import Tokens
@@ -13,6 +16,15 @@ from strava_fake import sync as strava_sync
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def kept_entry(tmp_path, garmin_id: str) -> dict | None:
+    path = tmp_path / "garmin" / f"{garmin_id}.json.gz"
+    return json.loads(gzip.decompress(path.read_bytes())) if path.exists() else None
+
+
+def garmin_ids(store) -> dict[int, str | None]:
+    return {row.start_time.day: row.garmin_id for row in store.list()}
 
 
 def test_a_saved_key_syncs_every_activity_as_a_file_newest_first(tmp_path, make_fit, make_zip):
@@ -36,6 +48,13 @@ def test_a_saved_key_syncs_every_activity_as_a_file_newest_first(tmp_path, make_
         ("1_ACTIVITY.fit", "Run 1", None, "2026-03-01T07:00:00Z"),
     ]
     assert {row.sha256 for row in store.list()} == {sha256(fake.fit(day)) for day in (1, 2, 3)}
+    assert garmin_ids(store) == {1: "1", 2: "2", 3: "3"}
+    assert kept_entry(tmp_path, "3") == fake.listed[2]
+    newest = client.get(f"/api/activities/{activities[0]['id']}").json()
+    assert (newest["garmin_url"], newest["strava_url"]) == (
+        "https://connect.garmin.com/modern/activity/3",
+        None,
+    )
     assert client.get("/api/garmin").json()["sync"]["outcome"] == "up_to_date"
 
     fake.run(4, 4)
@@ -43,6 +62,8 @@ def test_a_saved_key_syncs_every_activity_as_a_file_newest_first(tmp_path, make_
     client.app.state.garmin_sync.join(timeout=10)
 
     assert fake.downloads == ["3", "2", "1", "4"]
+    assert garmin_ids(store)[4] == "4"
+    assert kept_entry(tmp_path, "4") == fake.listed[3]
     assert fake.tokens_issued == 1
     assert store.garmin.connection().imported == 1
 
@@ -74,8 +95,111 @@ def test_runs_already_here_are_not_downloaded_and_strava_only_ones_are_replaced(
         "7",
     )
     assert (rows[3].filename, rows[3].name) == ("unnamed.fit", "Run 3")
+    assert [(rows[day].garmin_id, rows[day].external_id) for day in (1, 2, 3)] == [
+        ("1", "8"),
+        ("2", "7"),
+        ("3", None),
+    ]
+    assert [kept_entry(tmp_path, str(day)) for day in (1, 2, 3)] == fake.listed
     connection = store.garmin.connection()
     assert (connection.imported, connection.matched) == (1, 2)
+
+    upload(client, "later.fit", fake.fit(4, heart_rate=150))
+    fake.run(4, 4)
+    assert sync(store, fake) == "up_to_date"
+
+    assert fake.downloads == ["2"]
+    assert garmin_ids(store)[4] == "4"
+
+
+def test_a_garmin_file_strava_matches_keeps_both_ids_and_is_not_imported_twice(
+    tmp_path, make_fit, make_zip
+):
+    fake = FakeGarmin(make_fit, make_zip)
+    fake.run(1, 1)
+    client, store = app_with(tmp_path, fake)
+    save_key(client)
+    assert sync(store, fake) == "up_to_date"
+    store.save_strava_tokens(Tokens("access", "refresh", FAR))
+
+    assert strava_sync(store, FakeStrava([summary(8, 1)])) == "up_to_date"
+
+    assert [(row.garmin_id, row.external_source, row.external_id) for row in store.list()] == [
+        ("1", "strava", "8")
+    ]
+    detail = client.get(f"/api/activities/{store.list()[0].id}").json()
+    assert (detail["garmin_url"], detail["strava_url"]) == (
+        "https://connect.garmin.com/modern/activity/1",
+        "https://www.strava.com/activities/8",
+    )
+
+
+def test_a_download_already_stored_takes_its_garmin_id(tmp_path, make_fit, make_zip):
+    fake = FakeGarmin(make_fit, make_zip)
+    fake.run(1, 1)
+    fake.listed[0]["distance"] = 9000.0
+    client, store = app_with(tmp_path, fake)
+    upload(client, "watch.fit", fake.fit(1))
+    save_key(client)
+
+    assert sync(store, fake) == "up_to_date"
+
+    assert fake.downloads == ["1"]
+    assert [(row.filename, row.garmin_id) for row in store.list()] == [("watch.fit", "1")]
+    assert kept_entry(tmp_path, "1") == fake.listed[0]
+
+
+def test_the_closest_of_several_matching_files_takes_the_garmin_id(tmp_path, make_fit, make_zip):
+    fake = FakeGarmin(make_fit, make_zip)
+    fake.run(1, 1)
+    client, store = app_with(tmp_path, fake)
+    for seconds in (40, 10):
+        start = run_start(1) + dt.timedelta(seconds=seconds)
+        rows = [{"t": float(i), "distance": i * 3.0, "hr": 150} for i in range(1001)]
+        upload(client, f"after-{seconds}.fit", make_fit(rows, start=start))
+    save_key(client)
+
+    assert sync(store, fake) == "up_to_date"
+
+    assert fake.downloads == []
+    assert {row.filename: row.garmin_id for row in store.list()} == {
+        "after-10.fit": "1",
+        "after-40.fit": None,
+    }
+
+
+def test_activities_imported_before_ids_were_kept_get_them_from_one_listing_pass(
+    tmp_path, make_fit, make_zip, monkeypatch
+):
+    monkeypatch.setattr(garmin, "PAGE_SIZE", 2)
+    fake = FakeGarmin(make_fit, make_zip)
+    for day in range(1, 6):
+        fake.run(day, day)
+    client, store = app_with(tmp_path, fake)
+    save_key(client)
+    assert sync(store, fake) == "up_to_date"
+    with sqlite3.connect(tmp_path / "makerundev.db") as db:
+        db.execute("UPDATE activities SET garmin_id = NULL")
+        db.execute("UPDATE garmin_connection SET ids_done = 0, ids_before = NULL")
+    for path in (tmp_path / "garmin").iterdir():
+        path.unlink()
+    fake.throttle_after = fake.data_requests + 5
+
+    assert sync(store, fake) == "paused"
+
+    assert garmin_ids(store) == {1: None, 2: "2", 3: "3", 4: "4", 5: "5"}
+    fake.throttle_after = None
+    searches = fake.searches
+    assert sync(store, fake) == "up_to_date"
+
+    assert fake.searches == searches + 5
+
+    assert fake.downloads == ["5", "4", "3", "2", "1"]
+    assert garmin_ids(store) == {day: str(day) for day in range(1, 6)}
+    assert [kept_entry(tmp_path, str(day)) for day in range(1, 6)] == fake.listed
+    searches = fake.searches
+    assert sync(store, fake) == "up_to_date"
+    assert fake.searches == searches + 2
 
 
 def test_the_garmin_name_wins_over_the_name_in_the_downloaded_file(tmp_path, make_fit, make_zip):
@@ -182,6 +306,22 @@ def test_runs_starting_in_the_same_second_are_both_imported(
     assert sorted(row.distance_m for row in store.list()) == [3000.0] * 4 + [5000.0]
 
 
+def test_two_garmin_activities_with_the_same_start_and_distance_are_both_imported(
+    tmp_path, make_fit, make_zip
+):
+    fake = FakeGarmin(make_fit, make_zip)
+    fake.run(1, 1)
+    fake.run(2, 1)
+    fake.files["2"] = make_zip(("2_ACTIVITY.fit", fake.fit(1, heart_rate=150)))
+    client, store = app_with(tmp_path, fake)
+    save_key(client)
+
+    assert sync(store, fake) == "up_to_date"
+
+    assert sorted(fake.downloads) == ["1", "2"]
+    assert sorted(row.garmin_id for row in store.list()) == ["1", "2"]
+
+
 def test_activities_that_cannot_be_imported_are_listed_and_not_downloaded_again(
     tmp_path, make_fit, make_zip
 ):
@@ -193,6 +333,7 @@ def test_activities_that_cannot_be_imported_are_listed_and_not_downloaded_again(
     fake.files["4"] = make_zip(("swim.fit", fake.fit(4)), ("bike.fit", fake.fit(6)))
     fake.run(5, 5)
     fake.files["5"] = fake.fit(5)
+    fake.listed.append(listing(6, 6) | {"activityId": "../6"})
     client, store = app_with(tmp_path, fake)
     save_key(client)
 

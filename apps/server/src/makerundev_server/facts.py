@@ -63,7 +63,7 @@ class StoredFacts:
             try:
                 original = json.loads(gzip.decompress(path.read_bytes()))
                 original["activity"]["laps"] = listed
-                _replace(path, lambda temporary: temporary.write_bytes(_gzip_json(original)))
+                replace_file(path, lambda temporary: temporary.write_bytes(_gzip_json(original)))
             except (OSError, ValueError) as error:
                 log.warning(
                     "cannot store the laps of activity %s in its original: %s", row.id, error
@@ -122,7 +122,7 @@ class StoredFacts:
         original = self._original(row) if row.sha256 is not None else None
         if row.source_format == "fit" and not set(RUNNING_DYNAMICS) <= set(records.columns):
             records = records.with_columns(_dynamics(row, records, original))
-            _replace(self._stream(row), records.write_parquet)
+            replace_file(self._stream(row), records.write_parquet)
         if original is not None:
             row.device = original.device
             row.laps = _encode_laps(original.laps)
@@ -186,7 +186,7 @@ def _gzip_json(value: Any) -> bytes:
     return gzip.compress(json.dumps(value).encode())
 
 
-def _replace(path: Path, write: Callable[[Path], object]) -> None:
+def replace_file(path: Path, write: Callable[[Path], object]) -> None:
     temporary = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
     try:
         write(temporary)

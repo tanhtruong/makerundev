@@ -955,6 +955,17 @@
             ],
             "title": "Strava Url"
           },
+          "garmin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Garmin Url"
+          },
           "is_running": {
             "type": "boolean",
             "title": "Is Running"
@@ -1140,6 +1151,7 @@
           "external_source",
           "external_id",
           "strava_url",
+          "garmin_url",
           "is_running",
           "settings_set",
           "body_mass_kg",

@@ -46,7 +46,7 @@ class Store:
         self.engine = engine
         self.writing = threading.Lock()
         self.facts = StoredFacts(data_dir)
-        self.garmin = GarminStore(engine, self.writing)
+        self.garmin = GarminStore(data_dir, engine, self.writing)
         self.map_source = MapSourceStore(engine, self.writing)
         self.strava_state = SyncStateStore(
             engine,
@@ -70,6 +70,7 @@ class Store:
         data: bytes,
         name: str | None = None,
         check: Callable[[Session], object] | None = None,
+        tag: Callable[[ActivityRow], object] | None = None,
     ) -> ImportResult:
         entry = unzip(data)
         if entry is not None:
@@ -78,9 +79,12 @@ class Store:
         with self.writing, Session(self.engine) as session:
             if check is not None:
                 check(session)
-            existing = session.scalar(select(ActivityRow.id).where(ActivityRow.sha256 == digest))
+            existing = session.scalar(select(ActivityRow).where(ActivityRow.sha256 == digest))
             if existing is not None:
-                return ImportResult(existing, created=False)
+                if tag is not None:
+                    tag(existing)
+                    session.commit()
+                return ImportResult(existing.id, created=False)
             activity = load(data)
             basename = Path(filename).name[:255] or "upload"
             distance_m = summarize(activity).distance_m
@@ -91,6 +95,8 @@ class Store:
             row.storage_key = digest
             row.filename = basename
             row.name = row.name or activity_name(name) or activity_name(activity.name)
+            if tag is not None:
+                tag(row)
             self.facts.write(session, row, activity, data, _settings(session))
             session.commit()
             if replaced is not None:

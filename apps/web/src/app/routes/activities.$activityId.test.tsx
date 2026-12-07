@@ -32,6 +32,7 @@ function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
     external_source: null,
     external_id: null,
     strava_url: null,
+    garmin_url: null,
     is_running: false,
     settings_set: true,
     body_mass_kg: 70,
@@ -115,6 +116,30 @@ describe("the activity page", () => {
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Canal tempo");
     expect(screen.getByText("Cycling on 1 Mar 2026 at 02:00 · ride.fit")).toBeInTheDocument();
     expect(document.title).toBe("Canal tempo - makerundev");
+  });
+
+  it("links an activity to Garmin Connect and Strava only when it holds their ids", async () => {
+    renderActivity(
+      detail({
+        garmin_url: "https://connect.garmin.com/modern/activity/21",
+        strava_url: "https://www.strava.com/activities/8",
+      }),
+      null,
+    );
+
+    expect((await screen.findByRole("link", { name: "View on Garmin Connect" })).getAttribute("href")).toBe(
+      "https://connect.garmin.com/modern/activity/21",
+    );
+    expect(screen.getByRole("link", { name: "View on Strava" }).getAttribute("href")).toBe(
+      "https://www.strava.com/activities/8",
+    );
+  });
+
+  it("offers no outside link for a file uploaded by hand", async () => {
+    renderActivity(detail({}), null);
+
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/View on/)).toBeNull();
   });
 
   it("leaves out a file name that repeats the activity's name", async () => {

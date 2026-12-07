@@ -153,7 +153,7 @@ def test_starting_a_sync_runs_it_in_the_background(tmp_path, make_fit, make_zip)
     )
 
 
-def test_removing_the_key_mid_sync_stops_it_and_keeps_imported_activities(
+def test_removing_the_key_mid_sync_stops_it_and_keeps_imported_activities_and_their_ids(
     tmp_path, make_fit, make_zip
 ):
     fake = FakeGarmin(make_fit, make_zip)
@@ -173,3 +173,5 @@ def test_removing_the_key_mid_sync_stops_it_and_keeps_imported_activities(
     assert store.garmin.connection() is None
     activities = client.get("/api/activities").json()["items"]
     assert [a["filename"] for a in activities] == ["1_ACTIVITY.fit"]
+    assert [row.garmin_id for row in store.list()] == ["1"]
+    assert (tmp_path / "garmin" / "1.json.gz").exists()

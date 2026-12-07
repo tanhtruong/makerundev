@@ -13,7 +13,7 @@ from makerundev.model import Activity, SourceFormat, seconds_per_km, speed_mps
 from makerundev.model import Lap as RecordedLap
 from pydantic import BaseModel
 
-from makerundev_server import charts
+from makerundev_server import charts, garmin
 from makerundev_server.db import ActivityRow
 from makerundev_server.listing import ActivityFilter, ActivitySort
 from makerundev_server.lookups import activity_or_404
@@ -141,6 +141,7 @@ class RouteShape(BaseModel):
 
 class ActivityDetail(ActivitySummary):
     strava_url: str | None
+    garmin_url: str | None
     is_running: bool
     settings_set: bool
     body_mass_kg: float | None
@@ -369,6 +370,7 @@ def _detail(
         strava_url=ACTIVITY_URL.format(row.external_id)
         if row.external_source == "strava"
         else None,
+        garmin_url=garmin.ACTIVITY_URL.format(row.garmin_id) if row.garmin_id else None,
         is_running=activity.sport.is_running,
         settings_set=settings is not None,
         body_mass_kg=body_mass_kg,

@@ -6,6 +6,14 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ## [Unreleased]
 
+### Added
+
+- An activity synced from Garmin keeps its Garmin activity id, and its page links to it on Garmin Connect with **View on Garmin Connect**, beside **View on Strava** when the same run also came from Strava. A file you uploaded by hand that Garmin also lists gains the id and the link too. Activities synced before this release get their ids on the next Garmin sync, which walks Garmin's activity list once more without downloading anything: one request per 99 activities, a second apart. Each Garmin activity's entry in that list is kept as `garmin/{id}.json.gz` in the data directory, so a backup should include that folder. Removing the key keeps the ids and the kept entries. `GET /api/activities/{id}` gives `garmin_url`, `null` for an activity Garmin has not named. The database gains the id and the pass's progress (migration `0015`), upgraded on startup as usual; back up the data directory first.
+
+### Changed
+
+- Two Garmin activities that start at the same time with the same distance, such as one run recorded on two watches, are now both imported instead of the second being taken for the first.
+
 ## [0.10.0] - 2026-12-07
 
 ### Added
