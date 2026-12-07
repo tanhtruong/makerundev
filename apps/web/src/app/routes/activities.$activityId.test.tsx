@@ -98,12 +98,29 @@ function renderActivity(activity: ActivityDetail, timezone: string | null) {
 
 describe("the activity page", () => {
   it.each([
-    ["America/New_York", /^Cycling on 1 Mar 2026 at 02:00$/],
-    [null, /^Cycling on 1 Mar 2026 at 07:00 UTC$/],
-  ])("shows the start in the athlete's timezone (%s), not the browser's", async (timezone, heading) => {
+    ["America/New_York", "Cycling on 1 Mar 2026 at 02:00"],
+    [null, "Cycling on 1 Mar 2026 at 07:00 UTC"],
+  ])("titles an unnamed activity by its sport and start in the athlete's timezone (%s)", async (timezone, heading) => {
     renderActivity(detail({}), timezone);
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(heading);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(heading);
+    expect(document.title).toBe(`${heading} - makerundev`);
+    expect(screen.getByText("ride.fit")).toBeInTheDocument();
+  });
+
+  it("titles a named activity by its name, with its sport and start in the athlete's timezone beneath", async () => {
+    renderActivity(detail({ name: "Canal tempo" }), "America/New_York");
+
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Canal tempo");
+    expect(screen.getByText("Cycling on 1 Mar 2026 at 02:00 · ride.fit")).toBeInTheDocument();
+    expect(document.title).toBe("Canal tempo - makerundev");
+  });
+
+  it("leaves out a file name that repeats the activity's name", async () => {
+    renderActivity(detail({ name: "Lunch Ride", filename: "Lunch Ride" }), "America/New_York");
+
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Lunch Ride");
+    expect(screen.getByText("Cycling on 1 Mar 2026 at 02:00")).toBeInTheDocument();
   });
 
   it.each([

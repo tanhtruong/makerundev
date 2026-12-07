@@ -66,7 +66,9 @@ function isMissing(error: unknown): boolean {
 }
 
 function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: string | null; route: RouteSlot }) {
-  const title = `${activity.name ?? activity.filename} - makerundev`;
+  const start = `${sportName(activity.sport)} on ${localDay(activity.start_time, timeZone)} at ${localTime(activity.start_time, timeZone)}`;
+  const heading = activity.name ?? start;
+  const title = `${heading} - makerundev`;
 
   useEffect(() => {
     const previous = document.title;
@@ -81,11 +83,8 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
       <Link to="/" className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground hover:underline">
         All activities
       </Link>
-      <PageHeading>
-        {sportName(activity.sport)} on {localDay(activity.start_time, timeZone)} at{" "}
-        {localTime(activity.start_time, timeZone)}
-      </PageHeading>
-      <Meta activity={activity} />
+      <PageHeading>{heading}</PageHeading>
+      <Meta activity={activity} start={start} />
       <SummaryStats activity={activity} />
       {(activity.route_shape !== null || activity.series.length > 0) && (
         <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -123,10 +122,10 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
   );
 }
 
-function Meta({ activity }: { activity: Detail }) {
+function Meta({ activity, start }: { activity: Detail; start: string }) {
   const parts = [
-    ...(activity.name && activity.name !== activity.filename ? [activity.name] : []),
-    activity.filename,
+    ...(activity.name === null ? [] : [start]),
+    ...(activity.filename === activity.name ? [] : [activity.filename]),
     ...(activity.device ? [activity.device] : []),
   ];
 

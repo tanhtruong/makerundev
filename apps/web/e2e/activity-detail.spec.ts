@@ -45,9 +45,9 @@ test("an activity page draws the run, links its charts on hover and excludes it 
 
   await page.goto(`/activities/${results[0]?.activity_id}`);
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Running on 1 Mar 2026 at 02:00");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Canal tempo");
   await expect(page).toHaveTitle("Canal tempo - makerundev");
-  await expect(page.getByText("Canal tempo · canal.gpx")).toBeVisible();
+  await expect(page.getByText("Running on 1 Mar 2026 at 02:00 · canal.gpx")).toBeVisible();
   const summary = page.getByLabel("Summary");
   await expect(summary.getByRole("definition").first()).toHaveText("3.00 km");
   await expect(summary.getByText("3.57 W/kg")).toBeVisible();
