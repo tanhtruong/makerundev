@@ -7,11 +7,31 @@ import makerundev.io
 import pytest
 from fit_tool.profile.profile_type import Sport as FitSport
 from fit_tool.profile.profile_type import SubSport
+from fitdecode import profile
 from makerundev import ActivityFileError, Lap, Sport, load
 from makerundev.io import unzip
 
 FIXTURES = Path(__file__).parent / "fixtures"
 START = dt.datetime(2026, 3, 1, 7, 0, tzinfo=dt.UTC)
+ONE_ROW = [{"t": 0.0, "distance": 0.0}]
+REGIONS = {
+    "asia",
+    "apac",
+    "japan",
+    "jpn",
+    "china",
+    "chn",
+    "taiwan",
+    "twn",
+    "korea",
+    "kor",
+    "sea",
+    "russia",
+    "thai",
+    "emea",
+    "ww",
+    "hebrew",
+}
 
 
 def test_fit_file_is_normalised_to_canonical_units(make_fit, tmp_path):
@@ -46,7 +66,7 @@ def test_fit_file_is_normalised_to_canonical_units(make_fit, tmp_path):
     assert activity.source_format == "fit"
     assert activity.sport is Sport.TRAIL_RUNNING
     assert activity.start_time == START
-    assert activity.device == "garmin fr965"
+    assert activity.device == "Garmin FR965"
     first = activity.records.row(0, named=True)
     assert first["timestamp"] == START
     assert first["latitude"] == pytest.approx(55.67, abs=1e-6)
@@ -60,6 +80,56 @@ def test_fit_file_is_normalised_to_canonical_units(make_fit, tmp_path):
     gz = tmp_path / "run.fit.gz"
     gz.write_bytes(gzip.compress(data))
     assert load(gz).records.equals(activity.records)
+
+
+@pytest.mark.parametrize(
+    ("manufacturer", "product", "product_name", "device"),
+    [
+        (1, 4315, None, "Garmin FR965"),
+        (1, 4374, None, "Garmin Fenix 7S Pro Solar"),
+        (1, 3843, None, "Garmin Edge 1040"),
+        (1, 3145, None, "Garmin FR245"),
+        (1, 4584, None, "Garmin Instinct E 45mm"),
+        (123, None, "Grit X2 Pro", "Polar Grit X2 Pro"),
+    ],
+)
+def test_fit_device_is_named_in_its_usual_case(
+    make_fit, manufacturer, product, product_name, device
+):
+    data = make_fit(ONE_ROW, manufacturer=manufacturer, product=product, product_name=product_name)
+
+    assert load(data).device == device
+
+
+@pytest.mark.parametrize(
+    ("manufacturer", "product", "product_name", "device"),
+    [
+        (1, 65000, None, "Garmin 65000"),
+        (294, None, "PACE 3", "COROS PACE 3"),
+        (87, 3, None, "nielsen_kellerman 3"),
+        (5000, 7, None, "5000 7"),
+    ],
+)
+def test_fit_device_the_profile_does_not_name_shows_as_the_file_says(
+    make_fit, manufacturer, product, product_name, device
+):
+    data = make_fit(ONE_ROW, manufacturer=manufacturer, product=product, product_name=product_name)
+
+    assert load(data).device == device
+
+
+def test_every_garmin_model_in_the_fit_profile_is_named_in_words_without_its_region(make_fit):
+    models = profile.FIELD_TYPES["garmin_product"].enum
+
+    names = {model: load(make_fit(ONE_ROW, product=model)).device for model in models}
+
+    assert len(names) > 400
+    for model, name in names.items():
+        assert name is not None and name.startswith("Garmin "), model
+        words = name.split(" ")
+        assert "_" not in name, (model, name)
+        assert not REGIONS & {word.lower() for word in words}, (model, name)
+        assert not [word for word in words if word[0].islower()], (model, name)
 
 
 def test_fit_running_dynamics_are_read_in_canonical_units(make_fit):

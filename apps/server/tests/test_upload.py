@@ -294,6 +294,19 @@ def test_activity_stored_before_its_facts_were_kept_shows_them_after_start_up(tm
     assert first["vertical_oscillation"] == 85.0
 
 
+def test_device_stored_in_the_profile_case_is_shown_in_its_usual_case_after_start_up(
+    tmp_path, steady_run_fit
+):
+    client = TestClient(create_app(data_dir=tmp_path))
+    activity_id = upload(client, "old.fit", steady_run_fit)
+    with sqlite3.connect(tmp_path / "makerundev.db") as db:
+        db.execute("UPDATE activities SET device = 'garmin fr965', facts_version = 3")
+
+    restarted = TestClient(create_app(data_dir=tmp_path))
+
+    assert detail(restarted, activity_id)["device"] == "Garmin FR965"
+
+
 def test_reading_an_activity_writes_nothing_even_when_a_stored_fact_is_missing(tmp_path, make_fit):
     client = TestClient(create_app(data_dir=tmp_path))
     fit = make_fit(DYNAMICS_ROWS, laps=LAPS)
