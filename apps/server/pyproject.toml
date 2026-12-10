@@ -23,7 +23,7 @@ dependencies = [
     "sqlalchemy>=2.1",
     "tzdata>=2025.2",
     "uvicorn>=0.54",
-    "httpx2>=2.16",
+    "httpx2>=2.18.0",
 ]
 
 [project.urls]
