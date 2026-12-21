@@ -140,6 +140,10 @@ def test_fit_running_dynamics_are_read_in_canonical_units(make_fit):
             "stance_time": 250.0,
             "vertical_oscillation": 85.0,
             "step_length": 1100.0,
+            "vertical_ratio": 7.95,
+            "stance_time_balance": 49.25,
+            "respiration_rate": 29,
+            "enhanced_respiration_rate": 28.75,
         },
         {
             "t": 1.0,
@@ -147,15 +151,26 @@ def test_fit_running_dynamics_are_read_in_canonical_units(make_fit):
             "stance_time": 0.0,
             "vertical_oscillation": 0.0,
             "step_length": 0.0,
+            "respiration_rate": 25,
         },
         {"t": 2.0, "distance": 6.0},
     ]
 
     records = load(make_fit(rows, sport=FitSport.HIKING)).records
 
+    assert records["vertical_ratio"].to_list() == [7.95, None, None]
+    assert records["ground_contact_balance"].to_list() == [49.25, None, None]
+    assert records["respiration_rate"].to_list() == [28.75, 25.0, None]
     assert records["ground_contact_time"].to_list() == [250.0, 0.0, None]
     assert records["vertical_oscillation"].to_list() == [85.0, 0.0, None]
     assert records["step_length"].to_list() == pytest.approx([1.1, 0.0, None])
+
+
+@pytest.mark.parametrize("filename", ["run.gpx", "run.tcx", None])
+def test_recordings_without_dynamics_leave_the_columns_empty(filename, make_fit):
+    records = load(FIXTURES / filename if filename else make_fit(ONE_ROW)).records
+    for name in ("vertical_ratio", "ground_contact_balance", "respiration_rate"):
+        assert records[name].null_count() == records.height
 
 
 def test_fit_laps_are_sorted_and_those_without_a_start_are_dropped(make_fit):

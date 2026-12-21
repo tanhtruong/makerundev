@@ -27,6 +27,9 @@ STREAM_SCHEMA: dict[str, pl.DataType] = {
     "ground_contact_time": pl.Float64(),
     "vertical_oscillation": pl.Float64(),
     "step_length": pl.Float64(),
+    "vertical_ratio": pl.Float64(),
+    "ground_contact_balance": pl.Float64(),
+    "respiration_rate": pl.Float64(),
 }
 
 

@@ -150,6 +150,27 @@
       { "args": [null], "shows": "-" }
     ]
   },
+  "vertical_ratio": {
+    "unit": "%",
+    "cases": [
+      { "args": [8.25], "shows": "8.2%" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "ground_contact_balance": {
+    "unit": "%",
+    "cases": [
+      { "args": [49.75], "shows": "49.8%" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "respiration_rate": {
+    "unit": "breaths/min",
+    "cases": [
+      { "args": [27.46], "shows": "27.5 breaths/min" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
   "vdot": {
     "unit": null,
     "cases": [

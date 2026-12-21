@@ -112,6 +112,18 @@ def step_length(value: float | None) -> str:
     return "-" if value is None else f"{_fixed(value, 2)} m"
 
 
+def vertical_ratio(percent: float | None) -> str:
+    return "-" if percent is None else f"{_fixed(percent, 1)}%"
+
+
+def ground_contact_balance(percent: float | None) -> str:
+    return "-" if percent is None else f"{_fixed(percent, 1)}%"
+
+
+def respiration_rate(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value, 1)} breaths/min"
+
+
 def vdot(value: float | None) -> str:
     return "-" if value is None else _fixed(value, 1)
 
