@@ -90,6 +90,7 @@ class ActivityRow(Base):
     elevation_gain_m: Mapped[float | None] = mapped_column(Float)
     trimp: Mapped[float | None] = mapped_column(Float)
     laps: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON(none_as_null=True))
+    pauses: Mapped[list[dict[str, str]] | None] = mapped_column(JSON(none_as_null=True))
     best_efforts: Mapped[list[dict[str, float]] | None] = mapped_column(JSON(none_as_null=True))
     excluded_from_performance: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false()

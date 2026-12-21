@@ -1,4 +1,3 @@
-import datetime as dt
 import gzip
 import json
 import logging
@@ -13,7 +12,8 @@ import polars as pl
 from makerundev import Activity, Lap, Sport, load
 from makerundev.io.strava import read_strava
 from makerundev.metrics import best_efforts, summarize, trimp
-from makerundev.model import STREAM_SCHEMA
+from makerundev.model import STREAM_SCHEMA, Pause
+from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
@@ -22,8 +22,11 @@ from makerundev_server.db import ActivityRow
 from makerundev_server.settings import AthleteSettings
 
 FACTS_VERSION = 4
-PARSER_VERSION = 2
+PARSER_VERSION = 3
 PROGRESS_EVERY = 100
+
+PAUSES = TypeAdapter(tuple[Pause, ...])
+LAPS = TypeAdapter(tuple[Lap, ...])
 
 log = logging.getLogger(__name__)
 
@@ -173,7 +176,8 @@ def _activity(row: ActivityRow, records: pl.DataFrame) -> Activity:
         sport=Sport(row.sport),
         start_time=row.start_time,
         records=records,
-        laps=_decode_laps(row.laps or []),
+        laps=LAPS.validate_python(row.laps or []),
+        pauses=PAUSES.validate_python(row.pauses or []),
     )
 
 
@@ -181,6 +185,7 @@ def _parsed(row: ActivityRow, activity: Activity, laps: bool) -> None:
     row.source_format = activity.source_format
     row.sport = activity.sport.value
     row.device = activity.device
+    row.pauses = PAUSES.dump_python(activity.pauses, mode="json")
     row.start_time = activity.start_time
     if laps:
         row.laps = _encode_laps(activity.laps)
@@ -227,17 +232,8 @@ def _encode_laps(laps: tuple[Lap, ...]) -> list[dict[str, Any]]:
             "start_time": lap.start_time.isoformat(),
             "elapsed_s": lap.elapsed_s,
             "distance_m": lap.distance_m,
+            **({"trigger": lap.trigger} if lap.trigger is not None else {}),
+            **({"intensity": lap.intensity} if lap.intensity is not None else {}),
         }
         for lap in laps
     ]
-
-
-def _decode_laps(stored: list[dict[str, Any]]) -> tuple[Lap, ...]:
-    return tuple(
-        Lap(
-            start_time=dt.datetime.fromisoformat(lap["start_time"]),
-            elapsed_s=lap["elapsed_s"],
-            distance_m=lap["distance_m"],
-        )
-        for lap in stored
-    )

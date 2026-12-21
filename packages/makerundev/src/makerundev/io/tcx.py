@@ -2,8 +2,16 @@ from typing import Any
 from xml.etree.ElementTree import Element
 
 from makerundev.io.xml import children, descendants, find, number, text, timestamp
-from makerundev.model import Activity, Lap, Sport
+from makerundev.model import Activity, Lap, LapIntensity, LapTrigger, Sport
 
+TRIGGERS = {
+    "Manual": LapTrigger.MANUAL,
+    "Time": LapTrigger.TIME,
+    "Distance": LapTrigger.DISTANCE,
+    "Location": LapTrigger.POSITION,
+    "HeartRate": LapTrigger.HEART_RATE,
+}
+INTENSITIES = {"Active": LapIntensity.ACTIVE, "Resting": LapIntensity.REST}
 TCX_SPORTS = {"running": Sport.RUNNING, "biking": Sport.CYCLING}
 
 
@@ -21,7 +29,11 @@ def _lap(node: Element) -> Lap | None:
     start_time = timestamp(node.get("StartTime"))
     if start_time is None:
         return None
+    trigger = text(node, "TriggerMethod")
+    intensity = text(node, "Intensity")
     return Lap(
+        trigger=TRIGGERS.get(trigger, LapTrigger.OTHER) if trigger else None,
+        intensity=INTENSITIES.get(intensity, LapIntensity.OTHER) if intensity else None,
         start_time=start_time,
         elapsed_s=number(text(node, "TotalTimeSeconds")),
         distance_m=number(text(node, "DistanceMeters")),

@@ -7,6 +7,7 @@
 import type { ActivityDetailSourceFormat } from "./activity-detail-source-format.gen";
 import type { BestEffort } from "./best-effort.gen";
 import type { Lap } from "./lap.gen";
+import type { Pause } from "./pause.gen";
 import type { RoutePoint } from "./route-point.gen";
 import type { RouteShape } from "./route-shape.gen";
 import type { RunningDynamics } from "./running-dynamics.gen";
@@ -52,6 +53,7 @@ export interface ActivityDetail {
   running_dynamics: RunningDynamics;
   splits: Split[];
   laps: Lap[];
+  pauses: Pause[];
   best_efforts: BestEffort[];
   zones: Zone[];
   series: SeriesRow[];

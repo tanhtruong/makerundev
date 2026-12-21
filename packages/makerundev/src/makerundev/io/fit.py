@@ -6,7 +6,7 @@ from typing import Any
 import fitdecode
 
 from makerundev.errors import ActivityFileError
-from makerundev.model import Activity, Lap, Sport
+from makerundev.model import Activity, Lap, LapIntensity, LapTrigger, Pause, Sport
 
 SEMICIRCLE_TO_DEGREES = 180 / 2**31
 MILLIMETRES_PER_METRE = 1000
@@ -94,6 +94,8 @@ def read_fit(data: bytes) -> Activity:
     start_time: dt.datetime | None = None
     device: str | None = None
     laps: list[Lap] = []
+    pauses: list[Pause] = []
+    stopped: dt.datetime | None = None
     session_seen = False
     try:
         with fitdecode.FitReader(io.BytesIO(data), check_crc=fitdecode.CrcCheck.ENABLED) as reader:
@@ -102,6 +104,17 @@ def read_fit(data: bytes) -> Activity:
                     continue
                 if frame.name == "record":
                     rows.append(_record(frame))
+                elif frame.name == "event" and _value(frame, "event") == "timer":
+                    when = _value(frame, "timestamp")
+                    event = _value(frame, "event_type")
+                    if not isinstance(when, dt.datetime):
+                        continue
+                    if event in {"stop", "stop_all", "stop_disable", "stop_disable_all"}:
+                        stopped = stopped or when
+                    elif event == "start" and stopped is not None:
+                        if when > stopped:
+                            pauses.append(Pause(stopped, when))
+                        stopped = None
                 elif frame.name == "lap":
                     lap = _lap(frame)
                     if lap is not None:
@@ -114,13 +127,50 @@ def read_fit(data: bytes) -> Activity:
                     device = _device(frame)
     except fitdecode.FitError as error:
         raise ActivityFileError(f"unreadable FIT file: {error}") from error
+    if stopped is not None:
+        end = max(
+            (row["timestamp"] for row in rows if isinstance(row["timestamp"], dt.datetime)),
+            default=stopped,
+        )
+        if end > stopped:
+            pauses.append(Pause(stopped, end))
     if sport.is_running:
         for row in rows:
             if row["cadence"] is not None:
                 row["cadence"] *= 2
     return Activity.from_rows(
-        rows, sport=sport, source_format="fit", device=device, start_time=start_time, laps=laps
+        rows,
+        sport=sport,
+        source_format="fit",
+        device=device,
+        start_time=start_time,
+        laps=laps,
+        pauses=tuple(pauses),
     )
+
+
+def _trigger(value: object) -> LapTrigger | None:
+    if value is None:
+        return None
+    if isinstance(value, str) and value.startswith("position_"):
+        return LapTrigger.POSITION
+    return {
+        "manual": LapTrigger.MANUAL,
+        "time": LapTrigger.TIME,
+        "distance": LapTrigger.DISTANCE,
+        "session_end": LapTrigger.END,
+    }.get(str(value), LapTrigger.OTHER)
+
+
+def _intensity(value: object) -> LapIntensity | None:
+    if value is None:
+        return None
+    if value == "interval":
+        return LapIntensity.ACTIVE
+    try:
+        return LapIntensity(str(value))
+    except ValueError:
+        return LapIntensity.OTHER
 
 
 def _lap(frame: Any) -> Lap | None:
@@ -130,6 +180,8 @@ def _lap(frame: Any) -> Lap | None:
     elapsed = _value(frame, "total_elapsed_time")
     distance = _value(frame, "total_distance")
     return Lap(
+        trigger=_trigger(_value(frame, "lap_trigger")),
+        intensity=_intensity(_value(frame, "intensity")),
         start_time=start_time.astimezone(dt.UTC),
         elapsed_s=float(elapsed) if elapsed is not None else None,
         distance_m=float(distance) if distance is not None else None,

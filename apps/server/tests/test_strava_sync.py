@@ -108,6 +108,8 @@ def test_a_sync_stopped_between_import_and_progress_neither_duplicates_nor_skips
 TWO_LAPS = [
     {
         "number": 1,
+        "trigger": None,
+        "intensity": None,
         "distance_m": 1000.0,
         "elapsed_s": 300.0,
         "pace_s_per_km": 300.0,
@@ -115,6 +117,8 @@ TWO_LAPS = [
     },
     {
         "number": 2,
+        "trigger": None,
+        "intensity": None,
         "distance_m": 2000.0,
         "elapsed_s": 700.0,
         "pace_s_per_km": 350.0,

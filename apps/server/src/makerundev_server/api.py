@@ -9,7 +9,15 @@ from fastapi.routing import APIRoute
 from makerundev import ActivityFileError, Sport, format
 from makerundev.analysis import ZoneTime, analyse
 from makerundev.metrics import splits
-from makerundev.model import Activity, SourceFormat, seconds_per_km, speed_mps
+from makerundev.model import (
+    Activity,
+    LapIntensity,
+    LapTrigger,
+    Pause,
+    SourceFormat,
+    seconds_per_km,
+    speed_mps,
+)
 from makerundev.model import Lap as RecordedLap
 from pydantic import BaseModel
 
@@ -80,6 +88,8 @@ class Split(BaseModel):
 
 
 class Lap(BaseModel):
+    trigger: LapTrigger | None
+    intensity: LapIntensity | None
     number: int
     distance_m: float | None
     elapsed_s: float | None
@@ -156,6 +166,7 @@ class ActivityDetail(ActivitySummary):
     running_dynamics: RunningDynamics
     splits: list[Split]
     laps: list[Lap]
+    pauses: tuple[Pause, ...]
     best_efforts: list[BestEffort]
     zones: list[Zone]
     series: list[SeriesRow]
@@ -388,9 +399,12 @@ def _detail(
             step_length_m=summary.avg_step_length,
         ),
         splits=[Split.model_validate(split, from_attributes=True) for split in splits(activity)],
+        pauses=activity.pauses,
         laps=[
             Lap(
                 number=number,
+                trigger=lap.trigger,
+                intensity=lap.intensity,
                 distance_m=lap.distance_m,
                 elapsed_s=lap.elapsed_s,
                 pace_s_per_km=lap.pace_s_per_km,

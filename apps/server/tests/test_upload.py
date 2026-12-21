@@ -81,6 +81,8 @@ LAPS = [
 DETAIL_LAPS = [
     {
         "number": 1,
+        "trigger": None,
+        "intensity": None,
         "distance_m": 1000.0,
         "elapsed_s": 330.0,
         "pace_s_per_km": 330.0,
@@ -88,6 +90,8 @@ DETAIL_LAPS = [
     },
     {
         "number": 2,
+        "trigger": None,
+        "intensity": None,
         "distance_m": 800.0,
         "elapsed_s": 270.0,
         "pace_s_per_km": 337.5,
@@ -131,6 +135,8 @@ def test_a_file_with_one_lap_lists_that_lap_and_its_one_split(tmp_path, make_fit
     assert shown["laps"] == [
         {
             "number": 1,
+            "trigger": None,
+            "intensity": None,
             "distance_m": 800.0,
             "elapsed_s": 200.0,
             "pace_s_per_km": 250.0,
