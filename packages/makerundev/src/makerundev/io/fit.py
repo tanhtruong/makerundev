@@ -162,7 +162,20 @@ def _record(frame: Any) -> dict[str, Any]:
         "ground_contact_time": _value(frame, "stance_time"),
         "vertical_oscillation": _value(frame, "vertical_oscillation"),
         "step_length": step_length / MILLIMETRES_PER_METRE if step_length is not None else None,
+        "vertical_ratio": _value(frame, "vertical_ratio"),
+        "ground_contact_balance": _value(frame, "stance_time_balance"),
+        "respiration_rate": _respiration_rate(frame),
     }
+
+
+def _respiration_rate(frame: Any) -> float | None:
+    expanded = None
+    for field in frame.get_fields("enhanced_respiration_rate"):
+        if field.value is not None:
+            if not field.is_expanded:
+                return float(field.value)
+            expanded = float(field.value)
+    return expanded
 
 
 def _first(frame: Any, *names: str) -> Any:

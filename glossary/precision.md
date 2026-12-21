@@ -21,6 +21,9 @@ Chart axis ticks are scale marks, not figures, and go through none of these form
 | `ground_contact` | ground contact time | ms | 245 ms | whole milliseconds | none |
 | `vertical_oscillation` | vertical oscillation | cm | 8.5 cm | 1 decimal, from millimetres | none |
 | `step_length` | step length | m | 1.12 m | 2 decimals | none |
+| `vertical_ratio` | vertical ratio | % | 8.2% | 1 decimal | none |
+| `ground_contact_balance` | ground contact balance on the left | % | 49.8% | 1 decimal | none |
+| `respiration_rate` | respiration rate | breaths/min | 27.5 breaths/min | 1 decimal | none |
 | `vdot` | VDOT | none | 52.2 | 1 decimal | none |
 | `zone_share` | share of time in a heart-rate zone | % | 42% | whole percent | none |
 | `distance_name` | best-effort distances | none | Half marathon | its name, a whole number of miles, or up to 6 significant digits in m below 1 km and km from 1 km | none |

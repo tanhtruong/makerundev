@@ -22,7 +22,7 @@ from makerundev_server.db import ActivityRow
 from makerundev_server.settings import AthleteSettings
 
 FACTS_VERSION = 4
-PARSER_VERSION = 1
+PARSER_VERSION = 2
 PROGRESS_EVERY = 100
 
 log = logging.getLogger(__name__)
@@ -139,7 +139,7 @@ class StoredFacts:
             if missing:
                 records = records.with_columns(
                     pl.lit(None, STREAM_SCHEMA[name]).alias(name) for name in missing
-                )
+                ).select(*STREAM_SCHEMA)
                 replace_file(self._stream(row), records.write_parquet)
             if row.sha256 is not None and row.laps is None:
                 row.laps = []

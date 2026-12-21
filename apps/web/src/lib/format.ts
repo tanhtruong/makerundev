@@ -42,6 +42,9 @@ export type Metric =
   | "ground_contact"
   | "vertical_oscillation"
   | "step_length"
+  | "vertical_ratio"
+  | "ground_contact_balance"
+  | "respiration_rate"
   | "vdot"
   | "zone_share"
   | "distance_name"
@@ -64,6 +67,9 @@ export const UNITS: Record<Metric, string | null> = {
   ground_contact: "ms",
   vertical_oscillation: "cm",
   step_length: "m",
+  vertical_ratio: "%",
+  ground_contact_balance: "%",
+  respiration_rate: "breaths/min",
   vdot: null,
   zone_share: "%",
   distance_name: null,
@@ -87,6 +93,9 @@ const SUFFIXES: Record<Metric, string> = {
   ground_contact: " ms",
   vertical_oscillation: " cm",
   step_length: " m",
+  vertical_ratio: "%",
+  ground_contact_balance: "%",
+  respiration_rate: " breaths/min",
   vdot: "",
   zone_share: "%",
   distance_name: "",
@@ -175,9 +184,14 @@ export function stepLength(value: number | null): string {
   return orMissing(value, (shown) => fixed(shown, 2));
 }
 
-export function vdot(value: number | null): string {
+function oneDecimal(value: number | null): string {
   return orMissing(value, (shown) => fixed(shown, 1));
 }
+
+export const verticalRatio = oneDecimal;
+export const groundContactBalance = oneDecimal;
+export const respirationRate = oneDecimal;
+export const vdot = oneDecimal;
 
 export function zoneShare(share: number): string {
   return fixed(share, 0, 2);

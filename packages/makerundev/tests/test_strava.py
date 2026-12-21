@@ -65,6 +65,9 @@ def test_streams_are_mapped_onto_the_record_stream_in_canonical_units():
         "ground_contact_time": None,
         "vertical_oscillation": None,
         "step_length": None,
+        "vertical_ratio": None,
+        "ground_contact_balance": None,
+        "respiration_rate": None,
     }
 
 

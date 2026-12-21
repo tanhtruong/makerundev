@@ -260,6 +260,9 @@ The record stream has the same columns and units whatever the source file:
 | `ground_contact_time` | ms |
 | `vertical_oscillation` | mm |
 | `step_length` | metres |
+| `vertical_ratio` | percent |
+| `ground_contact_balance` | percent on the left foot |
+| `respiration_rate` | breaths/min |
 
 ## Getting your data out of your watch
 

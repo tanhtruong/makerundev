@@ -54,6 +54,10 @@ def build_fit(
         "stance_time": "stance_time",
         "vertical_oscillation": "vertical_oscillation",
         "step_length": "step_length",
+        "vertical_ratio": "vertical_ratio",
+        "stance_time_balance": "stance_time_balance",
+        "respiration_rate": "respiration_rate",
+        "enhanced_respiration_rate": "enhanced_respiration_rate",
     }
     for row in rows:
         record = RecordMessage()

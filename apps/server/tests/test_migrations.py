@@ -220,7 +220,15 @@ def test_a_data_directory_from_0_10_0_gains_newly_parsed_columns_after_one_start
     tmp_path, make_fit
 ):
     rows = [
-        {"t": float(i), "distance": i * 3.0, "step_length": 1200.0, "stance_time": 250.0}
+        {
+            "t": float(i),
+            "distance": i * 3.0,
+            "step_length": 1200.0,
+            "stance_time": 250.0,
+            "vertical_ratio": 7.8,
+            "stance_time_balance": 48.9,
+            "enhanced_respiration_rate": 24.2,
+        }
         for i in range(601)
     ]
     fit = make_fit(rows)
@@ -236,12 +244,17 @@ def test_a_data_directory_from_0_10_0_gains_newly_parsed_columns_after_one_start
         config.attributes["connection"] = connection
         command.downgrade(config, "0014")
     stream = tmp_path / "streams" / f"{hashlib.sha256(fit).hexdigest()}.parquet"
-    pl.read_parquet(stream).drop("step_length").write_parquet(stream)
+    pl.read_parquet(stream).drop(
+        "step_length", "vertical_ratio", "ground_contact_balance", "respiration_rate"
+    ).write_parquet(stream)
 
     restarted = TestClient(create_app(data_dir=tmp_path))
 
     records = restarted.get(f"/api/activities/{activity_id}/records").json()
     assert {record["step_length"] for record in records} == {1.2}
+    assert {
+        (r["vertical_ratio"], r["ground_contact_balance"], r["respiration_rate"]) for r in records
+    } == {(7.8, 48.9, 24.2)}
     with sqlite3.connect(tmp_path / "makerundev.db") as db:
         versions = db.execute("SELECT facts_version, parser_version FROM activities").fetchall()
     assert versions == [(FACTS_VERSION, PARSER_VERSION)]
