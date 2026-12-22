@@ -338,6 +338,9 @@ RUNNING_DYNAMICS = {
     "ground_contact_time": "avg_ground_contact_time",
     "vertical_oscillation": "avg_vertical_oscillation",
     "step_length": "avg_step_length",
+    "vertical_ratio": "avg_vertical_ratio",
+    "ground_contact_balance": "avg_ground_contact_balance",
+    "respiration_rate": "avg_respiration_rate",
 }
 
 
@@ -373,3 +376,18 @@ def test_summary_tolerates_a_stream_stored_without_running_dynamics():
     assert summary.avg_heart_rate == 140.0
     for attribute in RUNNING_DYNAMICS.values():
         assert getattr(summary, attribute) is None
+
+
+def test_summary_includes_peaks_at_the_finish_and_weights_temperature_including_zero():
+    activity = run(
+        [
+            {"t": 0, "distance": 0, "power": 200, "cadence": 170, "temperature": -3},
+            {"t": 1, "distance": 4, "power": 230, "cadence": 178, "temperature": 0},
+            {"t": 3, "distance": 10, "power": 220, "cadence": 168, "temperature": 30},
+            {"t": 7, "distance": 10, "power": 450, "cadence": 188, "temperature": 14},
+        ]
+    )
+    summary = summarize(activity)
+    assert (summary.max_cadence, summary.max_power, summary.avg_temperature) == (188, 450, -1)
+    bare = summarize(run(steady(20, 3.0)))
+    assert (bare.max_cadence, bare.max_power, bare.avg_temperature) == (None, None, None)

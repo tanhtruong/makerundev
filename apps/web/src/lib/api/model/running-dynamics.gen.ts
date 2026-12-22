@@ -6,6 +6,8 @@
  */
 
 export interface RunningDynamics {
+  vertical_ratio_percent: number | null;
+  ground_contact_balance_percent: number | null;
   ground_contact_time_ms: number | null;
   vertical_oscillation_mm: number | null;
   step_length_m: number | null;

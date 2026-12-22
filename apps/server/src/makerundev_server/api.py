@@ -78,6 +78,8 @@ class ActivityPage(BaseModel):
 
 
 class RunningDynamics(BaseModel):
+    vertical_ratio_percent: float | None
+    ground_contact_balance_percent: float | None
     ground_contact_time_ms: float | None
     vertical_oscillation_mm: float | None
     step_length_m: float | None
@@ -182,7 +184,15 @@ class ActivityDetail(ActivitySummary):
     excluded_from_performance: bool
     grade_adjusted_pace_s_per_km: float | None
     aerobic_decoupling_percent: float | None
+    elevation_loss_m: float | None
     avg_power_w: float | None
+    max_power_w: float | None
+    avg_temperature_c: float | None
+    avg_respiration_rate_breaths_per_min: float | None
+    avg_cadence_spm: float | None
+    avg_cadence_rpm: float | None
+    max_cadence_spm: float | None
+    max_cadence_rpm: float | None
     avg_power_w_per_kg: float | None
     estimated_power_w: float | None
     estimated_power_w_per_kg: float | None
@@ -421,14 +431,24 @@ def _detail(
         excluded_from_performance=row.excluded_from_performance,
         grade_adjusted_pace_s_per_km=summary.grade_adjusted_pace_s_per_km,
         aerobic_decoupling_percent=analysis.aerobic_decoupling_percent,
-        avg_power_w=summary.avg_power,
-        avg_power_w_per_kg=_per_kg(summary.avg_power, body_mass_kg),
+        elevation_loss_m=row.elevation_loss_m,
+        avg_power_w=row.avg_power_w,
+        max_power_w=row.max_power_w,
+        avg_temperature_c=row.avg_temperature_c,
+        avg_respiration_rate_breaths_per_min=row.avg_respiration_rate_breaths_per_min,
+        avg_cadence_spm=row.avg_cadence_spm,
+        avg_cadence_rpm=row.avg_cadence_rpm,
+        max_cadence_spm=row.max_cadence_spm,
+        max_cadence_rpm=row.max_cadence_rpm,
+        avg_power_w_per_kg=_per_kg(row.avg_power_w, body_mass_kg),
         estimated_power_w=estimated,
         estimated_power_w_per_kg=_per_kg(estimated, body_mass_kg),
         running_dynamics=RunningDynamics(
-            ground_contact_time_ms=summary.avg_ground_contact_time,
-            vertical_oscillation_mm=summary.avg_vertical_oscillation,
-            step_length_m=summary.avg_step_length,
+            ground_contact_time_ms=row.avg_ground_contact_time_ms,
+            vertical_oscillation_mm=row.avg_vertical_oscillation_mm,
+            step_length_m=row.avg_step_length_m,
+            vertical_ratio_percent=row.avg_vertical_ratio_percent,
+            ground_contact_balance_percent=row.avg_ground_contact_balance_percent,
         ),
         splits=[Split.model_validate(split, from_attributes=True) for split in splits(activity)],
         device_figures=activity.device_figures,

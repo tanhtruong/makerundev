@@ -141,6 +141,11 @@ function Meta({ activity, start }: { activity: Detail; start: string }) {
     ...(activity.name === null ? [] : [start]),
     ...(activity.filename === activity.name ? [] : [activity.filename]),
     ...(activity.device ? [activity.device] : []),
+    ...activity.sensors.map((sensor) => {
+      if (sensor.kind === "other") return sensor.name ?? "External sensor";
+      const kind = sensor.kind.replaceAll("_", " ");
+      return sensor.name ? `${sensor.name} (${kind})` : kind;
+    }),
   ];
 
   return (

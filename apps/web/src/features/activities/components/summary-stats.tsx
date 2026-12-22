@@ -3,6 +3,13 @@ import { type ReactNode, useId } from "react";
 import { MetricTerm } from "@/components/metric-term";
 import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
 import {
+  cadence,
+  cyclingCadence,
+  temperature,
+  verticalRatio,
+  groundContactBalance,
+  respirationRate,
+  type Metric,
   calories,
   exerciseLoad,
   trainingEffect,
@@ -34,10 +41,23 @@ function withPerKg(watts: number | null, wattsPerKg: number | null): Pick<Stat, 
   };
 }
 
+function measured(
+  label: string,
+  term: Term,
+  value: number | null,
+  metric: Metric,
+  format: (value: number) => string,
+): Stat | false {
+  return value !== null && { label, term, measured: value, value: withUnit(metric, format(value)) };
+}
+
 function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missing?: string }[] {
   const running = activity.is_running;
   const dynamics = activity.running_dynamics;
   const device = activity.device_figures;
+  const rpm = activity.avg_cadence_rpm !== null || activity.max_cadence_rpm !== null;
+  const cadenceUnit = rpm ? "cycling_cadence" : "cadence";
+  const cadenceFormat = rpm ? cyclingCadence : cadence;
   const all: Group[] = [
     {
       name: "Time and distance",
@@ -74,12 +94,8 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missin
           measured: activity.grade_adjusted_pace_s_per_km,
           value: withUnit("pace", pace(activity.grade_adjusted_pace_s_per_km)),
         },
-        {
-          label: "Climb",
-          term: "Climb",
-          measured: activity.elevation_gain_m,
-          value: withUnit("metres", metres(activity.elevation_gain_m)),
-        },
+        measured("Climb", "Climb", activity.elevation_gain_m, "metres", metres),
+        measured("Descent", "Descent", activity.elevation_loss_m, "metres", metres),
       ],
     },
     {
@@ -140,6 +156,37 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missin
       ],
     },
     {
+      name: "Breathing",
+      stats: [
+        measured(
+          "Avg respiration rate",
+          "Average respiration rate",
+          activity.avg_respiration_rate_breaths_per_min,
+          "respiration_rate",
+          respirationRate,
+        ),
+      ],
+    },
+    {
+      name: "Cadence",
+      stats: [
+        measured(
+          "Avg cadence",
+          "Average cadence",
+          activity.avg_cadence_spm ?? activity.avg_cadence_rpm,
+          cadenceUnit,
+          cadenceFormat,
+        ),
+        measured(
+          "Max cadence",
+          "Maximum cadence",
+          activity.max_cadence_spm ?? activity.max_cadence_rpm,
+          cadenceUnit,
+          cadenceFormat,
+        ),
+      ],
+    },
+    {
       name: "Power",
       stats: [
         activity.avg_power_w !== null && {
@@ -147,6 +194,7 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missin
           term: "Average power",
           ...withPerKg(activity.avg_power_w, activity.avg_power_w_per_kg),
         },
+        measured("Max power", "Maximum power", activity.max_power_w, "power", power),
         running &&
           activity.body_mass_kg !== null && {
             label: "Estimated power",
@@ -158,24 +206,41 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missin
     {
       name: "Running dynamics",
       stats: [
-        {
-          label: "Ground contact",
-          term: "Ground contact time",
-          measured: dynamics.ground_contact_time_ms,
-          value: withUnit("ground_contact", groundContact(dynamics.ground_contact_time_ms)),
-        },
-        {
-          label: "Vertical oscillation",
-          term: "Vertical oscillation",
-          measured: dynamics.vertical_oscillation_mm,
-          value: withUnit("vertical_oscillation", verticalOscillation(dynamics.vertical_oscillation_mm)),
-        },
-        {
-          label: "Step length",
-          term: "Step length",
-          measured: dynamics.step_length_m,
-          value: withUnit("step_length", stepLength(dynamics.step_length_m)),
-        },
+        measured(
+          "Ground contact",
+          "Ground contact time",
+          dynamics.ground_contact_time_ms,
+          "ground_contact",
+          groundContact,
+        ),
+        measured(
+          "Vertical oscillation",
+          "Vertical oscillation",
+          dynamics.vertical_oscillation_mm,
+          "vertical_oscillation",
+          verticalOscillation,
+        ),
+        measured("Step length", "Step length", dynamics.step_length_m, "step_length", stepLength),
+        measured(
+          "Vertical ratio",
+          "Average vertical ratio",
+          dynamics.vertical_ratio_percent,
+          "vertical_ratio",
+          verticalRatio,
+        ),
+        measured(
+          "Ground contact balance, left",
+          "Average ground contact balance",
+          dynamics.ground_contact_balance_percent,
+          "ground_contact_balance",
+          groundContactBalance,
+        ),
+      ],
+    },
+    {
+      name: "Conditions",
+      stats: [
+        measured("Avg temperature", "Average temperature", activity.avg_temperature_c, "temperature", temperature),
       ],
     },
   ];
@@ -224,7 +289,7 @@ function StatGroup({ name, missing, children }: { name: string; missing?: string
 
 function Tile({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="row-span-2 grid grid-rows-subgrid py-3.5 pr-4 sm:block sm:w-48">
+    <div className="row-span-2 grid grid-rows-subgrid py-3.5 pr-4 sm:block sm:max-w-60 sm:min-w-44">
       <dt className="font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
         {label}
       </dt>

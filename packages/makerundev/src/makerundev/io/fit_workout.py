@@ -97,9 +97,6 @@ def _target(frame: Any, sport: Sport) -> WorkoutTarget | None:
         return WorkoutTarget("bpm", low - 100, high - 100)
     if kind == "power" and low > 1000:
         return WorkoutTarget("W", low - 1000, high - 1000)
-    if kind == "cadence":
-        if sport.is_running or sport in (Sport.HIKING, Sport.WALKING):
-            return WorkoutTarget("steps/min", low, high)
-        if sport is Sport.CYCLING:
-            return WorkoutTarget("rpm", low, high)
+    if kind == "cadence" and sport.cadence_unit:
+        return WorkoutTarget(sport.cadence_unit, low, high)
     return None

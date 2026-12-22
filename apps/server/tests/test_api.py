@@ -145,7 +145,7 @@ DETAIL_ROWS = [
         "altitude": 10.0,
         "hr": 150,
         "power": 300,
-        "cadence": 85,
+        "cadence": 85 if i < 1500 else 95,
         "vertical_ratio": 8.2,
         "stance_time_balance": 49.8,
         "enhanced_respiration_rate": 27.5,
@@ -180,7 +180,15 @@ def test_activity_detail_returns_what_the_activity_page_shows(tmp_path, make_fit
     assert detail["aerobic_decoupling_percent"] == pytest.approx(0.0, abs=1e-9)
     assert (detail["avg_power_w"], detail["avg_power_w_per_kg"]) == (300.0, 4.0)
     assert detail["estimated_power_w_per_kg"] == pytest.approx(detail["estimated_power_w"] / 75)
+    assert (detail["avg_cadence_spm"], detail["max_cadence_spm"]) == (170, 190)
+    assert detail["avg_cadence_rpm"] is detail["max_cadence_rpm"] is None
+    assert detail["max_power_w"] == 300
+    assert detail["elevation_loss_m"] == 0
+    assert detail["avg_temperature_c"] == -2
+    assert detail["avg_respiration_rate_breaths_per_min"] == 27.5
     assert detail["running_dynamics"] == {
+        "vertical_ratio_percent": pytest.approx(8.2),
+        "ground_contact_balance_percent": pytest.approx(49.8),
         "ground_contact_time_ms": 250.0,
         "vertical_oscillation_mm": 85.0,
         "step_length_m": pytest.approx(1.1),
@@ -234,7 +242,7 @@ def test_activity_detail_returns_what_the_activity_page_shows(tmp_path, make_fit
         "speed_mps": {"low": 4.0, "high": 4.0},
         "heart_rate_bpm": {"low": 150.0, "high": 150.0},
         "altitude_m": {"low": 10.0, "high": 10.0},
-        "cadence_spm": {"low": 170.0, "high": 170.0},
+        "cadence_spm": {"low": 170.0, "high": 190.0},
         "cadence_rpm": None,
         "power_w": {"low": 300.0, "high": 300.0},
         "ground_contact_time_ms": {"low": 250.0, "high": 250.0},

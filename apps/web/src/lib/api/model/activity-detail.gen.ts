@@ -51,7 +51,15 @@ export interface ActivityDetail {
   excluded_from_performance: boolean;
   grade_adjusted_pace_s_per_km: number | null;
   aerobic_decoupling_percent: number | null;
+  elevation_loss_m: number | null;
   avg_power_w: number | null;
+  max_power_w: number | null;
+  avg_temperature_c: number | null;
+  avg_respiration_rate_breaths_per_min: number | null;
+  avg_cadence_spm: number | null;
+  avg_cadence_rpm: number | null;
+  max_cadence_spm: number | null;
+  max_cadence_rpm: number | null;
   avg_power_w_per_kg: number | null;
   estimated_power_w: number | null;
   estimated_power_w_per_kg: number | null;

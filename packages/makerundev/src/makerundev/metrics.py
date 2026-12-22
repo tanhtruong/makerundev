@@ -58,6 +58,12 @@ class Summary:
     avg_step_length: float | None
     elevation_gain_m: float | None
     elevation_loss_m: float | None
+    max_cadence: float | None = None
+    max_power: float | None = None
+    avg_temperature: float | None = None
+    avg_vertical_ratio: float | None = None
+    avg_ground_contact_balance: float | None = None
+    avg_respiration_rate: float | None = None
 
     @property
     def speed_mps(self) -> float | None:
@@ -125,12 +131,18 @@ def _weighted_mean(values: FloatArray, weights: FloatArray) -> float | None:
     return float(np.average(values[mask], weights=weights[mask]))
 
 
+def _maximum(values: FloatArray) -> float | None:
+    return float(np.nanmax(values)) if not np.isnan(values).all() else None
+
+
 def summarize(activity: Activity) -> Summary:
     steps = _intervals(activity)
     moving_weights = np.where(steps.moving, steps.seconds, 0.0)
     distance = float(np.nansum(steps.meters))
     moving_s = float(moving_weights.sum())
     heart_rate = _column(activity, "heart_rate")
+    cadence = _column(activity, "cadence")
+    power = _column(activity, "power")
     altitude = _column(activity, "altitude")
     change = elevation_change(altitude)
     gain, loss = change if change is not None else (None, None)
@@ -141,9 +153,21 @@ def summarize(activity: Activity) -> Summary:
         pace_s_per_km=moving_s / (distance / 1000) if distance > 0 else None,
         grade_adjusted_pace_s_per_km=_grade_adjusted_pace(activity, steps, altitude),
         avg_heart_rate=_weighted_mean(heart_rate[:-1], moving_weights),
-        max_heart_rate=float(np.nanmax(heart_rate)) if not np.isnan(heart_rate).all() else None,
-        avg_cadence=_weighted_mean(_column(activity, "cadence")[:-1], moving_weights),
-        avg_power=_weighted_mean(_column(activity, "power")[:-1], moving_weights),
+        max_heart_rate=_maximum(heart_rate),
+        avg_cadence=_weighted_mean(cadence[:-1], moving_weights),
+        max_cadence=_maximum(cadence),
+        avg_power=_weighted_mean(power[:-1], moving_weights),
+        max_power=_maximum(power),
+        avg_temperature=_weighted_mean(_column(activity, "temperature")[:-1], moving_weights),
+        avg_vertical_ratio=_weighted_mean(
+            _measured(activity, "vertical_ratio")[:-1], moving_weights
+        ),
+        avg_ground_contact_balance=_weighted_mean(
+            _measured(activity, "ground_contact_balance")[:-1], moving_weights
+        ),
+        avg_respiration_rate=_weighted_mean(
+            _measured(activity, "respiration_rate")[:-1], moving_weights
+        ),
         avg_ground_contact_time=_weighted_mean(
             _measured(activity, "ground_contact_time")[:-1], moving_weights
         ),

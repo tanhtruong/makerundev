@@ -1,3 +1,5 @@
+import sqlite3
+
 from fastapi.testclient import TestClient
 from fit_tool.profile.profile_type import (
     BatteryStatus,
@@ -5,6 +7,7 @@ from fit_tool.profile.profile_type import (
     Intensity,
     LapTrigger,
     SourceType,
+    Sport,
 )
 from fit_tool.profile.profile_type import WorkoutStepDuration as End
 from fit_tool.profile.profile_type import WorkoutStepTarget as Target
@@ -184,3 +187,37 @@ def test_a_treadmill_recording_without_distance_still_charts_heart_rate(tmp_path
     assert len(detail["series"]) == 1000
     assert detail["series"][-1]["elapsed_s"] == 2000
     assert detail["series_bounds"]["heart_rate_bpm"] == {"low": 130, "high": 139}
+
+
+def test_sensor_facts_come_from_storage_and_version_four_rows_catch_up_at_startup(
+    tmp_path, make_fit
+):
+    rows = [
+        {"t": i, "distance": i * 4, "power": 250, "temperature": 5, "vertical_ratio": 8.0}
+        for i in range(60)
+    ]
+    run = recorded(tmp_path, make_fit(rows))
+    url = f"/api/activities/{run['id']}"
+    client = TestClient(create_app(data_dir=tmp_path))
+    with sqlite3.connect(tmp_path / "makerundev.db") as db:
+        db.execute(
+            "UPDATE activities SET facts_version=4, max_power_w=703,"
+            " avg_temperature_c=NULL, avg_vertical_ratio_percent=NULL"
+        )
+    stored = client.get(url).json()
+    assert stored["max_power_w"] == 703
+    assert stored["avg_temperature_c"] is None
+    assert stored["running_dynamics"]["vertical_ratio_percent"] is None
+    restarted = TestClient(create_app(data_dir=tmp_path))
+    caught_up = restarted.get(url).json()
+    assert caught_up["max_power_w"] == 250
+    assert caught_up["avg_temperature_c"] == 5
+    assert caught_up["running_dynamics"]["vertical_ratio_percent"] == 8
+
+
+def test_swim_strokes_never_show_as_steps_or_pedal_revolutions(tmp_path, make_fit):
+    rows = [{"t": 0, "distance": 0, "cadence": 29}, {"t": 20, "distance": 25, "cadence": 32}]
+    swim = recorded(tmp_path, make_fit(rows, sport=Sport.SWIMMING))
+
+    assert swim["avg_cadence_spm"] is swim["max_cadence_spm"] is None
+    assert swim["series_bounds"]["cadence_spm"] is swim["series_bounds"]["cadence_rpm"] is None
