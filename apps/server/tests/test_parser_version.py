@@ -13,7 +13,7 @@ from makerundev.model import (
 from makerundev_server.facts import PARSER_VERSION
 
 PARSED_BY_VERSION = {
-    6: (
+    7: (
         (
             "timestamp",
             "latitude",
@@ -31,6 +31,15 @@ PARSED_BY_VERSION = {
             "vertical_ratio",
             "ground_contact_balance",
             "respiration_rate",
+            "stryd_power",
+            "stryd_form_power",
+            "stryd_leg_spring_stiffness",
+            "stryd_cadence",
+            "stryd_ground_contact_time",
+            "stryd_vertical_oscillation",
+            "stryd_air_power",
+            "stryd_humidity",
+            "stryd_temperature",
         ),
         (
             "sport",

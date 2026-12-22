@@ -63,7 +63,13 @@ And three places to keep them in the server: parsed from the original when the a
   - **Beat-to-beat intervals.** No figure is planned from them. The originals are kept, so they can be read the day one is.
   - **Recovery time, stamina, performance condition.** The profile gives the parser no field to read; guessing at undocumented ones is not parsing.
   - **Garmin's VO2 max.** It is not reliably in the file; it belongs with the daily figures of the Personal API.
-  - **Developer fields, swim lengths, multi-sport files.** Each is its own decision, waiting on sample files.
+  - **Swim lengths, multi-sport files.** Each is its own decision, waiting on sample files.
+
+### Connect IQ developer fields
+
+Use named numeric columns for verified vendor fields. The [FR955 recording with Stryd](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/test/roundtrip/Fr955v19.28andStryd.fit) has nine record fields. The application id identifies Stryd. The developer index is local to the file. Field number, name, unit and base type must match the sample. The test builds these definitions at a different index.
+
+The foot pod and watch can disagree. Keep the Stryd columns alongside the native readings, convert centimetres to millimetres and double the foot pod’s cadence to count both feet on runs, walks and hikes. Its cadence never stands in for pedal revolutions. Only a missing native reading takes its value from Stryd. A generic dictionary would leave every consumer to resolve units and colliding field names. Other apps' fields remain in the original file until a sample establishes their meaning.
 
 ## Consequences
 

@@ -23,4 +23,13 @@ export interface SeriesRow {
   ground_contact_balance_percent: number | null;
   respiration_rate_breaths_per_min: number | null;
   temperature_c: number | null;
+  stryd_power_w: number | null;
+  stryd_form_power_w: number | null;
+  stryd_leg_spring_stiffness_kn_per_m: number | null;
+  stryd_cadence_spm: number | null;
+  stryd_ground_contact_time_ms: number | null;
+  stryd_vertical_oscillation_mm: number | null;
+  stryd_air_power_w: number | null;
+  stryd_humidity_percent: number | null;
+  stryd_temperature_c: number | null;
 }

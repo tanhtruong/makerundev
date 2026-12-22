@@ -21,4 +21,13 @@ export interface SeriesBounds {
   ground_contact_balance_percent: Bounds | null;
   respiration_rate_breaths_per_min: Bounds | null;
   temperature_c: Bounds | null;
+  stryd_power_w: Bounds | null;
+  stryd_form_power_w: Bounds | null;
+  stryd_leg_spring_stiffness_kn_per_m: Bounds | null;
+  stryd_cadence_spm: Bounds | null;
+  stryd_ground_contact_time_ms: Bounds | null;
+  stryd_vertical_oscillation_mm: Bounds | null;
+  stryd_air_power_w: Bounds | null;
+  stryd_humidity_percent: Bounds | null;
+  stryd_temperature_c: Bounds | null;
 }

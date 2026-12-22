@@ -30,6 +30,15 @@ STREAM_SCHEMA: dict[str, pl.DataType] = {
     "vertical_ratio": pl.Float64(),
     "ground_contact_balance": pl.Float64(),
     "respiration_rate": pl.Float64(),
+    "stryd_power": pl.Float64(),
+    "stryd_form_power": pl.Float64(),
+    "stryd_leg_spring_stiffness": pl.Float64(),
+    "stryd_cadence": pl.Float64(),
+    "stryd_ground_contact_time": pl.Float64(),
+    "stryd_vertical_oscillation": pl.Float64(),
+    "stryd_air_power": pl.Float64(),
+    "stryd_humidity": pl.Float64(),
+    "stryd_temperature": pl.Float64(),
 }
 
 

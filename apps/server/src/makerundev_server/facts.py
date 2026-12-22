@@ -22,7 +22,7 @@ from makerundev_server.db import ActivityRow
 from makerundev_server.settings import AthleteSettings
 
 FACTS_VERSION = 5
-PARSER_VERSION = 6
+PARSER_VERSION = 7
 PROGRESS_EVERY = 100
 
 WORKOUT = TypeAdapter(Workout | None)

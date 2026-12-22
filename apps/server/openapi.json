@@ -3472,6 +3472,96 @@
                 "type": "null"
               }
             ]
+          },
+          "stryd_power_w": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stryd_form_power_w": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stryd_leg_spring_stiffness_kn_per_m": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stryd_cadence_spm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stryd_ground_contact_time_ms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stryd_vertical_oscillation_mm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stryd_air_power_w": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stryd_humidity_percent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stryd_temperature_c": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3489,7 +3579,16 @@
           "vertical_ratio_percent",
           "ground_contact_balance_percent",
           "respiration_rate_breaths_per_min",
-          "temperature_c"
+          "temperature_c",
+          "stryd_power_w",
+          "stryd_form_power_w",
+          "stryd_leg_spring_stiffness_kn_per_m",
+          "stryd_cadence_spm",
+          "stryd_ground_contact_time_ms",
+          "stryd_vertical_oscillation_mm",
+          "stryd_air_power_w",
+          "stryd_humidity_percent",
+          "stryd_temperature_c"
         ],
         "title": "SeriesBounds"
       },
@@ -3660,6 +3759,105 @@
               }
             ],
             "title": "Temperature C"
+          },
+          "stryd_power_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stryd Power W"
+          },
+          "stryd_form_power_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stryd Form Power W"
+          },
+          "stryd_leg_spring_stiffness_kn_per_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stryd Leg Spring Stiffness Kn Per M"
+          },
+          "stryd_cadence_spm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stryd Cadence Spm"
+          },
+          "stryd_ground_contact_time_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stryd Ground Contact Time Ms"
+          },
+          "stryd_vertical_oscillation_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stryd Vertical Oscillation Mm"
+          },
+          "stryd_air_power_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stryd Air Power W"
+          },
+          "stryd_humidity_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stryd Humidity Percent"
+          },
+          "stryd_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stryd Temperature C"
           }
         },
         "type": "object",
@@ -3680,7 +3878,16 @@
           "vertical_ratio_percent",
           "ground_contact_balance_percent",
           "respiration_rate_breaths_per_min",
-          "temperature_c"
+          "temperature_c",
+          "stryd_power_w",
+          "stryd_form_power_w",
+          "stryd_leg_spring_stiffness_kn_per_m",
+          "stryd_cadence_spm",
+          "stryd_ground_contact_time_ms",
+          "stryd_vertical_oscillation_mm",
+          "stryd_air_power_w",
+          "stryd_humidity_percent",
+          "stryd_temperature_c"
         ],
         "title": "SeriesRow"
       },

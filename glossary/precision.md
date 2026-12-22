@@ -24,6 +24,8 @@ Chart axis ticks are scale marks, not figures, and go through none of these form
 | `vertical_ratio` | vertical ratio and its average | % | 8.2% | 1 decimal | none |
 | `ground_contact_balance` | ground contact balance on the left and its average | % | 49.8% | 1 decimal | none |
 | `respiration_rate` | respiration rate and its average | breaths/min | 27.5 breaths/min | 1 decimal | none |
+| `leg_spring_stiffness` | leg spring stiffness | kN/m | 10.2 kN/m | 1 decimal | none |
+| `humidity` | relative humidity | % | 72% | whole percentage points | none |
 | `temperature` | temperature and average temperature | °C | 18.5 °C | 1 decimal | none |
 | `cadence` | running and walking cadence, average and maximum | steps/min | 172 steps/min | whole steps per minute | none |
 | `cycling_cadence` | cycling cadence, average and maximum | rpm | 84 rpm | whole revolutions per minute | none |

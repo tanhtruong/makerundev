@@ -171,6 +171,20 @@
       { "args": [null], "shows": "-" }
     ]
   },
+  "leg_spring_stiffness": {
+    "unit": "kN/m",
+    "cases": [
+      { "args": [10.25], "shows": "10.2 kN/m" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "humidity": {
+    "unit": "%",
+    "cases": [
+      { "args": [75.5], "shows": "76%" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
   "temperature": {
     "unit": "°C",
     "cases": [

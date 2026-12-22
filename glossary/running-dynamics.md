@@ -31,3 +31,13 @@
 **Average respiration rate** - Breaths per minute averaged over moving intervals, weighted by duration. Zero and missing samples are left out.
 
 **Average temperature** - Temperature in degrees Celsius averaged over moving intervals, weighted by duration. Zero and negative temperatures count.
+
+**Form power** - Stryd's estimate of the power spent moving up and down and side to side while running, in watts.
+
+**Air power** - The part of running power Stryd attributes to overcoming air resistance. The FIT field is recorded in watts.
+
+**Leg spring stiffness** - Stryd's estimate of how strongly the leg resists compression during ground contact, in kilonewtons per metre.
+
+**Humidity** - Relative humidity measured at the Stryd foot pod, as a percentage.
+
+See [Stryd's metric definitions](https://help.stryd.com/en/articles/6879522-stryd-metrics).

@@ -132,6 +132,14 @@ def cycling_cadence(value: float | None) -> str:
     return "-" if value is None else f"{_fixed(value)} rpm"
 
 
+def leg_spring_stiffness(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value, 1)} kN/m"
+
+
+def humidity(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value)}%"
+
+
 def temperature(value: float | None) -> str:
     return "-" if value is None else f"{_fixed(value, 1)} °C"
 

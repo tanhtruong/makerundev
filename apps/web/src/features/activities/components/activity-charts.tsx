@@ -196,7 +196,8 @@ function Plots({ activity, selection }: { activity: ActivityDetail; selection: R
         const metricBounds = chart.metric === hidden ? null : bounds[chart.metric];
         if (!metricBounds) return [];
         const yDomain = domain(metricBounds, chart.minSpan);
-        return [{ ...chart, bounds: metricBounds, yDomain, ...offScale(series, chart.metric, yDomain) }];
+        const label = chart.metric.startsWith("stryd_") ? `Stryd ${chart.title.toLowerCase()}` : chart.title;
+        return [{ ...chart, label, bounds: metricBounds, yDomain, ...offScale(series, chart.metric, yDomain) }];
       }),
     [bounds, hidden, series],
   );
@@ -255,7 +256,7 @@ function Plots({ activity, selection }: { activity: ActivityDetail; selection: R
             <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <span>
                 <span className="font-semibold">
-                  <MetricTerm term={chart.title} />
+                  <MetricTerm term={chart.title}>{chart.label}</MetricTerm>
                   {chart.metric === "ground_contact_balance_percent" && ", left"}
                   {chart.unit && ` (${chart.unit})`}
                 </span>
@@ -280,7 +281,7 @@ function Plots({ activity, selection }: { activity: ActivityDetail; selection: R
               </span>
             </figcaption>
             <ChartContainer
-              config={{ [chart.metric]: { label: chart.title, color: "var(--foreground)" } }}
+              config={{ [chart.metric]: { label: chart.label, color: "var(--foreground)" } }}
               className="h-32 w-full cursor-crosshair touch-pan-y scroll-mt-24 select-none"
               {...cursor.focus}
               onPointerDown={(event) => {
@@ -310,8 +311,8 @@ function Plots({ activity, selection }: { activity: ActivityDetail; selection: R
                 } else cursor.focus.onKeyDown(event);
               }}
 
-              aria-label={`${chart.title} over ${description}${chart.reversed ? ", faster is up" : ""}`}
-              aria-valuetext={point && `${position(true)}, ${chart.title} ${shown}`}
+              aria-label={`${chart.label} over ${description}${chart.reversed ? ", faster is up" : ""}`}
+              aria-valuetext={point && `${position(true)}, ${chart.label} ${shown}`}
             >
               <LineChart
                 data={pinned}

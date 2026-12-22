@@ -28,6 +28,10 @@ export const TERMS = [
   "Vertical ratio",
   "Ground contact balance",
   "Respiration rate",
+  "Form power",
+  "Air power",
+  "Leg spring stiffness",
+  "Humidity",
   "Ground contact time",
   "Vertical oscillation",
   "Step length",
@@ -52,7 +56,14 @@ export const TERMS = [
 
 export type Term = (typeof TERMS)[number];
 
-export const ESTIMATES: ReadonlySet<Term> = new Set<Term>(["Grade-adjusted pace", "VDOT", "Critical speed", "D′"]);
+export const ESTIMATES: ReadonlySet<Term> = new Set<Term>([
+  "Grade-adjusted pace",
+  "VDOT",
+  "Critical speed",
+  "D′",
+  "Form power",
+  "Leg spring stiffness",
+]);
 
 const ENTRY = /^\*\*([^*]+)\*\*(?: \([^)]*\))? - (.*)$/;
 

@@ -112,6 +112,15 @@ def test_a_short_activity_returns_every_sample_even_where_it_stood_still():
         ground_contact_balance_percent=None,
         respiration_rate_breaths_per_min=None,
         temperature_c=None,
+        stryd_power_w=None,
+        stryd_form_power_w=None,
+        stryd_leg_spring_stiffness_kn_per_m=None,
+        stryd_cadence_spm=None,
+        stryd_ground_contact_time_ms=None,
+        stryd_vertical_oscillation_mm=None,
+        stryd_air_power_w=None,
+        stryd_humidity_percent=None,
+        stryd_temperature_c=None,
     )
 
 

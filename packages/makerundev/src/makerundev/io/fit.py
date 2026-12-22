@@ -7,6 +7,7 @@ from typing import Any
 import fitdecode
 
 from makerundev.errors import ActivityFileError
+from makerundev.io.fit_stryd import APPLICATION_ID, read_stryd
 from makerundev.io.fit_workout import intensity, read_workout
 from makerundev.model import Activity, DeviceFigures, Lap, LapTrigger, Pause, Sensor, Sport
 
@@ -103,13 +104,24 @@ def read_fit(data: bytes) -> Activity:
     steps: list[Any] = []
     figures: DeviceFigures | None = None
     session_seen = False
+    stryd: set[int] = set()
     try:
         with fitdecode.FitReader(io.BytesIO(data), check_crc=fitdecode.CrcCheck.ENABLED) as reader:
             for frame in reader:
                 if not isinstance(frame, fitdecode.FitDataMessage):
                     continue
                 if frame.name == "record":
-                    rows.append(_record(frame))
+                    row = _record(frame)
+                    if stryd:
+                        read_stryd(frame, stryd, row)
+                    rows.append(row)
+                elif frame.name == "developer_data_id":
+                    developer = _value(frame, "developer_data_index")
+                    if isinstance(developer, int):
+                        if _value(frame, "application_id") == APPLICATION_ID:
+                            stryd.add(developer)
+                        else:
+                            stryd.discard(developer)
                 elif frame.name == "event" and _value(frame, "event") == "timer":
                     when = _value(frame, "timestamp")
                     event = _value(frame, "event_type")
@@ -156,10 +168,16 @@ def read_fit(data: bytes) -> Activity:
         )
         if end > stopped:
             pauses.append(Pause(stopped, end))
-    if sport.is_running:
-        for row in rows:
-            if row["cadence"] is not None:
-                row["cadence"] *= 2
+    for row in rows:
+        if sport.is_running and row["cadence"] is not None:
+            row["cadence"] *= 2
+        if row.get("stryd_cadence") is not None:
+            if sport.cadence_unit == "steps/min":
+                row["stryd_cadence"] *= 2
+                if row["cadence"] is None:
+                    row["cadence"] = row["stryd_cadence"]
+            else:
+                row["stryd_cadence"] = None
     return Activity.from_rows(
         rows,
         sport=sport,
@@ -203,7 +221,10 @@ def _lap(frame: Any) -> Lap | None:
 
 
 def _value(frame: Any, name: str) -> Any:
-    return frame.get_value(name, fallback=None)
+    for field in frame.get_fields(name):
+        if getattr(field.field, "dev_data_index", None) is None:
+            return field.value
+    return None
 
 
 def _record(frame: Any) -> dict[str, Any]:
@@ -237,7 +258,7 @@ def _record(frame: Any) -> dict[str, Any]:
 def _respiration_rate(frame: Any) -> float | None:
     expanded = None
     for field in frame.get_fields("enhanced_respiration_rate"):
-        if field.value is not None:
+        if getattr(field.field, "dev_data_index", None) is None and field.value is not None:
             if not field.is_expanded:
                 return float(field.value)
             expanded = float(field.value)

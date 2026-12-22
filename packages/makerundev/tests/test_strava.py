@@ -70,6 +70,7 @@ def test_streams_are_mapped_onto_the_record_stream_in_canonical_units():
         "vertical_ratio": None,
         "ground_contact_balance": None,
         "respiration_rate": None,
+        **{name: None for name in STREAM_SCHEMA if name.startswith("stryd_")},
     }
 
 
