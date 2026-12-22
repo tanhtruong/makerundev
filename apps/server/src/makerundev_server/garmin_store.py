@@ -44,6 +44,16 @@ class GarminStore:
         with Session(self.engine) as session:
             return session.get(GarminConnectionRow, CONNECTION_ID)
 
+    def recovered(self, source_id: str, created: bool) -> None:
+        with self.writing, Session(self.engine) as session:
+            row = _connection(session)
+            row.skipped = [item for item in row.skipped if item["id"] != source_id]
+            if created:
+                row.imported += 1
+            else:
+                row.matched += 1
+            session.commit()
+
     def save_key(self, key: str, token: garmin.Token) -> None:
         with self.writing, Session(self.engine) as session:
             row = session.get(GarminConnectionRow, CONNECTION_ID)

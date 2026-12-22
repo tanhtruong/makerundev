@@ -27,7 +27,7 @@ Three places to keep the Garmin id were weighed:
 
 ## Decision
 
-- **The Garmin activity id is stored in its own column**, `activities.garmin_id`, a string, unique, null for a row Garmin has not named. `external_source` and `external_id` stay Strava's, and the JSON API's `externalSource` and `externalId` keep their meaning.
+- **The Garmin activity id is stored in its own column**, `activities.garmin_id`, an indexed string, null for a row Garmin has not named. Multiple files from one download can share it (ADR 7). `external_source` and `external_id` stay Strava's, and the JSON API's `externalSource` and `externalId` keep their meaning.
 - **Every way a sync recognises an activity sets the id.** A newly imported file, a download whose bytes are already stored (the same `sha256`), and a listing entry matched to an existing file row by start time and distance all leave the row with its Garmin id. A file uploaded by hand that matches a listed activity therefore gains the id too: it is that activity.
 - **A row that already has a Garmin id is recognised by it.** The sync checks the id first and falls back to the start-and-distance match only for rows without one. A row never changes its Garmin id; an entry whose only match already carries a different id is treated as unmatched and imported.
 - **When several rows match one entry**, the one closest in start time takes the id. The others stay as they are.

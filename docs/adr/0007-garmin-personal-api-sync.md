@@ -30,11 +30,17 @@ Strava sync (ADR 6) already settled cursors, a single-row connection table, a ba
 - **A synced activity is an ordinary file row.** ~~Garmin ids are not stored on activity rows~~ (superseded by ADR 11: the id is stored in its own column); `external_source` and `external_id` stay Strava's. `filename` is the ZIP entry name, falling back to `garmin-{id}.{ext}`, so a Garmin file never has an all-digit stem that would be read as a Strava id. `name` is the listing's `activityName`, unless the row already has one.
 - **Sync is started by hand and runs in its own background thread.** Like Strava, it first fetches activities newer than `newest_synced`, then continues the backfill below `backfill_before`, newest first. A cursor moves only once its activity is committed or skipped. Garmin and Strava syncs run independently, and the store's write lock serialises their commits.
 - **What is already there is not downloaded again.** A list entry whose start time and distance match an existing file row (within 60 s, and within the larger of 5% and 200 m) counts as already imported and is not downloaded, so the file already there wins. A Strava-only row is replaced by the Garmin file, as an upload replaces it.
-- **Every activity type is pulled.** Manual entries are skipped without a download. A download that fails to read is skipped with its reason, kept in the skipped list for the sync page and not retried; a multi-sport ZIP with several activity files is one such case.
+- **Every activity type is pulled.** Manual entries are skipped without a download. A download that fails to read is skipped with its reason, kept in the skipped list for the sync page and not retried. The exception is the earlier skip for multiple activity files, which the first sync after upgrade revisits while it remains on the skipped list.
 - **Pace the requests, stop when told.** The sync waits 1 s between requests and stops on a 429, with Garmin's `Retry-After` in the message when there is one. There is no daily budget until Garmin publishes one.
 - **An expired key is a message, not a date.** A 401 stops the sync, and the page explains how to create a new key. The key's expiry is not asked for or tracked, because the API does not report it.
 - **Removing the key keeps the activities.** It deletes the key, the token, the cursors and the skipped list. Activities imported from Garmin are files the owner holds, ~~and with no Garmin id on their rows they could not be told apart anyway~~ (superseded by ADR 11: they keep their ids and listing entries).
 - **Garmin is read once.** Edits and deletions made on Garmin Connect after a sync are ignored.
+
+### Multi-sport downloads
+
+A Garmin download with several activity files makes one ordinary row per distinct file. Its sport, stream, laps and original stay together. The new rows share one Garmin id and listing entry. A leg with its own Garmin id keeps it (ADR 11). Parent listings (`isParent` or `parent` in the [Personal API](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/)) cannot match a single leg by start and distance. Each file still matches by content. One combined stream would mix sports, units and training estimates. A single FIT with multiple sessions is a separate parsing decision.
+
+The ZIP reader enforces one set of limits across all entries, including unrelated files. Only sync takes more than one activity. All legs commit together before the cursor advances. A retry sees either all the rows or none. Progress counts one listing. A previous multi-file skip triggers a lookup by time and id and another download, leaving the history cursor in place.
 
 ## Consequences
 

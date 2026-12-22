@@ -63,7 +63,7 @@ And three places to keep them in the server: parsed from the original when the a
   - **Beat-to-beat intervals.** No figure is planned from them. The originals are kept, so they can be read the day one is.
   - **Recovery time, stamina, performance condition.** The profile gives the parser no field to read; guessing at undocumented ones is not parsing.
   - **Garmin's VO2 max.** It is not reliably in the file; it belongs with the daily figures of the Personal API.
-  - **Multi-sport files.** The model awaits a sample download.
+  - **Multiple sessions within a FIT file.** Multi-file downloads use one row per leg (ADR 7). A single stream containing multiple sports is still outside this decision.
 
 ### Connect IQ developer fields
 
