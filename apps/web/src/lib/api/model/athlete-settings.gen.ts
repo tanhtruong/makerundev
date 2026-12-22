@@ -8,6 +8,8 @@ import type { TrimpCoefficients } from "./trimp-coefficients.gen";
 import type { ZoneModel } from "./zone-model.gen";
 
 export interface AthleteSettings {
+  threshold_heart_rate_bpm: number | null;
+  zone_floors_bpm: (number | null)[] | null;
   max_heart_rate_bpm: number;
   resting_heart_rate_bpm: number;
   trimp_coefficients: TrimpCoefficients;

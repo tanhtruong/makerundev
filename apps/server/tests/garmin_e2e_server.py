@@ -26,6 +26,18 @@ def create() -> FastAPI:
     fake = FakeGarmin(fixtures.build_fit, fixtures.build_zip)
     now = dt.datetime.now(dt.UTC)
     fake.health.report((now.date() - dt.timedelta(days=1)).isoformat())
+    fake.health.zones = [
+        {
+            "sport": "RUNNING",
+            "maxHeartRateUsed": 198,
+            "restingHeartRateUsed": 46,
+            "lactateThresholdHeartRateUsed": 174,
+            "zone2Floor": 121,
+            "zone3Floor": 139,
+            "zone4Floor": 158,
+            "zone5Floor": 175,
+        }
+    ]
     fake.run(1, 1)
     intervals = fixtures.build_fit(
         [

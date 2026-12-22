@@ -1,6 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, type SubmitEvent, useState } from "react";
+import { type ReactNode, type SubmitEvent, useEffect, useState } from "react";
 
+import { GarminComparison } from "@/features/settings/components/garmin-comparison";
+import { MetricInfo } from "@/components/metric-term";
+import type { Term } from "@/lib/glossary";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +15,12 @@ import {
   refusedFields,
   type SettingsFormValues,
 } from "@/features/settings/utils/settings-form";
-import { getGetSettingsQueryKey, useSaveSettings } from "@/lib/api/endpoints/settings/settings.gen";
+import { useGarminStatus } from "@/lib/api/endpoints/garmin/garmin.gen";
+import {
+  getGetSettingsQueryKey,
+  useSaveSettings,
+  usePreviewGarminSettings,
+} from "@/lib/api/endpoints/settings/settings.gen";
 import type { SettingsSaved } from "@/lib/api/model/settings-saved.gen";
 import type { SettingsView } from "@/lib/api/model/settings-view.gen";
 import { TrimpCoefficients } from "@/lib/api/model/trimp-coefficients.gen";
@@ -39,8 +47,25 @@ function savedNotice({ trimp_recomputed, trimp_unreadable }: SettingsSaved): str
 
 export function SettingsForm({ view }: { view: SettingsView }) {
   const queryClient = useQueryClient();
-  const [values, setValues] = useState(() => formValues(view));
+  const garmin = useGarminStatus();
+  const preview = usePreviewGarminSettings<unknown>({
+    mutation: {
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({ queryKey: getGetSettingsQueryKey() });
+      },
+      onError: (error) => {
+        if (error instanceof ApiError && error.status === 409) void garmin.refetch();
+      },
+    },
+  });
+  const resetPreview = preview.reset;
+  useEffect(() => {
+    if (garmin.data?.key_saved === false) resetPreview();
+  }, [garmin.data?.key_saved, resetPreview]);
+  const [edits, setEdits] = useState<Partial<SettingsFormValues>>({});
+  const values = { ...formValues(view), ...edits };
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   const save = useSaveSettings<unknown>({
     mutation: {
@@ -49,7 +74,8 @@ export function SettingsForm({ view }: { view: SettingsView }) {
         const next = { ...view, settings: saved.settings, zone_starts_bpm: saved.zone_starts_bpm };
         queryClient.setQueryData(settingsKey, next);
         void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== settingsKey[0] });
-        setValues(formValues(next));
+        setCopied(false);
+        setEdits({});
         setErrors({});
       },
       onError: (error) => {
@@ -61,7 +87,7 @@ export function SettingsForm({ view }: { view: SettingsView }) {
   });
 
   function change<K extends keyof SettingsFormValues>(field: K, value: SettingsFormValues[K]) {
-    setValues((current) => ({ ...current, [field]: value }));
+    setEdits((current) => ({ ...current, [field]: value }));
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -78,11 +104,70 @@ export function SettingsForm({ view }: { view: SettingsView }) {
   }
 
   const invalid = Object.keys(errors).length > 0;
-  const zoneStarts = invalid ? null : view.zone_starts_bpm;
+  const editedZones =
+    edits.max_heart_rate_bpm !== undefined ||
+    edits.resting_heart_rate_bpm !== undefined ||
+    edits.zone_model !== undefined ||
+    edits.zone_thresholds_percent !== undefined ||
+    edits.zone_floors_bpm !== undefined;
+  const zoneStarts = invalid || editedZones ? null : view.zone_starts_bpm;
   const highest = view.highest_heart_rate_bpm;
 
+  if (garmin.data?.key_saved && preview.data)
+    return (
+      <GarminComparison
+        view={view}
+        values={values}
+        preview={preview.data}
+        onCancel={() => {
+          preview.reset();
+        }}
+        onApply={(next) => {
+          setEdits((current) => ({ ...current, ...next }));
+          setErrors({});
+          setFailed(false);
+          setCopied(true);
+          preview.reset();
+        }}
+      />
+    );
+
   return (
-    <form noValidate onSubmit={submit} className="grid max-w-2xl gap-8">
+    <form
+      aria-label="Athlete settings"
+      aria-busy={garmin.isPending}
+      noValidate
+      onSubmit={submit}
+      className="grid max-w-2xl gap-8"
+    >
+      {garmin.data?.key_saved && (
+        <div>
+          <Button
+            type="button"
+            disabled={save.isPending || preview.isPending}
+            onClick={() => {
+              save.reset();
+              preview.mutate();
+            }}
+          >
+            {preview.isPending ? "Reading Garmin…" : "Import from Garmin"}
+          </Button>
+          {preview.isError && (
+            <p role="alert" className="mt-3 text-sm">
+              {preview.error instanceof ApiError && preview.error.status === 409
+                ? "Check the Garmin key and wait for any active sync to finish."
+                : preview.error instanceof ApiError && preview.error.status === 429
+                  ? "Garmin reached its request limit. Try again later."
+                  : "Garmin settings could not be read. Try again."}
+            </p>
+          )}
+        </div>
+      )}
+      {copied && (
+        <p role="status" className="border-y border-border py-3">
+          Selected values copied. Review them below and choose Save to keep them.
+        </p>
+      )}
       {save.isSuccess && (
         <p role="status" className="border-y border-border py-4">
           {savedNotice(save.data)}
@@ -128,6 +213,19 @@ export function SettingsForm({ view }: { view: SettingsView }) {
               change("resting_heart_rate_bpm", value);
             }}
           />
+          <NumberField
+            id="threshold_heart_rate_bpm"
+            label="Threshold heart rate"
+            term="Threshold heart rate"
+            suffix="bpm"
+            whole
+            errors={errors}
+            hint="Optional. Kept for reference."
+            value={values.threshold_heart_rate_bpm}
+            onChange={(value) => {
+              change("threshold_heart_rate_bpm", value);
+            }}
+          />
           <Field
             id="trimp_coefficients"
             label="TRIMP coefficients"
@@ -170,8 +268,7 @@ export function SettingsForm({ view }: { view: SettingsView }) {
 
       <Section legend="Zones">
         <p className="-mt-1 max-w-[65ch] text-sm text-muted-foreground">
-          Where each zone starts, as a percentage of {ZONE_MODELS[values.zone_model]}. Zone 1 is everything below zone
-          2.
+          Zone starts use a percentage of {ZONE_MODELS[values.zone_model]} unless you set a fixed start below.
         </p>
         <Field
           id="zone_model"
@@ -218,6 +315,37 @@ export function SettingsForm({ view }: { view: SettingsView }) {
             );
           })}
         </div>
+        <details
+          open={
+            values.zone_floors_bpm.some(Boolean) || Object.keys(errors).some((key) => key.startsWith("zone_floors_bpm"))
+          }
+        >
+          <summary className="cursor-pointer font-medium">Fixed zone starts</summary>
+          <p className="my-3 max-w-[65ch] text-sm text-muted-foreground">
+            A fixed start replaces the percentage for that zone. Clear it to go back. With no fixed start, zone 1 covers
+            everything below zone 2.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {values.zone_floors_bpm.map((floor, i) => (
+              <NumberField
+                key={i}
+                id={fieldKey(["zone_floors_bpm", i])}
+                label={`Zone ${i + 1} fixed start`}
+                term="Heart-rate zone"
+                suffix="bpm"
+                whole
+                errors={errors}
+                value={floor}
+                onChange={(value) => {
+                  change(
+                    "zone_floors_bpm",
+                    values.zone_floors_bpm.map((old, j) => (j === i ? value : old)),
+                  );
+                }}
+              />
+            ))}
+          </div>
+        </details>
       </Section>
 
       <Section legend="Days">
@@ -250,7 +378,7 @@ export function SettingsForm({ view }: { view: SettingsView }) {
       </Section>
 
       <div>
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" disabled={save.isPending || preview.isPending}>
           {save.isPending ? "Saving" : "Save"}
         </Button>
       </div>
@@ -270,6 +398,7 @@ function Section({ legend, children }: { legend: string; children: ReactNode }) 
 type ControlProps = { id: string; name: string; "aria-invalid": boolean; "aria-describedby"?: string };
 
 type FieldProps = {
+  term?: Term;
   id: string;
   label: string;
   suffix?: string;
@@ -301,6 +430,7 @@ function NumberField({
 }
 
 function Field({
+  term,
   id,
   label,
   suffix,
@@ -318,7 +448,10 @@ function Field({
   });
   return (
     <div className="grid content-start gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <span className="flex items-center gap-1">
+        <Label htmlFor={id}>{label}</Label>
+        {term && <MetricInfo term={term} />}
+      </span>
       {suffix ? (
         <span className="flex items-center gap-2">
           {control}

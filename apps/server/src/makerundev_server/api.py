@@ -32,7 +32,7 @@ from makerundev_server.lookups import activity_or_404
 from makerundev_server.performance import COUNTED_SPORTS
 from makerundev_server.performance_store import effort_times
 from makerundev_server.selection import ActivityRange, ActivitySelection, selection
-from makerundev_server.settings import AthleteSettings
+from makerundev_server.settings import ZONE_COUNT, AthleteSettings
 from makerundev_server.store import Store
 from makerundev_server.strava import ACTIVITY_URL
 from makerundev_server.trends import ActivityTrend, TrendFigure, trend
@@ -405,9 +405,10 @@ def _best_effort(distance_m: float, elapsed_s: float) -> BestEffort:
 def _zones(zone_times: Sequence[ZoneTime] | None, boundaries: Sequence[float]) -> list[Zone]:
     if zone_times is None:
         return []
+    offset = int(len(boundaries) == ZONE_COUNT)
     return [
         Zone(
-            name=f"Zone {zone.number}",
+            name="Below zone 1" if zone.number == offset else f"Zone {zone.number - offset}",
             low_bpm=low_bpm,
             high_bpm=high_bpm,
             elapsed_s=zone.seconds,

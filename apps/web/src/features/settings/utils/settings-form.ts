@@ -4,6 +4,8 @@ import type { TrimpCoefficients } from "@/lib/api/model/trimp-coefficients.gen";
 import type { ZoneModel } from "@/lib/api/model/zone-model.gen";
 
 export type SettingsFormValues = {
+  threshold_heart_rate_bpm: string;
+  zone_floors_bpm: string[];
   max_heart_rate_bpm: string;
   resting_heart_rate_bpm: string;
   trimp_coefficients: TrimpCoefficients;
@@ -23,6 +25,8 @@ export function formValues(view: SettingsView): SettingsFormValues {
   const saved = view.settings;
   const chosen = saved ?? view.defaults;
   return {
+    threshold_heart_rate_bpm: String(saved?.threshold_heart_rate_bpm ?? ""),
+    zone_floors_bpm: Array.from({ length: 5 }, (_, i) => String(saved?.zone_floors_bpm?.[i] ?? "")),
     max_heart_rate_bpm: saved ? String(saved.max_heart_rate_bpm) : "",
     resting_heart_rate_bpm: saved ? String(saved.resting_heart_rate_bpm) : "",
     trimp_coefficients: chosen.trimp_coefficients,
@@ -51,6 +55,15 @@ export function parseForm(values: SettingsFormValues): { settings: AthleteSettin
 
   const beats = "Enter a whole number of beats per minute.";
   const settings: AthleteSettings = {
+    threshold_heart_rate_bpm:
+      values.threshold_heart_rate_bpm.trim() === ""
+        ? null
+        : read(["threshold_heart_rate_bpm"], values.threshold_heart_rate_bpm, beats, true),
+    zone_floors_bpm: values.zone_floors_bpm.some((v) => v.trim())
+      ? values.zone_floors_bpm.map((text, index) =>
+          text.trim() === "" ? null : read(["zone_floors_bpm", index], text, beats, true),
+        )
+      : null,
     max_heart_rate_bpm: read(["max_heart_rate_bpm"], values.max_heart_rate_bpm, beats, true),
     resting_heart_rate_bpm: read(["resting_heart_rate_bpm"], values.resting_heart_rate_bpm, beats, true),
     trimp_coefficients: values.trimp_coefficients,

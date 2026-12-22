@@ -43,7 +43,10 @@ def test_a_same_origin_or_header_less_write_goes_through(tmp_path, headers):
     response = client.put("/api/settings", json=SETTINGS, headers=headers)
 
     assert response.status_code == 200
-    assert client.get("/api/settings").json()["settings"] == SETTINGS
+    assert client.get("/api/settings").json()["settings"] == SETTINGS | {
+        "threshold_heart_rate_bpm": None,
+        "zone_floors_bpm": None,
+    }
 
 
 def test_another_site_cannot_start_a_strava_connection(tmp_path):

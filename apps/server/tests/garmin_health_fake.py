@@ -5,6 +5,8 @@ import httpx2
 
 class FakeHealth:
     def __init__(self):
+        self.zones = []
+        self.previous_weight = None
         self.days: dict[str, dict] = {}
         self.calls: list[tuple[str, str, str]] = []
         self.empty_hrv = False
@@ -13,6 +15,9 @@ class FakeHealth:
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         url = request.url
         path = url.path
+        if path == "/biometric-service/heartRateZones/v2":
+            assert url.params["generateDefaults"] == "false"
+            return httpx2.Response(200, json=self.zones)
         sources = {
             "/usersummary-service/v2/dailysummaries": "summary",
             "/sleep-service/sleep/dailySleepSummariesByDate": "sleep",
@@ -36,6 +41,10 @@ class FakeHealth:
             for day, fields in self.days.items()
             if start <= day <= end and source in fields
         ]
+        if source == "weight" and self.previous_weight:
+            return httpx2.Response(
+                200, json={"dailyWeightSummaries": rows, "previousDateWeight": self.previous_weight}
+            )
         envelope = {"summary": "data", "hrv": "hrvSummaries", "weight": "dailyWeightSummaries"}.get(
             source
         )

@@ -14,6 +14,8 @@ function settingsIn(timezone: string | null) {
       timezone === null
         ? null
         : {
+            threshold_heart_rate_bpm: null,
+            zone_floors_bpm: null,
             max_heart_rate_bpm: 190,
             resting_heart_rate_bpm: 50,
             trimp_coefficients: "male",

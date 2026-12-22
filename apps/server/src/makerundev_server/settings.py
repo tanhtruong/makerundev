@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
+from makerundev import format
 from makerundev.metrics import (
     BANISTER_FEMALE,
     BANISTER_MALE,
@@ -57,15 +58,28 @@ class AthleteSettings:
     zone_model: ZoneModel = DEFAULT_ZONE_MODEL
     zone_thresholds: tuple[float, ...] = field(default=DEFAULT_ZONE_THRESHOLDS)
     body_mass_kg: float | None = None
+    threshold_hr: int | None = None
+    zone_floors_bpm: tuple[int | None, ...] | None = None
 
     @property
     def coefficients(self) -> tuple[float, float]:
         return COEFFICIENTS[self.trimp_coefficients]
 
     def zone_boundaries_bpm(self) -> list[float]:
-        return zone_boundaries_bpm(
+        boundaries = zone_boundaries_bpm(
             self.zone_thresholds, self.zone_model, self.max_hr, self.resting_hr
         )
+
+        if self.zone_floors_bpm:
+            for index, value in enumerate(self.zone_floors_bpm[1:]):
+                if value is not None:
+                    boundaries[index] = value
+            if (first := self.zone_floors_bpm[0]) is not None:
+                boundaries.insert(0, first)
+        return boundaries
+
+    def zone_starts(self) -> list[int]:
+        return format.zone_starts(self.zone_boundaries_bpm()[-(ZONE_COUNT - 1) :])
 
     def trimp_inputs(self) -> tuple[int, int, TrimpCoefficients]:
         return self.max_hr, self.resting_hr, self.trimp_coefficients
@@ -104,4 +118,32 @@ def rule_errors(
         if previous is not None and threshold <= previous:
             errors[(ZONE_THRESHOLDS, index)] = "Each zone must start above the one before it."
         previous = threshold
+    return errors
+
+
+def fixed_zone_errors(settings: AthleteSettings) -> dict[Location, str]:
+    errors: dict[Location, str] = {}
+    if (
+        settings.threshold_hr is not None
+        and not settings.resting_hr < settings.threshold_hr <= settings.max_hr
+    ):
+        errors[("threshold_heart_rate_bpm",)] = (
+            "Enter a threshold above resting heart rate and at or below max heart rate."
+        )
+    floors = settings.zone_floors_bpm
+    if floors:
+        starts = [floors[0] or 0, *settings.zone_starts()]
+        for index, value in enumerate(floors):
+            if value is None:
+                continue
+            if not 0 < value <= settings.max_hr:
+                errors[("zone_floors_bpm", index)] = (
+                    "Enter a positive heart rate at or below max heart rate."
+                )
+            elif (index > 0 and value <= starts[index - 1]) or (
+                index < ZONE_COUNT - 1 and value >= starts[index + 1]
+            ):
+                errors[("zone_floors_bpm", index)] = (
+                    "Each fixed start must fall between the surrounding zone starts."
+                )
     return errors

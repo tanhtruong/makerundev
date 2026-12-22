@@ -1,6 +1,7 @@
 import datetime as dt
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 from fastapi import FastAPI
 from pydantic import BaseModel
@@ -30,6 +31,21 @@ class SyncStatus(BaseModel):
 
 
 _worker_lock = threading.Lock()
+
+
+@contextmanager
+def foreground_worker(app: FastAPI, name: str) -> Iterator[bool]:
+    with _worker_lock:
+        running = getattr(app.state, name, None)
+        acquired = running is None or not running.is_alive()
+        if acquired:
+            setattr(app.state, name, threading.current_thread())
+    try:
+        yield acquired
+    finally:
+        if acquired:
+            with _worker_lock:
+                setattr(app.state, name, None)
 
 
 def run_in_background(

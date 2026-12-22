@@ -702,7 +702,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AthleteSettings"
+                "$ref": "#/components/schemas/SettingsInput"
               }
             }
           },
@@ -998,6 +998,57 @@
           },
           "409": {
             "description": "No Garmin key or a sync is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/garmin/settings": {
+      "post": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Preview Garmin Settings",
+        "operationId": "previewGarminSettings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminSettingsPreview"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No Garmin key or a sync is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Garmin request limit reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Garmin settings could not be read",
             "content": {
               "application/json": {
                 "schema": {
@@ -2091,6 +2142,40 @@
       },
       "AthleteSettings": {
         "properties": {
+          "threshold_heart_rate_bpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Heart Rate Bpm"
+          },
+          "zone_floors_bpm": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array",
+                "maxItems": 5,
+                "minItems": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Floors Bpm"
+          },
           "max_heart_rate_bpm": {
             "type": "integer",
             "title": "Max Heart Rate Bpm"
@@ -2132,6 +2217,8 @@
         },
         "type": "object",
         "required": [
+          "threshold_heart_rate_bpm",
+          "zone_floors_bpm",
           "max_heart_rate_bpm",
           "resting_heart_rate_bpm",
           "trimp_coefficients",
@@ -2380,6 +2467,101 @@
         ],
         "title": "GarminKey"
       },
+      "GarminSettingsPreview": {
+        "properties": {
+          "sport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GarminZoneSport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_heart_rate_bpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Heart Rate Bpm"
+          },
+          "resting_heart_rate_bpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resting Heart Rate Bpm"
+          },
+          "threshold_heart_rate_bpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Heart Rate Bpm"
+          },
+          "zone_floors_bpm": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Zone Floors Bpm"
+          },
+          "body_mass_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Mass Kg"
+          },
+          "weight_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sport",
+          "max_heart_rate_bpm",
+          "resting_heart_rate_bpm",
+          "threshold_heart_rate_bpm",
+          "zone_floors_bpm",
+          "body_mass_kg",
+          "weight_date"
+        ],
+        "title": "GarminSettingsPreview"
+      },
       "GarminStatus": {
         "properties": {
           "key_saved": {
@@ -2403,6 +2585,17 @@
           "sync"
         ],
         "title": "GarminStatus"
+      },
+      "GarminZoneSport": {
+        "type": "string",
+        "enum": [
+          "RUNNING",
+          "DEFAULT",
+          "CYCLING",
+          "SWIMMING",
+          "ROWING"
+        ],
+        "title": "GarminZoneSport"
       },
       "HTTPValidationError": {
         "properties": {
@@ -4466,6 +4659,93 @@
           "timezone"
         ],
         "title": "SettingsDefaults"
+      },
+      "SettingsInput": {
+        "properties": {
+          "threshold_heart_rate_bpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Heart Rate Bpm"
+          },
+          "zone_floors_bpm": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array",
+                "maxItems": 5,
+                "minItems": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Floors Bpm"
+          },
+          "max_heart_rate_bpm": {
+            "type": "integer",
+            "title": "Max Heart Rate Bpm"
+          },
+          "resting_heart_rate_bpm": {
+            "type": "integer",
+            "title": "Resting Heart Rate Bpm"
+          },
+          "trimp_coefficients": {
+            "$ref": "#/components/schemas/TrimpCoefficients"
+          },
+          "zone_model": {
+            "$ref": "#/components/schemas/ZoneModel"
+          },
+          "zone_thresholds_percent": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Zone Thresholds Percent"
+          },
+          "body_mass_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Mass Kg"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_heart_rate_bpm",
+          "resting_heart_rate_bpm",
+          "trimp_coefficients",
+          "zone_model",
+          "zone_thresholds_percent",
+          "body_mass_kg",
+          "timezone"
+        ],
+        "title": "SettingsInput"
       },
       "SettingsSaved": {
         "properties": {
