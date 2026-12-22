@@ -23,3 +23,11 @@
 **Climb** (elevation gain) - Ascent with altitude noise filtered out: a rise or fall counts only once it reaches 3 m from the last turning point.
 
 **Descent** - Total metres lost in elevation. Like climb, a fall counts once it reaches 3 m from the last turning point.
+
+**Pool length** - One crossing of the pool. The watch records the pool size in metres and the stroke used on each crossing. A rest between lengths adds no distance.
+
+**Swim time** - Time on the timer during active pool lengths. When a length has no timer reading, its elapsed time counts instead. A rest shows its own elapsed time and adds nothing to swim time.
+
+**Swim pace** - Time to swim 100 m at the speed of a length or the whole swim. Divide swim time by the distance of the active lengths in metres and multiply by 100. Without a known pool size there is no pace.
+
+**Stroke count** - The watch's count of strokes during a pool length. The swim total includes every active length and is absent if any count is missing.

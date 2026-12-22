@@ -29,6 +29,7 @@ function signedFixed(value: number, digits: number): string {
 export type Metric =
   | "distance"
   | "duration"
+  | "swim_pace"
   | "pace"
   | "speed"
   | "heart_rate"
@@ -62,6 +63,7 @@ export type Metric =
 export const UNITS: Record<Metric, string | null> = {
   distance: "km",
   duration: null,
+  swim_pace: "min/100 m",
   pace: "min/km",
   speed: "km/h",
   heart_rate: "bpm",
@@ -96,6 +98,7 @@ export const UNITS: Record<Metric, string | null> = {
 const SUFFIXES: Record<Metric, string> = {
   distance: " km",
   duration: "",
+  swim_pace: " /100 m",
   pace: " /km",
   speed: " km/h",
   heart_rate: " bpm",

@@ -97,6 +97,25 @@ class LapIntensity(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class SwimLength:
+    is_rest: bool
+    stroke: str | None
+    stroke_count: int | None
+    duration_s: float | None
+    pace_s_per_100m: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class PoolSwim:
+    pool_length_m: float | None
+    active_lengths: int
+    stroke_count: int | None
+    active_s: float | None
+    pace_s_per_100m: float | None
+    lengths: tuple[SwimLength, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class DeviceFigures:
     aerobic_training_effect: float | None
     anaerobic_training_effect: float | None
@@ -185,6 +204,7 @@ class Activity:
     sensors: tuple[Sensor, ...] = ()
     workout: Workout | None = None
     device_figures: DeviceFigures | None = None
+    pool_swim: PoolSwim | None = None
 
     @classmethod
     def from_rows(
@@ -200,6 +220,7 @@ class Activity:
         sensors: tuple[Sensor, ...] = (),
         workout: Workout | None = None,
         device_figures: DeviceFigures | None = None,
+        pool_swim: PoolSwim | None = None,
     ) -> "Activity":
         records = normalize_records(rows)
         first: dt.datetime = records["timestamp"][0]
@@ -211,6 +232,7 @@ class Activity:
             device=device,
             laps=tuple(sorted(laps, key=lambda lap: lap.start_time)),
             name=name,
+            pool_swim=pool_swim,
             device_figures=device_figures,
             workout=workout,
             sensors=sensors,

@@ -50,6 +50,10 @@ def duration(seconds: float | None) -> str:
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
 
 
+def swim_pace(seconds_per_100m: float | None) -> str:
+    return "-" if seconds_per_100m is None else f"{duration(seconds_per_100m)} /100 m"
+
+
 def pace(seconds_per_km: float | None, unit: Unit = Unit.KM) -> str:
     if seconds_per_km is None:
         return "-"

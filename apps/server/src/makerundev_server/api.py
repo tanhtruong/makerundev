@@ -15,6 +15,7 @@ from makerundev.model import (
     LapIntensity,
     LapTrigger,
     Pause,
+    PoolSwim,
     Sensor,
     SourceFormat,
     WorkoutTarget,
@@ -204,6 +205,7 @@ class ActivityDetail(ActivitySummary):
     laps: list[Lap]
     device_figures: DeviceFigures | None
     workout: WorkoutPlan | None
+    pool_swim: PoolSwim | None
     sensors: tuple[Sensor, ...]
     pauses: tuple[Pause, ...]
     best_efforts: list[BestEffort]
@@ -488,6 +490,7 @@ def _detail(
         if activity.workout
         else None,
         sensors=activity.sensors,
+        pool_swim=activity.pool_swim,
         pauses=activity.pauses,
         laps=[
             Lap(

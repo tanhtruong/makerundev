@@ -1,6 +1,10 @@
 export const TERMS = [
   "Distance",
   "Moving time",
+  "Pool length",
+  "Swim time",
+  "Swim pace",
+  "Stroke count",
   "Elapsed time",
   "Pace",
   "Speed",

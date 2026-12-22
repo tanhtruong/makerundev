@@ -75,6 +75,7 @@ export function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
     laps: [],
     workout: null,
     device_figures: null,
+    pool_swim: null,
     sensors: [],
     pauses: [],
     pause_markers: [],

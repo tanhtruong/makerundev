@@ -51,6 +51,7 @@ const CASES = JSON.parse(
 const FIGURES = {
   distance,
   duration,
+  swim_pace: duration,
   pace,
   speed,
   heart_rate: heartRate,
