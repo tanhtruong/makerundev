@@ -8,6 +8,7 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ### Added
 
+- The activity page groups the device's aerobic and anaerobic training effects, exercise load and calories when the FIT session reports them. The same values appear in `Activity.device_figures` and `GET /api/activities/{id}`. Exercise load leaves TRIMP and daily training load unchanged. Back up the data directory before upgrading to migration `0020`.
 - A structured workout in a FIT recording appears above the laps, with the steps, repeats, time or distance and target ranges the device supplied. `Activity.workout` and `GET /api/activities/{id}` carry the plan. Unsupported end conditions and targets stay blank. Back up the data directory before upgrading to migration `0019`.
 - FIT imports list connected sensors once each, with their type, name and last reported battery status in `GET /api/activities/{id}`. The watch and sensors use the supplied product name when the FIT profile has no name for the model. Serial numbers and ANT identifiers stay out of the response. Back up the data directory before upgrading to migration `0018`.
 - FIT imports keep timer pauses and lap triggers and intensities. TCX laps keep their trigger and intensity too. `GET /api/activities/{id}` returns these alongside the existing figures. Pauses describe what the watch recorded and leave moving time unchanged. Back up the data directory before upgrading to migration `0017`.

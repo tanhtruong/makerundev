@@ -26,6 +26,9 @@ Chart axis ticks are scale marks, not figures, and go through none of these form
 | `respiration_rate` | respiration rate | breaths/min | 27.5 breaths/min | 1 decimal | none |
 | `cadence` | running and walking cadence | steps/min | 172 steps/min | whole steps per minute | none |
 | `cycling_cadence` | cycling cadence | rpm | 84 rpm | whole revolutions per minute | none |
+| `training_effect` | device aerobic and anaerobic training effects | none | 3.7 | 1 decimal | none |
+| `exercise_load` | device exercise load | none | 84 | whole number | none |
+| `calories` | device calories | kcal | 317 kcal | whole kilocalories | none |
 | `vdot` | VDOT | none | 52.2 | 1 decimal | none |
 | `zone_share` | share of time in a heart-rate zone | % | 42% | whole percent | none |
 | `distance_name` | best-effort distances | none | Half marathon | its name, a whole number of miles, or up to 6 significant digits in m below 1 km and km from 1 km | none |

@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   calendarDay,
+  trainingEffect,
+  calories,
+  exerciseLoad,
   cadence,
   cyclingCadence,
   decoupling,
@@ -63,6 +66,9 @@ const FIGURES = {
   respiration_rate: respirationRate,
   cadence,
   cycling_cadence: cyclingCadence,
+  training_effect: trainingEffect,
+  exercise_load: exerciseLoad,
+  calories,
   vdot,
   zone_share: zoneShare,
   distance_name: distanceName,

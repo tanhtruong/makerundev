@@ -47,6 +47,9 @@ export type Metric =
   | "respiration_rate"
   | "cadence"
   | "cycling_cadence"
+  | "training_effect"
+  | "exercise_load"
+  | "calories"
   | "vdot"
   | "zone_share"
   | "distance_name"
@@ -74,6 +77,9 @@ export const UNITS: Record<Metric, string | null> = {
   respiration_rate: "breaths/min",
   cadence: "steps/min",
   cycling_cadence: "rpm",
+  training_effect: null,
+  exercise_load: null,
+  calories: "kcal",
   vdot: null,
   zone_share: "%",
   distance_name: null,
@@ -102,6 +108,9 @@ const SUFFIXES: Record<Metric, string> = {
   respiration_rate: " breaths/min",
   cadence: " steps/min",
   cycling_cadence: " rpm",
+  training_effect: "",
+  exercise_load: "",
+  calories: " kcal",
   vdot: "",
   zone_share: "%",
   distance_name: "",
@@ -198,12 +207,16 @@ export const verticalRatio = oneDecimal;
 export const groundContactBalance = oneDecimal;
 export const respirationRate = oneDecimal;
 export const vdot = oneDecimal;
+export const trainingEffect = oneDecimal;
 
-export function cadence(value: number | null): string {
+function wholeNumber(value: number | null): string {
   return orMissing(value, (shown) => fixed(shown, 0));
 }
 
-export const cyclingCadence = cadence;
+export const exerciseLoad = wholeNumber;
+export const calories = wholeNumber;
+export const cadence = wholeNumber;
+export const cyclingCadence = wholeNumber;
 
 export function zoneShare(share: number): string {
   return fixed(share, 0, 2);
