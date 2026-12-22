@@ -47,6 +47,22 @@
       { "args": [null], "shows": "-" }
     ]
   },
+  "hrv": {
+    "unit": "ms",
+    "cases": [{ "args": [62.5], "shows": "62 ms" }, { "args": [null], "shows": "-" }]
+  },
+  "health_score": {
+    "unit": null,
+    "cases": [{ "args": [0], "shows": "0" }, { "args": [37.5], "shows": "38" }, { "args": [null], "shows": "-" }]
+  },
+  "vo2_max": {
+    "unit": "mL/kg/min",
+    "cases": [{ "args": [52.35], "shows": "52.4 mL/kg/min" }, { "args": [null], "shows": "-" }]
+  },
+  "weight": {
+    "unit": "kg",
+    "cases": [{ "args": [68.25], "shows": "68.2 kg" }, { "args": [null], "shows": "-" }]
+  },
   "speed": {
     "unit": "km/h",
     "cases": [

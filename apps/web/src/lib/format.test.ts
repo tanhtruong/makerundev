@@ -4,6 +4,10 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  hrv,
+  healthScore,
+  vo2Max,
+  weight,
   calendarDay,
   trainingEffect,
   calories,
@@ -54,6 +58,10 @@ const FIGURES = {
   swim_pace: duration,
   pace,
   speed,
+  hrv,
+  health_score: healthScore,
+  vo2_max: vo2Max,
+  weight,
   heart_rate: heartRate,
   metres,
   trimp,

@@ -10,9 +10,11 @@ from sqlalchemy.orm import Session
 from makerundev_server.api import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, Problem, operation_id
 from makerundev_server.db import HealthDayRow
 from makerundev_server.garmin import GarminClient
-from makerundev_server.health_sync import HealthSync, Outcome, progress
+from makerundev_server.health_sync import HealthSync, Outcome, local_today, progress
+from makerundev_server.health_trends import HealthTrends, recorded, trends
 from makerundev_server.store import Store
 from makerundev_server.sync_api import run_in_background
+from makerundev_server.training import DEFAULT_RANGE, Range
 from makerundev_server.training_load import Clock
 
 
@@ -34,6 +36,7 @@ class HealthPage(BaseModel):
 
 
 class HealthStatus(BaseModel):
+    available: bool
     syncing: bool
     requests: int
     remaining: int
@@ -46,6 +49,12 @@ def router(
     store: Store, transport: httpx2.BaseTransport | None, pause: float, clock: Clock
 ) -> APIRouter:
     api = APIRouter(prefix="/api", generate_unique_id_function=operation_id)
+
+    @api.get("/health/trends", tags=["health"])
+    def get_health_trends(response: Response, days: Range = DEFAULT_RANGE) -> HealthTrends:
+        response.headers["Cache-Control"] = "no-store"
+        with Session(store.engine) as session:
+            return trends(session, local_today(store, clock), days)
 
     @api.get("/health", tags=["health"])
     def list_health(
@@ -66,7 +75,10 @@ def router(
 
     def status() -> HealthStatus:
         state = progress(store.garmin.connection())
+        with Session(store.engine) as session:
+            available = session.scalar(select(recorded(local_today(store, clock)).exists()))
         return HealthStatus(
+            available=bool(available),
             syncing=state.run_id is not None,
             requests=state.requests,
             remaining=len(state.pending),

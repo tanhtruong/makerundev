@@ -7,6 +7,7 @@
 import type { HealthStatusOutcome } from "./health-status-outcome.gen";
 
 export interface HealthStatus {
+  available: boolean;
   syncing: boolean;
   requests: number;
   remaining: number;

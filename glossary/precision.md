@@ -9,6 +9,10 @@ Chart axis ticks are scale marks, not figures, and go through none of these form
 | `distance` | distance, split and lap distance | km | 8.35 km | 2 decimals; mi in the CLI with `--units mi` | none |
 | `duration` | moving, elapsed, best effort and zone time | none | 1:02:33 | whole seconds, m:ss under an hour, h:mm:ss from an hour | none |
 | `swim_pace` | swim pace | min/100 m | 1:34 /100 m | whole seconds per 100 m, as `duration` | none |
+| `hrv` | overnight HRV | ms | 68 ms | whole milliseconds | none |
+| `health_score` | Body Battery, stress | none | 64 | whole points | none |
+| `vo2_max` | Garmin VO2 max | mL/kg/min | 52.3 mL/kg/min | 1 decimal | none |
+| `weight` | Garmin weight | kg | 68.2 kg | 1 decimal | none |
 | `pace` | pace, grade-adjusted pace, critical speed, split, lap and best effort pace | min/km | 5:45 /km | whole seconds per km, as `duration`; per mile in the CLI with `--units mi` | none |
 | `speed` | speed, split speed, elapsed speed | km/h | 29.5 km/h | 1 decimal of the decimal speed in m/s times 3.6 exactly, so 7.125 m/s is 25.65 km/h and shows as 25.6 km/h; mph in the CLI with `--units mi` | none |
 | `heart_rate` | heart rate, zone starts | bpm | 152 bpm | whole bpm | none |

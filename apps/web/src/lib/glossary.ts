@@ -1,4 +1,13 @@
 export const TERMS = [
+  "Garmin sleep",
+  "Garmin overnight HRV",
+  "Garmin resting heart rate",
+  "Garmin Body Battery high",
+  "Garmin Body Battery low",
+  "Garmin average stress",
+  "Garmin VO2 max",
+  "Garmin weight",
+  "Recent baseline",
   "Distance",
   "Moving time",
   "Pool length",
@@ -63,6 +72,7 @@ export type Term = (typeof TERMS)[number];
 export const ESTIMATES: ReadonlySet<Term> = new Set<Term>([
   "Grade-adjusted pace",
   "VDOT",
+  "Garmin VO2 max",
   "Critical speed",
   "D′",
   "Form power",

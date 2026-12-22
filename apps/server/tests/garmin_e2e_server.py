@@ -74,4 +74,8 @@ def create() -> FastAPI:
     def release() -> None:
         released.set()
 
+    @app.post("/e2e/garmin/hold-health", include_in_schema=False)
+    def hold_health() -> None:
+        fake.health.after_read = lambda: len(fake.health.calls) == 2 and released.wait(timeout=60)
+
     return app

@@ -32,6 +32,10 @@ export type Metric =
   | "swim_pace"
   | "pace"
   | "speed"
+  | "hrv"
+  | "health_score"
+  | "vo2_max"
+  | "weight"
   | "heart_rate"
   | "metres"
   | "trimp"
@@ -66,6 +70,10 @@ export const UNITS: Record<Metric, string | null> = {
   swim_pace: "min/100 m",
   pace: "min/km",
   speed: "km/h",
+  hrv: "ms",
+  health_score: null,
+  vo2_max: "mL/kg/min",
+  weight: "kg",
   heart_rate: "bpm",
   metres: "m",
   trimp: null,
@@ -101,6 +109,10 @@ const SUFFIXES: Record<Metric, string> = {
   swim_pace: " /100 m",
   pace: " /km",
   speed: " km/h",
+  hrv: " ms",
+  health_score: "",
+  vo2_max: " mL/kg/min",
+  weight: " kg",
   heart_rate: " bpm",
   metres: " m",
   trimp: "",
@@ -228,6 +240,10 @@ function wholeNumber(value: number | null): string {
   return orMissing(value, (shown) => fixed(shown, 0));
 }
 
+export const hrv = wholeNumber;
+export const healthScore = wholeNumber;
+export const vo2Max = oneDecimal;
+export const weight = oneDecimal;
 export const exerciseLoad = wholeNumber;
 export const calories = wholeNumber;
 export const cadence = wholeNumber;

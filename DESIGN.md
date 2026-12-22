@@ -206,9 +206,9 @@ Quiet and functional. They sit beside data and never outshout it. There is no fi
 - **Focus:** a 2px ring in Track Ink, offset 2px (global).
 
 ### Navigation
-- **Style:** the tartan top bar, with the wordmark and links in Lane White at Body size, weight 500, spaced 24px apart from `sm`.
+- **Style:** the tartan top bar, with the wordmark and links in Lane White at Body size, weight 500, spaced 24px apart from `lg` and 20px from `md`. Below `md`, use Barlow Semi Condensed 600 at 14px and 12px gaps to fit seven destinations.
 - **States:** the active link carries a 2px Lane White underline. Hover shows the same underline at 60%. Focus outlines are Lane White on the bar.
-- **Mobile:** the links sit in one row under the wordmark, spaced 20px apart. Below `sm`, Training load reads Load, and screen readers still hear Training load.
+- **Mobile:** the links sit in one row under the wordmark at 14px, spaced 8px apart. Below `sm`, Training load reads Load, and screen readers still hear Training load.
 - **Touch:** every link's tap area is 40px tall, reaching past its text into the bar without moving the text or the underline.
 - **Lane line:** the bar ends in a 3px Lane White line and then a 6px band of tartan.
 
@@ -251,7 +251,7 @@ Rows above the activity table, closed by a Hairline rule. Each row starts with a
 - **No matches:** "No activities match these filters." with a link that clears them, in the empty-state block.
 
 ### Line chart
-- **Marks:** 2px series lines with no dots; a hovered day gets a dot on each line.
+- **Marks:** 2px series lines with no dots; a hovered day gets a dot on each line. An isolated health reading has a dot at rest so it remains visible between two gaps.
 - **Axes:** no axis lines or tick marks. The value axis sits left, 40px wide: at most five ticks on round values (pace on the clock), each on a Hairline grid line, inside the API's range, never auto-scaled; a pace range narrower than 60 s/km widens to 60 s/km around its middle, so rounding never reads as noise. Tick labels are Stand Grey figures; the caption names the unit. Distances tick on round kilometres from 0, at least 48px apart. Dates tick monthly ("Jan", the year on the first tick and January), then by quarter, half year or year. Pace runs upside down; its caption says "30 s average", which opens the Pace chart definition, and "↑ faster". A ride draws speed instead: higher is faster, so it is not reversed and has no "↑ faster"; it ticks on round km/h, a range narrower than 5 km/h widens to 5 km/h around its middle, and its "30 s average" opens the Speed chart definition.
 - **Labels:** with two or more series, a legend above and a direct label at each line's end; the upper series' label sits above the lower one's. A single series is named by the caption alone.
 - **Hover:** a 1px ink crosshair and a tooltip with a 1px Start Line Ink border on the ground, listing the day and every value, the series named in Stand Grey with a short line in its colour and the figure in Track Ink. The tooltip sits beside the crosshair at the top of the plot, on its left once the crosshair passes the middle.

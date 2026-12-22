@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as GarminRouteImport } from './routes/garmin'
+import { Route as HealthRouteImport } from './routes/health'
 import { Route as LoadRouteImport } from './routes/load'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StravaRouteImport } from './routes/strava'
@@ -25,6 +26,11 @@ const IndexRoute = IndexRouteImport.update({
 const GarminRoute = GarminRouteImport.update({
   id: '/garmin',
   path: '/garmin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthRoute = HealthRouteImport.update({
+  id: '/health',
+  path: '/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoadRoute = LoadRouteImport.update({
@@ -56,6 +62,7 @@ const ActivitiesActivityIdRoute = ActivitiesActivityIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/garmin': typeof GarminRoute
+  '/health': typeof HealthRoute
   '/load': typeof LoadRoute
   '/settings': typeof SettingsRoute
   '/strava': typeof StravaRoute
@@ -65,6 +72,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/garmin': typeof GarminRoute
+  '/health': typeof HealthRoute
   '/load': typeof LoadRoute
   '/settings': typeof SettingsRoute
   '/strava': typeof StravaRoute
@@ -75,6 +83,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/garmin': typeof GarminRoute
+  '/health': typeof HealthRoute
   '/load': typeof LoadRoute
   '/settings': typeof SettingsRoute
   '/strava': typeof StravaRoute
@@ -86,6 +95,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/garmin'
+    | '/health'
     | '/load'
     | '/settings'
     | '/strava'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/garmin'
+    | '/health'
     | '/load'
     | '/settings'
     | '/strava'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/garmin'
+    | '/health'
     | '/load'
     | '/settings'
     | '/strava'
@@ -114,6 +126,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   GarminRoute: typeof GarminRoute
+  HealthRoute: typeof HealthRoute
   LoadRoute: typeof LoadRoute
   SettingsRoute: typeof SettingsRoute
   StravaRoute: typeof StravaRoute
@@ -135,6 +148,13 @@ declare module '@tanstack/react-router' {
       path: '/garmin'
       fullPath: '/garmin'
       preLoaderRoute: typeof GarminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health': {
+      id: '/health'
+      path: '/health'
+      fullPath: '/health'
+      preLoaderRoute: typeof HealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/load': {
@@ -178,6 +198,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   GarminRoute: GarminRoute,
+  HealthRoute: HealthRoute,
   LoadRoute: LoadRoute,
   SettingsRoute: SettingsRoute,
   StravaRoute: StravaRoute,

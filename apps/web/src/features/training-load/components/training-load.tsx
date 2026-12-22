@@ -1,7 +1,7 @@
 import { keepPreviousData, type UseQueryResult } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { DayRangeNav } from "@/components/day-range-nav";
 import { Page, PageHeading } from "@/components/layouts/page";
 import { MetricTerm } from "@/components/metric-term";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { PerformanceSummary } from "@/features/training-load/components/performa
 import { Figure, Figures, SectionHeading } from "@/features/training-load/components/figures";
 import { activityCount } from "@/features/training-load/utils/count";
 import { shownForm } from "@/features/training-load/utils/form";
-import { apiDays, LOAD_RANGES, type LoadRange, rangeLabel } from "@/features/training-load/utils/ranges";
+import { apiDays, type LoadRange } from "@/lib/day-ranges";
 import { useGetTrainingLoad } from "@/lib/api/endpoints/training-load/training-load.gen";
 import type { Load } from "@/lib/api/model/load.gen";
 import type { TrainingLoad as TrainingLoadData } from "@/lib/api/model/training-load.gen";
@@ -92,7 +92,7 @@ function LoadSection({
   }
   return (
     <>
-      <RangeNav range={range} />
+      <DayRangeNav range={range} to="/load" />
       <div aria-busy={loading} className="transition-opacity duration-150 aria-busy:opacity-60">
         <Figures columns={4}>
           <Figure label={<MetricTerm term="Fitness" />} value={trainingLoad(load.today.fitness)} />
@@ -110,24 +110,6 @@ function LoadSection({
         <LoadWeeks weeks={load.weeks} />
       </div>
     </>
-  );
-}
-
-function RangeNav({ range }: { range: LoadRange }) {
-  return (
-    <nav aria-label="Range" className="mb-6 flex flex-wrap gap-x-5 gap-y-1">
-      {LOAD_RANGES.map((option) => (
-        <Link
-          key={option}
-          to="/load"
-          search={{ days: option }}
-          aria-current={option === range ? "page" : undefined}
-          className="border-b-2 border-transparent py-1 font-medium whitespace-nowrap text-muted-foreground hover:border-rule/40 hover:text-foreground aria-[current=page]:border-rule aria-[current=page]:text-foreground"
-        >
-          {rangeLabel(option)}
-        </Link>
-      ))}
-    </nav>
   );
 }
 
