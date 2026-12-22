@@ -24,6 +24,15 @@ describe("valueTicks", () => {
 });
 
 describe("clockTicks", () => {
+  it("marks the hours of an all-day activity without crowding the axis", () => {
+    expect(clockTicks(0, 9 * 3600, 5).map((tick) => tick.label)).toEqual([
+      "0:00",
+      "2:00:00",
+      "4:00:00",
+      "6:00:00",
+      "8:00:00",
+    ]);
+  });
   it("steps pace on the clock and reads it as minutes and seconds", () => {
     expect(clockTicks(268.3, 334.9, 4)).toEqual([
       { value: 270, label: "4:30" },

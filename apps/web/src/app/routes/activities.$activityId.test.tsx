@@ -67,6 +67,7 @@ function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
     pause_markers: [],
     best_efforts: [],
     zones: [],
+    series_axis: "distance",
     series: [],
     series_bounds: { ...noSensors, pace_s_per_km: null, speed_mps: null, heart_rate_bpm: null, altitude_m: null },
     pace_window_s: 30,
@@ -103,12 +104,12 @@ function settingsIn(timezone: string | null) {
   return http.get("/api/settings", () => HttpResponse.json(view));
 }
 
-function renderActivity(activity: ActivityDetail, timezone: string | null) {
+function renderActivity(activity: ActivityDetail, timezone: string | null, url = "/activities/7") {
   server.use(
     http.get("/api/activities/7", () => HttpResponse.json(activity)),
     settingsIn(timezone),
   );
-  const router = createAppRouter(createMemoryHistory({ initialEntries: ["/activities/7"] }));
+  const router = createAppRouter(createMemoryHistory({ initialEntries: [url] }));
   render(
     <AppProvider>
       <RouterProvider router={router} />
@@ -329,6 +330,7 @@ describe("the activity page", () => {
         series: [8, 8.5, 9].map((speed, index) => ({
           ...noSensors,
           distance_m: index * 100,
+          moving_s: index * 30,
           elapsed_s: index * 12,
           pace_s_per_km: 1000 / speed,
           speed_mps: speed,
@@ -353,6 +355,35 @@ describe("the activity page", () => {
     expect(screen.queryByText(/\/km/)).toBeNull();
   });
 
+  it("marks the available clock when a shared link requests moving time without any movement", async () => {
+    renderActivity(
+      detail({
+        moving_s: 0,
+        series_axis: "elapsed",
+        series: [0, 40].map((elapsed_s) => ({
+          ...noSensors,
+          elapsed_s,
+          moving_s: 0,
+          distance_m: elapsed_s,
+          heart_rate_bpm: 120,
+          altitude_m: null,
+          pace_s_per_km: null,
+          speed_mps: null,
+        })),
+        series_bounds: {
+          ...noSensors,
+          heart_rate_bpm: { low: 120, high: 120 },
+          altitude_m: null,
+          pace_s_per_km: null,
+          speed_mps: null,
+        },
+      }),
+      null,
+      "/activities/7?axis=time",
+    );
+    expect(await screen.findByRole("link", { name: "Elapsed time" })).toHaveAttribute("aria-current", "page");
+  });
+
   it("steps every chart's crosshair and readouts from the keyboard, keeping the point between charts", async () => {
     const user = userEvent.setup();
     renderActivity(
@@ -360,10 +391,11 @@ describe("the activity page", () => {
         sport: "running",
         is_running: true,
         shows_speed: false,
-        pause_markers: [{ distance_m: 230, elapsed_s: 69, duration_s: 15 }],
+        pause_markers: [{ distance_m: 230, moving_s: 69, elapsed_s: 69, duration_s: 15 }],
         series: Array.from({ length: 21 }, (_, index) => ({
           ...noSensors,
           distance_m: index * 100,
+          moving_s: index * 30,
           elapsed_s: index * 30,
           cadence_spm: 168 + index,
           vertical_oscillation_mm: 80 + index,
@@ -477,6 +509,7 @@ describe("the activity page", () => {
         series: paces.map((pace, index) => ({
           ...noSensors,
           distance_m: index * 100,
+          moving_s: index * 30,
           elapsed_s: index * 30,
           pace_s_per_km: pace,
           speed_mps: 1000 / pace,

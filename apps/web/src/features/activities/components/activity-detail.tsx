@@ -14,14 +14,26 @@ import { useTimeZone } from "@/hooks/use-time-zone";
 import { ApiError } from "@/lib/api-client";
 import { useGetActivity } from "@/lib/api/endpoints/activities/activities.gen";
 import type { ActivityDetail as Detail } from "@/lib/api/model/activity-detail.gen";
+import type { ChartAxis } from "@/lib/api/model/chart-axis.gen";
 import type { RoutePoint } from "@/lib/api/model/route-point.gen";
 import { localDay, localTime } from "@/lib/format";
 
 type RouteSlot = (points: RoutePoint[], shape: ReactNode) => ReactNode;
 
-export function ActivityDetail({ activityId, route }: { activityId: number; route: RouteSlot }) {
-  const query = useGetActivity(activityId, {
-    query: { retry: (failures, error) => !isMissing(error) && failures < 1 },
+export function ActivityDetail({
+  activityId,
+  axis,
+  route,
+}: {
+  activityId: number;
+  axis: ChartAxis | undefined;
+  route: RouteSlot;
+}) {
+  const query = useGetActivity(activityId, axis ? { axis } : undefined, {
+    query: {
+      placeholderData: (previous) => (previous?.id === activityId ? previous : undefined),
+      retry: (failures, error) => !isMissing(error) && failures < 1,
+    },
   });
   const timeZone = useTimeZone();
 
@@ -100,11 +112,7 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
           )}
           {activity.series.length > 0 && (
             <ActivityCharts
-              pauses={activity.pause_markers}
-              series={activity.series}
-              bounds={activity.series_bounds}
-              paceWindowS={activity.pace_window_s}
-              showsSpeed={activity.shows_speed}
+              activity={activity}
               className={activity.route_shape === null ? "lg:col-span-2" : undefined}
             />
           )}

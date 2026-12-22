@@ -53,7 +53,12 @@ export function speedTicks(lowMps: number, highMps: number, most: number): Tick[
 
 export function clockTicks(lowSeconds: number, highSeconds: number, most: number): Tick[] {
   const steps = CLOCK_STEPS_S.map((size) => ({ size, decimals: 0 }));
-  return onSteps(lowSeconds, highSeconds, most, steps, duration);
+  const ticks = onSteps(lowSeconds, highSeconds, most, steps, duration);
+  if (ticks.length || highSeconds - lowSeconds < 3600) return ticks;
+  return valueTicks(lowSeconds / 3600, highSeconds / 3600, most).map(({ value }) => ({
+    value: value * 3600,
+    label: duration(value * 3600),
+  }));
 }
 
 function monthIndex(isoDate: string): { index: number; day: number } {

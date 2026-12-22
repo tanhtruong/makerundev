@@ -240,6 +240,15 @@
               "type": "integer",
               "title": "Activity Id"
             }
+          },
+          {
+            "name": "axis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ChartAxis",
+              "default": "distance"
+            }
           }
         ],
         "responses": {
@@ -1131,6 +1140,9 @@
             "type": "array",
             "title": "Pause Markers"
           },
+          "series_axis": {
+            "$ref": "#/components/schemas/ChartAxis"
+          },
           "series": {
             "items": {
               "$ref": "#/components/schemas/SeriesRow"
@@ -1214,6 +1226,7 @@
           "best_efforts",
           "zones",
           "pause_markers",
+          "series_axis",
           "series",
           "series_bounds",
           "pace_window_s",
@@ -1552,6 +1565,15 @@
           "high"
         ],
         "title": "Bounds"
+      },
+      "ChartAxis": {
+        "type": "string",
+        "enum": [
+          "distance",
+          "time",
+          "elapsed"
+        ],
+        "title": "ChartAxis"
       },
       "CriticalSpeedFit": {
         "properties": {
@@ -2228,6 +2250,10 @@
             "type": "number",
             "title": "Elapsed S"
           },
+          "moving_s": {
+            "type": "number",
+            "title": "Moving S"
+          },
           "duration_s": {
             "type": "number",
             "title": "Duration S"
@@ -2237,6 +2263,7 @@
         "required": [
           "distance_m",
           "elapsed_s",
+          "moving_s",
           "duration_s"
         ],
         "title": "PauseMarker"
@@ -2741,6 +2768,10 @@
             "type": "number",
             "title": "Elapsed S"
           },
+          "moving_s": {
+            "type": "number",
+            "title": "Moving S"
+          },
           "pace_s_per_km": {
             "anyOf": [
               {
@@ -2900,6 +2931,7 @@
         "required": [
           "distance_m",
           "elapsed_s",
+          "moving_s",
           "pace_s_per_km",
           "speed_mps",
           "heart_rate_bpm",

@@ -36,8 +36,8 @@ def test_timer_stops_and_lap_kinds_survive_import_without_changing_moving_time(t
 
     assert detail["moving_s"] == 30
     assert detail["pause_markers"] == [
-        {"distance_m": 8.0, "elapsed_s": 2.0, "duration_s": 5.0},
-        {"distance_m": 88.0, "elapsed_s": 22.0, "duration_s": 8.0},
+        {"distance_m": 8.0, "elapsed_s": 2.0, "moving_s": 2.0, "duration_s": 5.0},
+        {"distance_m": 88.0, "elapsed_s": 22.0, "moving_s": 22.0, "duration_s": 8.0},
     ]
     assert detail["pauses"] == [
         {"start_time": "2026-03-01T07:00:02Z", "end_time": "2026-03-01T07:00:07Z"},
@@ -135,6 +135,8 @@ def test_device_figures_survive_import_without_changing_the_calculated_figures(t
 def test_pause_events_keep_their_times_even_when_they_share_a_recorded_distance(tmp_path, make_fit):
     rows = [{"t": 0, "distance": 0}, {"t": 10, "distance": 40}, {"t": 50, "distance": 80}]
     timer = [
+        (7, EventType.STOP),
+        (9, EventType.START),
         (13, EventType.STOP),
         (18, EventType.START),
         (32, EventType.STOP),
@@ -144,6 +146,41 @@ def test_pause_events_keep_their_times_even_when_they_share_a_recorded_distance(
     detail = recorded(tmp_path, make_fit(rows, timer=timer))
 
     assert detail["pause_markers"] == [
-        {"distance_m": 40.0, "elapsed_s": 13.0, "duration_s": 5.0},
-        {"distance_m": 40.0, "elapsed_s": 32.0, "duration_s": 8.0},
+        {"distance_m": 0.0, "moving_s": 7.0, "elapsed_s": 7.0, "duration_s": 2.0},
+        {"distance_m": 40.0, "moving_s": 10.0, "elapsed_s": 13.0, "duration_s": 5.0},
+        {"distance_m": 40.0, "moving_s": 10.0, "elapsed_s": 32.0, "duration_s": 8.0},
     ]
+
+
+def test_time_axes_keep_moving_and_elapsed_time_apart_and_sample_the_selected_axis(
+    tmp_path, make_fit
+):
+    rows = [
+        {"t": i, "distance": max(0, i - 2000) + max(0, i - 2500) * 4, "hr": 140}
+        for i in range(3000)
+    ]
+    recorded_run = recorded(tmp_path, make_fit(rows))
+    url = f"/api/activities/{recorded_run['id']}"
+    client = TestClient(create_app(data_dir=tmp_path))
+    moving = client.get(url, params={"axis": "time"}).json()
+    elapsed = client.get(url, params={"axis": "elapsed"}).json()
+
+    assert moving["series_axis"] == "time"
+    assert moving["series"][1]["moving_s"] == 1
+    assert recorded_run["series"][1]["moving_s"] == 5
+    assert moving["series"][-1]["moving_s"] == moving["moving_s"] == 999
+    assert elapsed["series_axis"] == "elapsed"
+    assert elapsed["series"][-1]["elapsed_s"] == 2999
+    rest = [p for p in elapsed["series"] if p["elapsed_s"] < 2000]
+    assert len(rest) > 600
+    assert {p["moving_s"] for p in rest} == {0}
+    assert client.get(url, params={"axis": "bogus"}).status_code == 422
+
+
+def test_a_treadmill_recording_without_distance_still_charts_heart_rate(tmp_path, make_fit):
+    detail = recorded(tmp_path, make_fit([{"t": i, "hr": 130 + i % 10} for i in range(2001)]))
+
+    assert detail["series_axis"] == "elapsed"
+    assert len(detail["series"]) == 1000
+    assert detail["series"][-1]["elapsed_s"] == 2000
+    assert detail["series_bounds"]["heart_rate_bpm"] == {"low": 130, "high": 139}

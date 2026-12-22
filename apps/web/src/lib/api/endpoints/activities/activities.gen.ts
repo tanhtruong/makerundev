@@ -28,6 +28,8 @@ import type { BodyImportActivities } from "../../model/body-import-activities.ge
 
 import type { Exclusion } from "../../model/exclusion.gen";
 
+import type { GetActivityParams } from "../../model/get-activity-params.gen";
+
 import type { HTTPValidationError } from "../../model/httpvalidation-error.gen";
 
 import type { ImportReport } from "../../model/import-report.gen";
@@ -287,8 +289,20 @@ export const useImportActivities = <TError = HTTPValidationError, TContext = unk
 > => {
   return useMutation(getImportActivitiesMutationOptions(options), queryClient);
 };
-export const getGetActivityUrl = (activityId: number) => {
-  return `/api/activities/${activityId}`;
+export const getGetActivityUrl = (activityId: number, params?: GetActivityParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/activities/${activityId}?${stringifiedParams}`
+    : `/api/activities/${activityId}`;
 };
 
 /**
@@ -296,16 +310,17 @@ export const getGetActivityUrl = (activityId: number) => {
  */
 export const getActivity = async (
   activityId: number,
+  params?: GetActivityParams,
   options?: Parameters<typeof apiFetch>[1],
 ): Promise<ActivityDetail> => {
-  return apiFetch<ActivityDetail>(getGetActivityUrl(activityId), {
+  return apiFetch<ActivityDetail>(getGetActivityUrl(activityId, params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getGetActivityQueryKey = (activityId: number) => {
-  return [`/api/activities/${activityId}`] as const;
+export const getGetActivityQueryKey = (activityId: number, params?: GetActivityParams) => {
+  return [`/api/activities/${activityId}`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetActivityQueryOptions = <
@@ -313,6 +328,7 @@ export const getGetActivityQueryOptions = <
   TError = Problem | HTTPValidationError,
 >(
   activityId: number,
+  params?: GetActivityParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivity>>, TError, TData>>;
     request?: SecondParameter<typeof apiFetch>;
@@ -320,10 +336,10 @@ export const getGetActivityQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetActivityQueryKey(activityId);
+  const queryKey = queryOptions?.queryKey ?? getGetActivityQueryKey(activityId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getActivity>>> = ({ signal }) =>
-    getActivity(activityId, { signal, ...requestOptions });
+    getActivity(activityId, params, { signal, ...requestOptions });
 
   return {
     queryKey,
@@ -341,6 +357,7 @@ export type GetActivityQueryError = Problem | HTTPValidationError;
 /** @summary Get Activity */
 export function useGetActivity<TData = Awaited<ReturnType<typeof getActivity>>, TError = Problem | HTTPValidationError>(
   activityId: number,
+  params: undefined | GetActivityParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivity>>, TError, TData>> &
       Pick<
@@ -358,6 +375,7 @@ export function useGetActivity<TData = Awaited<ReturnType<typeof getActivity>>, 
 /** @summary Get Activity */
 export function useGetActivity<TData = Awaited<ReturnType<typeof getActivity>>, TError = Problem | HTTPValidationError>(
   activityId: number,
+  params?: GetActivityParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivity>>, TError, TData>> &
       Pick<
@@ -375,6 +393,7 @@ export function useGetActivity<TData = Awaited<ReturnType<typeof getActivity>>, 
 /** @summary Get Activity */
 export function useGetActivity<TData = Awaited<ReturnType<typeof getActivity>>, TError = Problem | HTTPValidationError>(
   activityId: number,
+  params?: GetActivityParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivity>>, TError, TData>>;
     request?: SecondParameter<typeof apiFetch>;
@@ -384,13 +403,14 @@ export function useGetActivity<TData = Awaited<ReturnType<typeof getActivity>>, 
 /** @summary Get Activity */
 export function useGetActivity<TData = Awaited<ReturnType<typeof getActivity>>, TError = Problem | HTTPValidationError>(
   activityId: number,
+  params?: GetActivityParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivity>>, TError, TData>>;
     request?: SecondParameter<typeof apiFetch>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetActivityQueryOptions(activityId, options);
+  const queryOptions = getGetActivityQueryOptions(activityId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

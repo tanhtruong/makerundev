@@ -1,29 +1,66 @@
+import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useMemo } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { MetricTerm } from "@/components/metric-term";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import { CHARTS, type Metric } from "@/features/activities/utils/chart-metrics";
 import { useChartCursor } from "@/hooks/use-chart-cursor";
 import { useElementWidth } from "@/hooks/use-element-width";
 import type { Bounds } from "@/lib/api/model/bounds.gen";
-import type { SeriesBounds } from "@/lib/api/model/series-bounds.gen";
+import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
+import type { ChartAxis } from "@/lib/api/model/chart-axis.gen";
 import type { SeriesRow } from "@/lib/api/model/series-row.gen";
 import { distance, duration, withUnit } from "@/lib/format";
-import type { PauseMarker } from "@/lib/api/model/pause-marker.gen";
-import { CHARTS, type Metric } from "@/features/activities/utils/chart-metrics";
-import { type Tick, tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS, valueTicks } from "@/lib/ticks";
+import { clockTicks, type Tick, tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS, valueTicks } from "@/lib/ticks";
 
-const DISTANCE_TICK_GAP = 48;
+const AXES = {
+  distance: { key: "distance_m", label: "Distance (km)", description: "distance" },
+  time: { key: "moving_s", label: "Moving time", description: "moving time" },
+  elapsed: { key: "elapsed_s", label: "Elapsed time", description: "elapsed time" },
+} as const;
+const OPTIONS: ChartAxis[] = ["distance", "time", "elapsed"];
+type Coordinate = (typeof AXES)[ChartAxis]["key"];
+
+function AxisNav({ activity }: { activity: ActivityDetail }) {
+  const options = OPTIONS.filter((axis) =>
+    axis === "distance" ? activity.distance_m > 0 : axis === "time" ? activity.moving_s > 0 : true,
+  );
+  if (options.length === 1) return <span>Elapsed time</span>;
+  return (
+    <nav
+      aria-label="Chart axis"
+      className="flex basis-full flex-wrap gap-x-4 text-sm font-medium tracking-normal normal-case sm:basis-auto"
+    >
+      {options.map((axis) => (
+        <Link
+          key={axis}
+          from="/activities/$activityId"
+          to="."
+          resetScroll={false}
+          search={(previous) => ({ ...previous, axis: axis === "distance" ? undefined : axis })}
+          activeOptions={{ exact: true }}
+          aria-current={activity.series_axis === axis ? "page" : undefined}
+          className="border-b-2 border-transparent py-1 whitespace-nowrap hover:border-rule/40 hover:text-foreground aria-[current=page]:border-rule aria-[current=page]:text-foreground"
+        >
+          {AXES[axis].label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 const CHART_MARGIN = { top: 8, right: 0, bottom: 8, left: 0 };
 
-function distanceTicks(series: SeriesRow[], plotWidth: number): Tick[] {
-  const first = series[0]?.distance_m;
-  const last = series.at(-1)?.distance_m;
+function axisTicks(series: SeriesRow[], key: Coordinate, plotWidth: number): Tick[] {
+  const first = series[0]?.[key];
+  const last = series.at(-1)?.[key];
   if (first === undefined || last === undefined) {
     return [];
   }
-  const most = Math.max(2, Math.floor(plotWidth / DISTANCE_TICK_GAP));
+  const most = Math.max(2, Math.floor(plotWidth / (key === "distance_m" ? 48 : 68)));
+  if (key !== "distance_m") return clockTicks(first, last, most);
   return valueTicks(first / 1000, last / 1000, most).map((tick) => ({ ...tick, value: tick.value * 1000 }));
 }
 
@@ -44,7 +81,7 @@ function sideOf(value: number | null, [bottom, top]: [number, number]): Side | n
   return null;
 }
 
-type Mark = { distance_m: number; side: Side; value: number };
+type Mark = { row: SeriesRow; side: Side; value: number };
 
 function offScale(series: SeriesRow[], metric: Metric, [bottom, top]: [number, number]) {
   const marks: Mark[] = [];
@@ -57,10 +94,10 @@ function offScale(series: SeriesRow[], metric: Metric, [bottom, top]: [number, n
       continue;
     }
     if (run?.side !== side) {
-      run = { distance_m: row.distance_m, side, value };
+      run = { row, side, value };
       marks.push(run);
     } else if (side === "below" ? value < run.value : value > run.value) {
-      Object.assign(run, { distance_m: row.distance_m, value });
+      Object.assign(run, { row, value });
     }
   }
   const lows = marks.filter((mark) => mark.side === "below").map((mark) => mark.value);
@@ -93,25 +130,24 @@ function Arrow({ cx, cy, fill, up }: { cx?: number; cy?: number; fill?: string; 
   );
 }
 
-export function ActivityCharts({
-  series,
-  pauses,
-  bounds,
-  paceWindowS,
-  showsSpeed,
-  className,
-}: {
-  series: SeriesRow[];
-  pauses: PauseMarker[];
-  bounds: SeriesBounds;
-  paceWindowS: number;
-  showsSpeed: boolean;
-  className?: string | undefined;
-}) {
+export function ActivityCharts({ activity, className }: { activity: ActivityDetail; className?: string | undefined }) {
+  const {
+    series,
+    series_bounds: bounds,
+    pace_window_s: paceWindowS,
+    shows_speed: showsSpeed,
+    pause_markers: pauses,
+  } = activity;
+  const { key, description } = AXES[activity.series_axis];
   const cursor = useChartCursor(series.length);
   const [measured, width] = useElementWidth();
-  const xTicks = distanceTicks(series, width - VALUE_AXIS_WIDTH);
+  const xTicks = axisTicks(series, key, width - VALUE_AXIS_WIDTH);
   const point = cursor.index === null ? undefined : series[cursor.index];
+  const time = point ? duration(key === "moving_s" ? point.moving_s : point.elapsed_s) : "";
+  const position = (units: boolean) =>
+    point && activity.distance_m > 0
+      ? `${units ? withUnit("distance", distance(point.distance_m)) : distance(point.distance_m)} · ${time}`
+      : time;
   const hidden: Metric = showsSpeed ? "pace_s_per_km" : "speed_mps";
   const charts = useMemo(
     () =>
@@ -128,17 +164,15 @@ export function ActivityCharts({
   return (
     <div ref={measured} className={cn("flex flex-col gap-4", className)} onMouseLeave={cursor.onMouseLeave}>
       <div className="sticky top-0 z-10 flex flex-wrap items-baseline justify-between gap-2 bg-background py-1 font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-        <span>
-          Over distance <span className="normal-case">(km)</span>
-          {pauses.length > 0 && (
-            <span className="ml-4 inline-flex items-center gap-1">
-              <span className="inline-block w-4 border-t border-dashed border-current" /> {pauses.length}{" "}
-              {pauses.length === 1 ? "pause" : "pauses"}
-            </span>
-          )}
-        </span>
-        <span data-testid="hover-position" className="text-sm font-medium tracking-normal normal-case">
-          {point ? `${distance(point.distance_m)} · ${duration(point.elapsed_s)}` : ""}
+        <AxisNav activity={activity} />
+        {pauses.length > 0 && (
+          <span className="inline-flex items-center gap-1">
+            <span className="inline-block w-4 border-t border-dashed border-current" /> {pauses.length}{" "}
+            {pauses.length === 1 ? "pause" : "pauses"}
+          </span>
+        )}
+        <span data-testid="hover-position" className="min-h-5 text-sm font-medium tracking-normal normal-case">
+          {position(false)}
         </span>
       </div>
       {charts.map((chart) => {
@@ -178,11 +212,8 @@ export function ActivityCharts({
               config={{ [chart.metric]: { label: chart.title, color: "var(--foreground)" } }}
               className="h-32 w-full scroll-mt-20"
               {...cursor.focus}
-              aria-label={`${chart.title} over distance${chart.reversed ? ", faster is up" : ""}`}
-              aria-valuetext={
-                point &&
-                `${withUnit("distance", distance(point.distance_m))} · ${duration(point.elapsed_s)}, ${chart.title} ${shown}`
-              }
+              aria-label={`${chart.title} over ${description}${chart.reversed ? ", faster is up" : ""}`}
+              aria-valuetext={point && `${position(true)}, ${chart.title} ${shown}`}
             >
               <LineChart
                 data={pinned}
@@ -191,13 +222,7 @@ export function ActivityCharts({
                 onMouseMove={cursor.onMouseMove}
               >
                 <CartesianGrid vertical={false} syncWithTicks />
-                <XAxis
-                  dataKey="distance_m"
-                  type="number"
-                  domain={["dataMin", "dataMax"]}
-                  height={22}
-                  {...tickProps(xTicks)}
-                />
+                <XAxis dataKey={key} type="number" domain={["dataMin", "dataMax"]} height={22} {...tickProps(xTicks)} />
                 <YAxis
                   domain={yDomain}
                   reversed={chart.reversed}
@@ -209,15 +234,15 @@ export function ActivityCharts({
                 {pauses.map((pause) => (
                   <ReferenceLine
                     key={pause.elapsed_s}
-                    x={pause.distance_m}
+                    x={pause[key]}
                     shape={({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: number }) => (
                       <line x1={x1} x2={x2} y1={y1} y2={y2} stroke="var(--muted-foreground)" strokeDasharray="4 3">
-                        <title>{`Pause at ${withUnit("distance", distance(pause.distance_m))} for ${duration(pause.duration_s)}`}</title>
+                        <title>{`Pause at ${key === "distance_m" ? withUnit("distance", distance(pause.distance_m)) : duration(pause[key])} for ${duration(pause.duration_s)}`}</title>
                       </line>
                     )}
                   />
                 ))}
-                {point && <ReferenceLine x={point.distance_m} stroke="var(--muted-foreground)" ifOverflow="hidden" />}
+                {point && <ReferenceLine x={point[key]} stroke="var(--muted-foreground)" ifOverflow="hidden" />}
                 <Line
                   dataKey={chart.metric}
                   type="linear"
@@ -231,7 +256,7 @@ export function ActivityCharts({
                 {isolated.map((row) => (
                   <ReferenceDot
                     key={row.elapsed_s}
-                    x={row.distance_m}
+                    x={row[key]}
                     y={row[chart.metric] ?? undefined}
                     r={2.5}
                     stroke="none"
@@ -240,8 +265,8 @@ export function ActivityCharts({
                 ))}
                 {marks.map((mark) => (
                   <ReferenceDot
-                    key={`${mark.side}-${String(mark.distance_m)}`}
-                    x={mark.distance_m}
+                    key={`${mark.side}-${String(mark.row.elapsed_s)}`}
+                    x={mark.row[key]}
                     y={mark.side === "below" ? yDomain[0] : yDomain[1]}
                     ifOverflow="visible"
                     fill={`var(--color-${chart.metric})`}

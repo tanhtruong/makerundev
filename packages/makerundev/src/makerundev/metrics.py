@@ -316,6 +316,14 @@ def split_length_m(sport: Sport, unit_m: float = 1000.0) -> float:
     return unit_m * RIDE_SPLIT_UNITS if sport.shows_speed else unit_m
 
 
+def cumulative_moving_time(activity: Activity) -> FloatArray:
+    steps = _intervals(activity)
+    moving: FloatArray = np.concatenate(
+        ([0.0], np.cumsum(np.where(steps.moving, steps.seconds, 0.0)))
+    )
+    return moving
+
+
 def splits(activity: Activity, every_m: float | None = None) -> list[Split]:
     if every_m is None:
         every_m = split_length_m(activity.sport)
@@ -324,8 +332,7 @@ def splits(activity: Activity, every_m: float | None = None) -> list[Split]:
     if total <= 0:
         return []
     elapsed = _elapsed(activity)
-    steps = _intervals(activity)
-    moving = np.concatenate(([0.0], np.cumsum(np.where(steps.moving, steps.seconds, 0.0))))
+    moving = cumulative_moving_time(activity)
     marks = np.arange(1, int(total // every_m) + 1) * every_m
     marks = marks[total - marks >= SPLIT_REMAINDER_MIN_M]
     ends_m = np.append(marks, total)
