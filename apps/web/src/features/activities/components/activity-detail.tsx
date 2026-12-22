@@ -89,14 +89,18 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
       <SummaryStats activity={activity} />
       {(activity.route_shape !== null || activity.series.length > 0) && (
         <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          {activity.route_shape !== null &&
-            (activity.route === null ? (
-              <RouteShape shape={activity.route_shape} />
-            ) : (
-              route(activity.route, <RouteShape shape={activity.route_shape} />)
-            ))}
+          {activity.route_shape !== null && (
+            <div className="grid lg:sticky lg:top-4 lg:aspect-square lg:max-h-[30rem] lg:w-full lg:self-start">
+              {activity.route === null ? (
+                <RouteShape shape={activity.route_shape} />
+              ) : (
+                route(activity.route, <RouteShape shape={activity.route_shape} />)
+              )}
+            </div>
+          )}
           {activity.series.length > 0 && (
             <ActivityCharts
+              pauses={activity.pause_markers}
               series={activity.series}
               bounds={activity.series_bounds}
               paceWindowS={activity.pace_window_s}

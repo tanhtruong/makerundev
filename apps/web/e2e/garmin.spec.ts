@@ -79,6 +79,13 @@ test("a saved key syncs from Garmin while the page follows its progress in the a
   await expect(page.getByRole("row").nth(2)).toContainText("Run 1");
 
   await page.getByRole("link", { name: "Run 1", exact: true }).click();
+  const charts = page.getByRole("slider");
+  await expect(charts).toHaveCount(5);
+  const pauses = charts.locator("line").filter({ hasText: "Pause at 1.20 km for 0:15" });
+  await expect(pauses).toHaveCount(5);
+  await page.getByRole("slider", { name: "Power over distance" }).hover();
+  await expect(page.getByTestId("cadence_spm-readout")).toHaveText("170 steps/min");
+  await expect(page.getByRole("slider", { name: "Temperature over distance" }).locator("circle")).toBeVisible();
   const workout = page.getByRole("region", { name: "Workout" });
   await expect(workout.getByRole("heading")).toContainText("Track intervals");
   await expect(workout.getByRole("row").filter({ hasText: "Warm up" })).toContainText("130-145 bpm");

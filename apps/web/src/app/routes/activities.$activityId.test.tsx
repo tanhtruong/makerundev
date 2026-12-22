@@ -10,6 +10,19 @@ import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
 import type { SettingsView } from "@/lib/api/model/settings-view.gen";
 import { server } from "@/testing/server";
 
+const noSensors = {
+  cadence_spm: null,
+  cadence_rpm: null,
+  power_w: null,
+  ground_contact_time_ms: null,
+  vertical_oscillation_mm: null,
+  step_length_m: null,
+  vertical_ratio_percent: null,
+  ground_contact_balance_percent: null,
+  respiration_rate_breaths_per_min: null,
+  temperature_c: null,
+};
+
 function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
   return {
     id: 7,
@@ -51,10 +64,11 @@ function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
     device_figures: null,
     sensors: [],
     pauses: [],
+    pause_markers: [],
     best_efforts: [],
     zones: [],
     series: [],
-    series_bounds: { pace_s_per_km: null, speed_mps: null, heart_rate_bpm: null, altitude_m: null },
+    series_bounds: { ...noSensors, pace_s_per_km: null, speed_mps: null, heart_rate_bpm: null, altitude_m: null },
     pace_window_s: 30,
     route: null,
     route_shape: null,
@@ -313,6 +327,7 @@ describe("the activity page", () => {
     renderActivity(
       detail({
         series: [8, 8.5, 9].map((speed, index) => ({
+          ...noSensors,
           distance_m: index * 100,
           elapsed_s: index * 12,
           pace_s_per_km: 1000 / speed,
@@ -321,6 +336,7 @@ describe("the activity page", () => {
           altitude_m: null,
         })),
         series_bounds: {
+          ...noSensors,
           pace_s_per_km: { low: 1000 / 9, high: 125 },
           speed_mps: { low: 8, high: 9 },
           heart_rate_bpm: null,
@@ -344,18 +360,27 @@ describe("the activity page", () => {
         sport: "running",
         is_running: true,
         shows_speed: false,
+        pause_markers: [{ distance_m: 230, elapsed_s: 69, duration_s: 15 }],
         series: Array.from({ length: 21 }, (_, index) => ({
+          ...noSensors,
           distance_m: index * 100,
           elapsed_s: index * 30,
+          cadence_spm: 168 + index,
+          vertical_oscillation_mm: 80 + index,
+          temperature_c: -2,
           pace_s_per_km: 240 + index * 3,
           speed_mps: 1000 / (240 + index * 3),
           heart_rate_bpm: 130 + index,
           altitude_m: null,
         })),
         series_bounds: {
+          ...noSensors,
           pace_s_per_km: { low: 240, high: 300 },
           speed_mps: { low: 1000 / 300, high: 1000 / 240 },
           heart_rate_bpm: { low: 130, high: 150 },
+          cadence_spm: { low: 168, high: 188 },
+          vertical_oscillation_mm: { low: 80, high: 100 },
+          temperature_c: { low: -2, high: -2 },
           altitude_m: null,
         },
       }),
@@ -387,6 +412,13 @@ describe("the activity page", () => {
     expect(shown).toEqual(steps.map(([, text]) => text));
     expect(position).toHaveTextContent("0.30 · 1:30");
     expect(paceReadout).toHaveTextContent("4:09 /km");
+    expect(screen.getByTestId("cadence_spm-readout")).toHaveTextContent("171 steps/min");
+    expect(screen.getByTestId("vertical_oscillation_mm-readout")).toHaveTextContent("8.3 cm");
+    expect(screen.getByTestId("temperature_c-readout")).toHaveTextContent("-2.0 °C");
+    expect(screen.queryByRole("slider", { name: "Power over distance" })).toBeNull();
+    expect(screen.getAllByRole("slider")).toHaveLength(5);
+    expect(screen.getByText("1 pause")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Temperature" })).toBeVisible();
 
     const pace = screen.getByRole("slider", { name: "Pace over distance, faster is up" });
     act(() => {
@@ -443,6 +475,7 @@ describe("the activity page", () => {
         is_running: true,
         shows_speed: false,
         series: paces.map((pace, index) => ({
+          ...noSensors,
           distance_m: index * 100,
           elapsed_s: index * 30,
           pace_s_per_km: pace,
@@ -451,6 +484,7 @@ describe("the activity page", () => {
           altitude_m: null,
         })),
         series_bounds: {
+          ...noSensors,
           pace_s_per_km: { low: 250, high: 300 },
           speed_mps: { low: 1000 / 300, high: 4 },
           heart_rate_bpm: null,

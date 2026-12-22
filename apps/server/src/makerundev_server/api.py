@@ -25,6 +25,7 @@ from makerundev.model import Lap as RecordedLap
 from pydantic import BaseModel, field_validator
 
 from makerundev_server import charts, garmin
+from makerundev_server.charts import Bounds, PauseMarker, SeriesBounds, SeriesRow
 from makerundev_server.db import ActivityRow
 from makerundev_server.listing import ActivityFilter, ActivitySort
 from makerundev_server.lookups import activity_or_404
@@ -115,27 +116,6 @@ class Zone(BaseModel):
     share: float
 
 
-class SeriesRow(BaseModel):
-    distance_m: float
-    elapsed_s: float
-    pace_s_per_km: float | None
-    speed_mps: float | None
-    heart_rate_bpm: float | None
-    altitude_m: float | None
-
-
-class Bounds(BaseModel):
-    low: float
-    high: float
-
-
-class SeriesBounds(BaseModel):
-    pace_s_per_km: Bounds | None
-    speed_mps: Bounds | None
-    heart_rate_bpm: Bounds | None
-    altitude_m: Bounds | None
-
-
 class RoutePoint(BaseModel):
     latitude_deg: float
     longitude_deg: float
@@ -215,6 +195,7 @@ class ActivityDetail(ActivitySummary):
     pauses: tuple[Pause, ...]
     best_efforts: list[BestEffort]
     zones: list[Zone]
+    pause_markers: list[PauseMarker]
     series: list[SeriesRow]
     series_bounds: SeriesBounds
     pace_window_s: int
@@ -421,7 +402,7 @@ def _detail(
     estimated = analysis.estimated_power_w
     records = activity.records
     route = charts.route_points(records)
-    bounds = charts.series_bounds(records)
+    frame = charts.chart_frame(records, activity.sport)
     return ActivityDetail(
         **_summary(row).model_dump(),
         strava_url=ACTIVITY_URL.format(row.external_id)
@@ -465,11 +446,9 @@ def _detail(
         ],
         best_efforts=[_best_effort(distance, seconds) for distance, seconds in effort_times(row)],
         zones=_zones(analysis.zones, boundaries),
-        series=[
-            SeriesRow.model_validate(point, from_attributes=True)
-            for point in charts.chart_series(records)
-        ],
-        series_bounds=SeriesBounds.model_validate(bounds, from_attributes=True),
+        series=charts.chart_series(frame),
+        series_bounds=charts.series_bounds(frame),
+        pause_markers=charts.pause_markers(frame, activity.pauses),
         pace_window_s=charts.PACE_WINDOW_S,
         route=[RoutePoint(latitude_deg=lat, longitude_deg=lon) for lat, lon in route]
         if route is not None

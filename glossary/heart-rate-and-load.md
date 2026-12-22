@@ -1,5 +1,7 @@
 # Heart rate and training load
 
+**Heart rate** - Beats per minute at the time of a recorded sample.
+
 **Average heart rate** - Heart rate averaged over an activity's moving intervals, each weighted by its duration, so a pause does not pull it down.
 
 **Heart-rate zone** - A heart-rate band bounded by user-chosen thresholds. A heart rate equal to a threshold belongs to the higher zone. Thresholds default to 60, 70, 80 and 90 % (the starts of zones 2 to 5). They are percentages of max heart rate or of heart-rate reserve, as the zone model says.

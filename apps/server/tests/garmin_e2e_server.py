@@ -24,7 +24,24 @@ def create() -> FastAPI:
     fake = FakeGarmin(fixtures.build_fit, fixtures.build_zip)
     fake.run(1, 1)
     intervals = fixtures.build_fit(
-        [{"t": float(i), "distance": i * 3} for i in range(1001)], workout=fixtures.INTERVALS
+        [
+            {
+                "t": float(i),
+                "distance": i * 3,
+                "speed": 3.0,
+                "cadence": 85,
+                "power": 275,
+                "hr": 140,
+                **({"temperature": 12} if i == 600 else {}),
+            }
+            for i in range(5000)
+        ],
+        workout=fixtures.INTERVALS,
+        timer=[
+            (0, fixtures.EventType.START),
+            (400, fixtures.EventType.STOP_ALL),
+            (415, fixtures.EventType.START),
+        ],
     )
     fake.files["1"] = fixtures.build_zip(("1_ACTIVITY.fit", intervals))
     fake.run(2, 2)

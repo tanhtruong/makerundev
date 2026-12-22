@@ -73,6 +73,7 @@ def build_fit(
         "hr": "heart_rate",
         "cadence": "cadence",
         "power": "power",
+        "temperature": "temperature",
         "stance_time": "stance_time",
         "vertical_oscillation": "vertical_oscillation",
         "step_length": "step_length",

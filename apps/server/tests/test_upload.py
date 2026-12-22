@@ -218,7 +218,7 @@ def test_activity_detail_gives_grade_adjusted_pace_and_decoupling_and_marks_a_ri
 
 def test_a_ride_gives_speed_beside_pace_and_splits_every_5_km(tmp_path, make_fit):
     client = TestClient(create_app(data_dir=tmp_path))
-    rows = [{"t": float(i), "distance": i * 8.0, "speed": 8.0} for i in range(1301)]
+    rows = [{"t": float(i), "distance": i * 8.0, "speed": 8.0, "cadence": 86} for i in range(1301)]
     laps = [
         {"t": 0.0, "elapsed": 625.0, "distance": 5000.0},
         {"t": 625.0, "elapsed": 700.0, "distance": 5400.0},
@@ -236,6 +236,8 @@ def test_a_ride_gives_speed_beside_pace_and_splits_every_5_km(tmp_path, make_fit
         (pytest.approx(400.0), pytest.approx(8.0)),
     ]
     assert [lap["speed_mps"] for lap in ride["laps"]] == [8.0, pytest.approx(5400 / 700)]
+    assert ride["series_bounds"]["cadence_rpm"] == {"low": 86.0, "high": 86.0}
+    assert ride["series_bounds"]["cadence_spm"] is None
     assert {round(row["speed_mps"], 6) for row in ride["series"]} == {8.0}
     assert ride["series_bounds"]["speed_mps"] == {
         "low": pytest.approx(8.0),

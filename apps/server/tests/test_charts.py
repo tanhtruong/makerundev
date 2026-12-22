@@ -3,6 +3,7 @@ from collections.abc import Callable
 
 import polars as pl
 import pytest
+from makerundev.model import STREAM_SCHEMA, Sport
 from makerundev_server import charts
 
 
@@ -61,24 +62,21 @@ def stream(
     count: int,
     heart_rate: Callable[[int], float | None] = lambda i: 140.0,
     speed: Callable[[int], float] = lambda i: 4.0,
-    distance: Callable[[int], float] = lambda i: i * 4.0,
+    distance: Callable[[int], float | None] = lambda i: i * 4.0,
 ) -> pl.DataFrame:
-    return pl.DataFrame(
-        {
-            "timestamp": [START + dt.timedelta(seconds=i) for i in range(count)],
-            "distance": [distance(i) for i in range(count)],
-            "speed": [speed(i) for i in range(count)],
-            "heart_rate": [heart_rate(i) for i in range(count)],
-            "altitude": [None] * count,
-        },
-        schema={
-            "timestamp": pl.Datetime("us", "UTC"),
-            "distance": pl.Float64,
-            "speed": pl.Float64,
-            "heart_rate": pl.Float64,
-            "altitude": pl.Float64,
-        },
+    records = pl.from_dicts(
+        [
+            {
+                "timestamp": START + dt.timedelta(seconds=i),
+                "distance": distance(i),
+                "speed": speed(i),
+                "heart_rate": heart_rate(i),
+            }
+            for i in range(count)
+        ],
+        schema=STREAM_SCHEMA,
     )
+    return charts.chart_frame(records, Sport.RUNNING)
 
 
 def test_a_short_activity_returns_every_sample_even_where_it_stood_still():
@@ -103,6 +101,16 @@ def test_a_short_activity_returns_every_sample_even_where_it_stood_still():
         speed_mps=4.0,
         heart_rate_bpm=100.0 + 999 % 7,
         altitude_m=None,
+        cadence_spm=None,
+        cadence_rpm=None,
+        power_w=None,
+        ground_contact_time_ms=None,
+        vertical_oscillation_mm=None,
+        step_length_m=None,
+        vertical_ratio_percent=None,
+        ground_contact_balance_percent=None,
+        respiration_rate_breaths_per_min=None,
+        temperature_c=None,
     )
 
 
@@ -114,6 +122,12 @@ def test_thinning_keeps_a_one_sample_spike_and_dip():
     assert len(rows) <= 1000
     heart_rates = [row.heart_rate_bpm for row in rows]
     assert (max(heart_rates), min(heart_rates)) == (200.0, 90.0)
+
+
+def test_thinning_keeps_a_single_reading_as_one_point():
+    rows = charts.chart_series(stream(5000, heart_rate=lambda i: 145.0 if i == 604 else None))
+
+    assert [row.heart_rate_bpm for row in rows if row.heart_rate_bpm is not None] == [145.0]
 
 
 def test_each_bucket_keeps_the_order_of_its_extremes_at_its_first_and_last_sample():
@@ -142,7 +156,7 @@ def test_a_stretch_without_heart_rate_is_null_while_pace_goes_on():
 
 
 def test_an_activity_without_distance_has_no_series():
-    records = stream(50).with_columns(distance=pl.lit(None, pl.Float64))
+    records = stream(50, distance=lambda i: None)
 
     assert charts.chart_series(records) == []
 

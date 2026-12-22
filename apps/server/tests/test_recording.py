@@ -35,6 +35,10 @@ def test_timer_stops_and_lap_kinds_survive_import_without_changing_moving_time(t
     detail = recorded(tmp_path, make_fit(rows, laps=laps, timer=timer))
 
     assert detail["moving_s"] == 30
+    assert detail["pause_markers"] == [
+        {"distance_m": 8.0, "elapsed_s": 2.0, "duration_s": 5.0},
+        {"distance_m": 88.0, "elapsed_s": 22.0, "duration_s": 8.0},
+    ]
     assert detail["pauses"] == [
         {"start_time": "2026-03-01T07:00:02Z", "end_time": "2026-03-01T07:00:07Z"},
         {"start_time": "2026-03-01T07:00:22Z", "end_time": "2026-03-01T07:00:30Z"},
@@ -126,3 +130,20 @@ def test_device_figures_survive_import_without_changing_the_calculated_figures(t
     assert plain.pop("device_figures") is None
     assert plain["trimp"] > 0
     assert {**watch, "id": plain["id"]} == plain
+
+
+def test_pause_events_keep_their_times_even_when_they_share_a_recorded_distance(tmp_path, make_fit):
+    rows = [{"t": 0, "distance": 0}, {"t": 10, "distance": 40}, {"t": 50, "distance": 80}]
+    timer = [
+        (13, EventType.STOP),
+        (18, EventType.START),
+        (32, EventType.STOP),
+        (40, EventType.START),
+    ]
+
+    detail = recorded(tmp_path, make_fit(rows, timer=timer))
+
+    assert detail["pause_markers"] == [
+        {"distance_m": 40.0, "elapsed_s": 13.0, "duration_s": 5.0},
+        {"distance_m": 40.0, "elapsed_s": 32.0, "duration_s": 8.0},
+    ]

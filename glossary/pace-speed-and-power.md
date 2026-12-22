@@ -37,4 +37,6 @@ ECOR(i) = 0.98 + (i / 100) · 9.81 · (45.6 + 1.16 i) / 100   (J/kg/m)
 
 `v` is a moving interval's speed in m/s, `m` the runner's body mass in kg and `i` the interval's grade in percent, taken as for grade-adjusted pace. The air term assumes still air and a fixed frontal area, so no height is needed; a treadmill run has no air term, since the runner does not move through the air. Defined for running sports only, and unavailable whenever grade-adjusted pace is. It is a model estimate: never stored as power and never part of average power. Stryd and Garmin each define running power their own way, so a meter's number differs from this one, and from the other meter's.
 
+**Power** - Watts reported by the recording device or a connected power meter at the time of a sample.
+
 **Average power** - Power from a power meter, averaged over the moving intervals like average heart rate. A run without a meter has none, and estimated power is never part of it.

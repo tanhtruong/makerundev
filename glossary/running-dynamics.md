@@ -1,6 +1,6 @@
 # Cadence and running dynamics
 
-**Cadence** - Steps per minute, both feet. FIT, GPX and TCX files store running cadence per foot; the parsers double it.
+**Cadence** - Steps per minute, both feet, or pedal revolutions per minute on a ride. FIT, GPX and TCX files store running cadence per foot; the parsers double it.
 
 **Running dynamics** - Ground contact time, vertical oscillation and step length, measured per record by a watch or heart-rate strap with an accelerometer. Read from FIT files as the device recorded them, zeros included; other sources have none.
 
@@ -17,3 +17,5 @@
 **Ground contact balance** - The left foot's share of total ground contact time, in percent. At 50% the two feet spend equal time on the ground.
 
 **Respiration rate** - Breaths per minute as reported by the recording device.
+
+**Temperature** - Degrees Celsius at the recording sensor. A watch worn on the wrist can read warmer than the surrounding air.
