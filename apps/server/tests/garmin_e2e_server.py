@@ -5,6 +5,7 @@ from types import ModuleType
 
 import httpx2
 from fastapi import FastAPI
+from fit_tool.profile.profile_type import Intensity, LapTrigger
 from garmin_fake import FakeGarmin, listing
 from makerundev_server import create_app
 
@@ -30,11 +31,25 @@ def create() -> FastAPI:
                 "distance": i * 3,
                 "speed": 3.0,
                 "cadence": 85,
-                "power": 275,
+                "power": 275 if i < 300 else 175,
                 "hr": 140,
                 **({"temperature": 12} if i == 600 else {}),
             }
             for i in range(5000)
+        ],
+        laps=[
+            dict(
+                t=0,
+                elapsed=300,
+                intensity=Intensity.ACTIVE,
+                trigger=LapTrigger.DISTANCE,
+            ),
+            dict(
+                t=300,
+                elapsed=90,
+                intensity=Intensity.RECOVERY,
+                trigger=LapTrigger.TIME,
+            ),
         ],
         workout=fixtures.INTERVALS,
         timer=[

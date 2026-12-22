@@ -4,6 +4,7 @@ import logging
 import sqlite3
 from pathlib import Path
 from typing import Any
+from unittest.mock import ANY
 
 import polars as pl
 import pytest
@@ -81,6 +82,7 @@ LAPS = [
 DETAIL_LAPS = [
     {
         "number": 1,
+        "range": ANY,
         "trigger": None,
         "intensity": None,
         "distance_m": 1000.0,
@@ -90,6 +92,7 @@ DETAIL_LAPS = [
     },
     {
         "number": 2,
+        "range": ANY,
         "trigger": None,
         "intensity": None,
         "distance_m": 800.0,
@@ -135,6 +138,7 @@ def test_a_file_with_one_lap_lists_that_lap_and_its_one_split(tmp_path, make_fit
     assert shown["laps"] == [
         {
             "number": 1,
+            "range": ANY,
             "trigger": None,
             "intensity": None,
             "distance_m": 800.0,

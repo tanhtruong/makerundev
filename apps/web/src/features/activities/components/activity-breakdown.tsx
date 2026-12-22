@@ -1,8 +1,13 @@
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { ColumnLabel } from "@/components/column-label";
 import { MetricTerm } from "@/components/metric-term";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { INTENSITY, TRIGGER } from "@/features/activities/utils/lap-labels";
+import { rangeColumns } from "@/features/activities/utils/range-figures";
+import type { Lap } from "@/lib/api/model/lap.gen";
+import type { Split } from "@/lib/api/model/split.gen";
 import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
 import type { Zone } from "@/lib/api/model/zone.gen";
 import { distance, distanceName, duration, type Metric, pace, speed, zoneRange, zoneShare } from "@/lib/format";
@@ -19,66 +24,8 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
 
   return (
     <div className="mt-10 flex flex-wrap items-start gap-10">
-      {splits.length > 0 && (
-        <Section title="Splits">
-          <Table>
-            <TableHeader>
-              <HeaderRow
-                columns={[
-                  { label: "Split" },
-                  { label: "Distance", metric: "distance", term: "Distance" },
-                  { label: "Moving time", term: "Moving time" },
-                  showsSpeed
-                    ? { label: "Moving speed", metric: "speed", term: "Speed" }
-                    : { label: "Moving pace", metric: "pace", term: "Pace" },
-                ]}
-              />
-            </TableHeader>
-            <TableBody>
-              {splits.map((split, index) => (
-                <TableRow key={index}>
-                  <TableCell className={NUMBER}>{index + 1}</TableCell>
-                  <TableCell className={NUMBER}>{distance(split.distance_m)}</TableCell>
-                  <TableCell className={NUMBER}>{duration(split.moving_s)}</TableCell>
-                  <TableCell className={NUMBER}>
-                    {showsSpeed ? speed(split.speed_mps) : pace(split.pace_s_per_km)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Section>
-      )}
-      {laps.length > 0 && (
-        <Section title="Laps">
-          <Table>
-            <TableHeader>
-              <HeaderRow
-                columns={[
-                  { label: "Lap" },
-                  { label: "Distance", metric: "distance", term: "Lap" },
-                  { label: "Elapsed time", term: "Lap" },
-                  showsSpeed
-                    ? { label: "Elapsed speed", metric: "speed", term: "Elapsed speed" }
-                    : { label: "Elapsed pace", metric: "pace", term: "Elapsed pace" },
-                ]}
-              />
-            </TableHeader>
-            <TableBody>
-              {laps.map((lap) => (
-                <TableRow key={lap.number}>
-                  <TableCell className={NUMBER}>{lap.number}</TableCell>
-                  <TableCell className={NUMBER}>{distance(lap.distance_m)}</TableCell>
-                  <TableCell className={NUMBER}>{duration(lap.elapsed_s)}</TableCell>
-                  <TableCell className={NUMBER}>
-                    {showsSpeed ? speed(lap.speed_mps) : pace(lap.pace_s_per_km)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Section>
-      )}
+      {splits.length > 0 && <BreakdownTable rows={splits} kind="Split" showsSpeed={showsSpeed} />}
+      {laps.length > 0 && <BreakdownTable rows={laps} kind="Lap" showsSpeed={showsSpeed} />}
       {zones.length > 0 && <Zones zones={zones} />}
       {needsSettings && (
         <Section title="Time in zones" wide>
@@ -121,6 +68,130 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
         </Section>
       )}
     </div>
+  );
+}
+
+const TOTALS = new Set(["distance_m", "elapsed_s", "moving_s", "speed_mps", "pace_s_per_km"]);
+
+function BreakdownTable({
+  rows,
+  kind,
+  showsSpeed,
+}: {
+  rows: Lap[] | Split[];
+  kind: "Lap" | "Split";
+  showsSpeed: boolean;
+}) {
+  const split = kind === "Split";
+  const basis = split ? "Moving" : "Elapsed";
+  const primary: {
+    label: string;
+    term?: Term;
+    metric?: Metric;
+    cellClass?: (row: Lap | Split) => string;
+    value: (row: Lap | Split) => string | null;
+  }[] = [
+    {
+      label: "Intensity",
+      cellClass: (row) =>
+        "intensity" in row && row.intensity === "active" ? "text-right font-semibold" : "text-right",
+      value: (row) => ("intensity" in row && row.intensity ? INTENSITY[row.intensity] : null),
+    },
+    {
+      label: "Trigger",
+      cellClass: () => "text-right",
+      value: (row) => ("trigger" in row && row.trigger ? TRIGGER[row.trigger] : null),
+    },
+    {
+      label: "Distance",
+      metric: "distance",
+      term: split ? "Distance" : "Lap",
+      value: (row) => (row.distance_m === null ? null : distance(row.distance_m)),
+    },
+    {
+      label: `${basis} time`,
+      term: split ? "Moving time" : "Lap",
+      value: (row) =>
+        "moving_s" in row ? duration(row.moving_s) : row.elapsed_s === null ? null : duration(row.elapsed_s),
+    },
+    showsSpeed
+      ? {
+          label: `${basis} speed`,
+          metric: "speed",
+          term: split ? "Speed" : "Elapsed speed",
+          value: (row) => (row.speed_mps === null ? null : speed(row.speed_mps)),
+        }
+      : {
+          label: `${basis} pace`,
+          metric: "pace",
+          term: split ? "Pace" : "Elapsed pace",
+          value: (row) => (row.pace_s_per_km === null ? null : pace(row.pace_s_per_km)),
+        },
+  ];
+  const columns = primary
+    .concat(
+      rangeColumns(showsSpeed)
+        .filter(({ field }) => !TOTALS.has(field))
+        .map((column) => ({
+          ...column,
+          value: (row: Lap | Split) => {
+            const value = row.range?.figures[column.field];
+            return value === undefined || value === null ? null : column.format(value);
+          },
+        })),
+    )
+    .filter((column) => rows.some((row) => column.value(row) !== null));
+  const canSelect = rows.some((row) => row.range !== null);
+  return (
+    <section aria-label={`${kind}s`} className="w-full min-w-0">
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h2 className="font-condensed text-2xl leading-tight font-bold">{kind}s</h2>
+        {canSelect && <p className="text-sm text-muted-foreground">Select a row to zoom the charts.</p>}
+      </div>
+      <Table className="[&_th_span.tracking-normal]:block [&_thead_th]:py-2 [&_thead_th]:align-bottom [&_tr>:first-child]:sticky [&_tr>:first-child]:left-0 [&_tr>:first-child]:z-10 [&_tr>:first-child]:bg-background">
+        <TableHeader>
+          <HeaderRow columns={[{ label: kind }, ...columns]} />
+        </TableHeader>
+        <TableBody>
+          {rows.map((row, index) => {
+            const number = "number" in row ? row.number : index + 1;
+            const range = row.range;
+            return (
+              <TableRow
+                key={number}
+                className={range ? "cursor-pointer focus-within:bg-accent" : undefined}
+                onClick={(event) => {
+                  if (range && event.target instanceof Element && !event.target.closest("a"))
+                    event.currentTarget.querySelector("a")?.click();
+                }}
+              >
+                <TableCell className={NUMBER}>
+                  {range ? (
+                    <Link
+                      from="/activities/$activityId"
+                      to="."
+                      resetScroll={false}
+                      search={(previous) => ({ ...previous, start_s: range.start_s, end_s: range.end_s })}
+                      aria-label={`Select ${kind.toLowerCase()} ${number}`}
+                      className="underline underline-offset-4"
+                    >
+                      {number}
+                    </Link>
+                  ) : (
+                    number
+                  )}
+                </TableCell>
+                {columns.map(({ label, value, cellClass }) => (
+                  <TableCell key={label} className={cellClass?.(row) ?? NUMBER}>
+                    {value(row) ?? "-"}
+                  </TableCell>
+                ))}
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </section>
   );
 }
 

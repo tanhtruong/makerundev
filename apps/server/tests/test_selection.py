@@ -70,3 +70,68 @@ def test_ranges_outside_the_activity_or_with_no_interval_are_refused(tmp_path, m
     ]:
         response = client.get(f"{url}/selection", params={"start_s": start, "end_s": end})
         assert response.status_code == 422
+
+
+def test_work_lap_and_second_split_use_their_own_records_and_chart_ranges(tmp_path, make_fit):
+    client = TestClient(create_app(data_dir=tmp_path))
+    rows = [
+        dict(
+            t=i,
+            distance=4 * i,
+            hr=120 if i < 250 else 160,
+            cadence=90 if i < 300 else 80,
+            power=240 if i < 300 else 320,
+            altitude=10 + i * 0.1,
+            stance_time=280 if i < 250 else 220,
+            vertical_oscillation=84,
+            step_length=1400,
+            vertical_ratio=6,
+            stance_time_balance=49,
+            enhanced_respiration_rate=27,
+        )
+        for i in range(501)
+    ]
+    laps = [
+        dict(t=0),
+        dict(t=200, elapsed=200, distance=901),
+        dict(t=400, elapsed=0.5),
+        dict(t=401),
+    ]
+    data = make_fit(rows, laps=laps)
+    result = client.post("/api/activities", files=[("files", ("reps.fit", data))]).json()
+    url = f"/api/activities/{result['results'][0]['activity_id']}"
+    detail = client.get(url).json()
+    lap = detail["laps"][1]
+    assert lap["distance_m"] == 901
+    segment = lap["range"]
+    assert (segment["start_s"], segment["end_s"]) == (200, 400)
+    figures = segment["figures"]
+    assert figures["distance_m"] == 800
+    assert figures["avg_heart_rate_bpm"] == 150
+    assert figures["avg_cadence_spm"] == 170
+    assert figures["avg_power_w"] == 280
+    assert figures["elevation_gain_m"] == pytest.approx(20, abs=0.3)
+    assert figures["ground_contact_time_ms"] == 235
+    assert figures["vertical_oscillation_mm"] == 84
+    assert figures["step_length_m"] == pytest.approx(1.4)
+    assert figures["vertical_ratio_percent"] == 6
+    assert figures["ground_contact_balance_percent"] == 49
+    assert figures["respiration_rate_breaths_per_min"] == 27
+    assert detail["laps"][0]["range"]["end_s"] == 200
+    assert detail["laps"][2]["range"] is None
+    assert detail["laps"][3]["range"]["end_s"] == 500
+    split = detail["splits"][1]["range"]
+    assert (split["start_s"], split["end_s"]) == (250, 500)
+    assert split["figures"]["avg_power_w"] == 304
+    assert split["figures"]["avg_heart_rate_bpm"] == 160
+    assert split["figures"]["avg_cadence_spm"] == 164
+    assert split["figures"]["elevation_gain_m"] == pytest.approx(25, abs=0.3)
+    assert split["figures"]["ground_contact_time_ms"] == 220
+    assert split["figures"]["vertical_oscillation_mm"] == 84
+    assert split["figures"]["step_length_m"] == pytest.approx(1.4)
+    assert split["figures"]["vertical_ratio_percent"] == 6
+    assert split["figures"]["ground_contact_balance_percent"] == 49
+    assert split["figures"]["respiration_rate_breaths_per_min"] == 27
+    for part in (split, segment):
+        bounds = {key: part[key] for key in ("start_s", "end_s")}
+        assert client.get(url + "/selection", params=bounds).json()["figures"] == part["figures"]

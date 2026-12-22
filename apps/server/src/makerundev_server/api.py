@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 from makerundev import ActivityFileError, Sport, format
 from makerundev.analysis import ZoneTime, analyse
-from makerundev.metrics import splits
+from makerundev.breakdown import lap_ranges, split_ranges
 from makerundev.model import (
     Activity,
     DeviceFigures,
@@ -21,7 +21,6 @@ from makerundev.model import (
     seconds_per_km,
     speed_mps,
 )
-from makerundev.model import Lap as RecordedLap
 from pydantic import BaseModel, field_validator
 
 from makerundev_server import charts, garmin
@@ -31,7 +30,7 @@ from makerundev_server.listing import ActivityFilter, ActivitySort
 from makerundev_server.lookups import activity_or_404
 from makerundev_server.performance import COUNTED_SPORTS
 from makerundev_server.performance_store import effort_times
-from makerundev_server.selection import ActivitySelection, selection
+from makerundev_server.selection import ActivityRange, ActivitySelection, selection
 from makerundev_server.settings import AthleteSettings
 from makerundev_server.store import Store
 from makerundev_server.strava import ACTIVITY_URL
@@ -87,6 +86,7 @@ class RunningDynamics(BaseModel):
 
 
 class Split(BaseModel):
+    range: ActivityRange | None
     distance_m: float
     elapsed_s: float
     moving_s: float
@@ -95,6 +95,7 @@ class Split(BaseModel):
 
 
 class Lap(BaseModel):
+    range: ActivityRange | None
     trigger: LapTrigger | None
     intensity: LapIntensity | None
     number: int
@@ -295,7 +296,7 @@ def router(store: Store) -> APIRouter:
     ) -> ActivityDetail:
         row = activity_or_404(store, activity_id)
         activity = store.facts.read(row)
-        return _detail(row, activity, activity.laps, store.athlete_settings(), axis)
+        return _detail(row, activity, store.athlete_settings(), axis)
 
     @api.put(
         "/activities/{activity_id}/exclusion",
@@ -416,7 +417,6 @@ def _shape(shape: charts.RouteShape) -> RouteShape:
 def _detail(
     row: ActivityRow,
     activity: Activity,
-    laps: Sequence[RecordedLap],
     settings: AthleteSettings | None,
     axis: charts.ChartAxis,
 ) -> ActivityDetail:
@@ -461,7 +461,17 @@ def _detail(
             vertical_ratio_percent=row.avg_vertical_ratio_percent,
             ground_contact_balance_percent=row.avg_ground_contact_balance_percent,
         ),
-        splits=[Split.model_validate(split, from_attributes=True) for split in splits(activity)],
+        splits=[
+            Split(
+                distance_m=split.distance_m,
+                elapsed_s=split.elapsed_s,
+                moving_s=split.moving_s,
+                pace_s_per_km=split.pace_s_per_km,
+                speed_mps=split.speed_mps,
+                range=ActivityRange.from_recording(recording, activity.sport),
+            )
+            for split, recording in split_ranges(activity)
+        ],
         device_figures=activity.device_figures,
         workout=WorkoutPlan.model_validate(activity.workout, from_attributes=True)
         if activity.workout
@@ -471,6 +481,7 @@ def _detail(
         laps=[
             Lap(
                 number=number,
+                range=ActivityRange.from_recording(recording, activity.sport),
                 trigger=lap.trigger,
                 intensity=lap.intensity,
                 distance_m=lap.distance_m,
@@ -478,7 +489,7 @@ def _detail(
                 pace_s_per_km=lap.pace_s_per_km,
                 speed_mps=lap.speed_mps,
             )
-            for number, lap in enumerate(laps, start=1)
+            for number, (lap, recording) in enumerate(lap_ranges(activity), start=1)
         ],
         best_efforts=[_best_effort(distance, seconds) for distance, seconds in effort_times(row)],
         zones=_zones(analysis.zones, boundaries),
