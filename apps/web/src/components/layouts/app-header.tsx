@@ -12,7 +12,7 @@ export function AppHeader() {
         <Link to="/" className={`shrink-0 font-condensed text-xl font-bold tracking-wide ${FOCUS}`}>
           makerundev
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:gap-x-6">
+        <nav aria-label="Main" className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4 lg:gap-x-6">
           <Link
             to="/"
             className={ITEM}
@@ -31,6 +31,14 @@ export function AppHeader() {
               Load
             </span>
             <span className="max-sm:sr-only">Training load</span>
+          </Link>
+          <Link
+            to="/trends"
+            className={ITEM}
+            activeOptions={{ includeSearch: false }}
+            activeProps={{ "aria-current": "page" }}
+          >
+            Trends
           </Link>
           <Link to="/strava" className={ITEM} activeProps={{ "aria-current": "page" }}>
             Strava

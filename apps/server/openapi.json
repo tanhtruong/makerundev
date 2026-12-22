@@ -5,35 +5,58 @@
     "version": "pre-1.0"
   },
   "paths": {
-    "/api/activities": {
+    "/api/trends": {
       "get": {
         "tags": [
           "activities"
         ],
-        "summary": "List Activities",
-        "operationId": "listActivities",
+        "summary": "Get Activity Trend",
+        "operationId": "getActivityTrend",
         "parameters": [
           {
-            "name": "limit",
+            "name": "figure",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
-              "type": "integer",
-              "maximum": 200,
-              "minimum": 1,
-              "default": 50,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
+              "enum": [
+                "distance_m",
+                "elapsed_s",
+                "moving_s",
+                "pace_s_per_km",
+                "speed_mps",
+                "elevation_gain_m",
+                "elevation_loss_m",
+                "avg_heart_rate_bpm",
+                "max_heart_rate_bpm",
+                "trimp",
+                "avg_power_w",
+                "max_power_w",
+                "avg_cadence_spm",
+                "max_cadence_spm",
+                "avg_cadence_rpm",
+                "max_cadence_rpm",
+                "avg_ground_contact_time_ms",
+                "avg_vertical_oscillation_mm",
+                "avg_step_length_m",
+                "avg_vertical_ratio_percent",
+                "avg_ground_contact_balance_percent",
+                "avg_respiration_rate_breaths_per_min",
+                "avg_temperature_c",
+                "device_aerobic_training_effect",
+                "device_anaerobic_training_effect",
+                "device_exercise_load",
+                "device_calories_kcal",
+                "best_400m_s",
+                "best_1000m_s",
+                "best_mile_s",
+                "best_3000m_s",
+                "best_5000m_s",
+                "best_10000m_s",
+                "best_half_marathon_s",
+                "best_marathon_s"
+              ],
+              "type": "string",
+              "title": "Figure"
             }
           },
           {
@@ -133,6 +156,62 @@
               ],
               "title": "To"
             }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityTrend"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activities": {
+      "get": {
+        "tags": [
+          "activities"
+        ],
+        "summary": "List Activities",
+        "operationId": "listActivities",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
           },
           {
             "name": "sort",
@@ -158,6 +237,104 @@
               "type": "string",
               "default": "-start_time",
               "title": "Sort"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "sport",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Sport"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sport"
+            }
+          },
+          {
+            "name": "min_distance_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Distance M"
+            }
+          },
+          {
+            "name": "max_distance_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Distance M"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
             }
           }
         ],
@@ -1670,6 +1847,79 @@
           "external_id"
         ],
         "title": "ActivitySummary"
+      },
+      "ActivityTrend": {
+        "properties": {
+          "figure": {
+            "type": "string",
+            "enum": [
+              "distance_m",
+              "elapsed_s",
+              "moving_s",
+              "pace_s_per_km",
+              "speed_mps",
+              "elevation_gain_m",
+              "elevation_loss_m",
+              "avg_heart_rate_bpm",
+              "max_heart_rate_bpm",
+              "trimp",
+              "avg_power_w",
+              "max_power_w",
+              "avg_cadence_spm",
+              "max_cadence_spm",
+              "avg_cadence_rpm",
+              "max_cadence_rpm",
+              "avg_ground_contact_time_ms",
+              "avg_vertical_oscillation_mm",
+              "avg_step_length_m",
+              "avg_vertical_ratio_percent",
+              "avg_ground_contact_balance_percent",
+              "avg_respiration_rate_breaths_per_min",
+              "avg_temperature_c",
+              "device_aerobic_training_effect",
+              "device_anaerobic_training_effect",
+              "device_exercise_load",
+              "device_calories_kcal",
+              "best_400m_s",
+              "best_1000m_s",
+              "best_mile_s",
+              "best_3000m_s",
+              "best_5000m_s",
+              "best_10000m_s",
+              "best_half_marathon_s",
+              "best_marathon_s"
+            ],
+            "title": "Figure"
+          },
+          "window": {
+            "type": "integer",
+            "title": "Window"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "type": "array",
+            "title": "Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "figure",
+          "window",
+          "total",
+          "missing",
+          "series"
+        ],
+        "title": "ActivityTrend"
       },
       "AthleteSettings": {
         "properties": {
@@ -3929,6 +4179,40 @@
           "performance"
         ],
         "title": "TrainingLoad"
+      },
+      "TrendPoint": {
+        "properties": {
+          "activity_id": {
+            "type": "integer",
+            "title": "Activity Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Time"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "rolling_average": {
+            "type": "number",
+            "title": "Rolling Average"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity_id",
+          "name",
+          "start_time",
+          "value",
+          "rolling_average"
+        ],
+        "title": "TrendPoint"
       },
       "TrimpCoefficients": {
         "type": "string",
