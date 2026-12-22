@@ -1,12 +1,13 @@
 import datetime as dt
 import io
 import re
+from dataclasses import dataclass
 from typing import Any
 
 import fitdecode
 
 from makerundev.errors import ActivityFileError
-from makerundev.model import Activity, Lap, LapIntensity, LapTrigger, Pause, Sport
+from makerundev.model import Activity, Lap, LapIntensity, LapTrigger, Pause, Sensor, Sport
 
 SEMICIRCLE_TO_DEGREES = 180 / 2**31
 MILLIMETRES_PER_METRE = 1000
@@ -94,6 +95,7 @@ def read_fit(data: bytes) -> Activity:
     start_time: dt.datetime | None = None
     device: str | None = None
     laps: list[Lap] = []
+    sensors: dict[int, _DeviceInfo] = {}
     pauses: list[Pause] = []
     stopped: dt.datetime | None = None
     session_seen = False
@@ -123,8 +125,14 @@ def read_fit(data: bytes) -> Activity:
                     session_seen = True
                     sport = _sport(_value(frame, "sport"), _value(frame, "sub_sport"))
                     start_time = _value(frame, "start_time")
+                elif frame.name == "device_info":
+                    index = _value(frame, "device_index")
+                    if isinstance(index, int) and index > 0:
+                        sensors.setdefault(index, _DeviceInfo()).update(frame)
                 elif frame.name == "file_id" and device is None:
-                    device = _device(frame)
+                    creator = _DeviceInfo()
+                    creator.update(frame)
+                    device = creator.name
     except fitdecode.FitError as error:
         raise ActivityFileError(f"unreadable FIT file: {error}") from error
     if stopped is not None:
@@ -146,6 +154,7 @@ def read_fit(data: bytes) -> Activity:
         start_time=start_time,
         laps=laps,
         pauses=tuple(pauses),
+        sensors=tuple(info.sensor() for info in sensors.values() if info.external),
     )
 
 
@@ -245,17 +254,60 @@ def _sport(sport: Any, sub_sport: Any) -> Sport:
     return resolved
 
 
-def _device(frame: Any) -> str | None:
-    manufacturer = _value(frame, "manufacturer")
-    if isinstance(manufacturer, str):
-        manufacturer = MANUFACTURERS.get(manufacturer, manufacturer)
-    product = _value(frame, "garmin_product")
-    if isinstance(product, str):
-        product = _garmin_product(product)
-    elif product is None:
-        product = _first(frame, "product_name", "product")
-    parts = [str(part) for part in (manufacturer, product) if part is not None]
-    return " ".join(parts) or None
+SENSOR_KINDS = {
+    "stride_speed_distance": "footpod",
+    "bike_speed_cadence": "speed_cadence",
+    "bike_speed": "speed",
+    "bike_cadence": "cadence",
+    "bike_power": "power",
+}
+
+
+@dataclass
+class _DeviceInfo:
+    manufacturer: str | int | None = None
+    product: str | int | None = None
+    product_name: str | None = None
+    source: str | None = None
+    kind: str | None = None
+    battery: str | None = None
+
+    def update(self, frame: Any) -> None:
+        manufacturer = _value(frame, "manufacturer")
+        if manufacturer is not None:
+            self.manufacturer = manufacturer
+        product = _first(frame, "garmin_product", "product")
+        if product is not None:
+            self.product = product
+        self.product_name = _value(frame, "product_name") or self.product_name
+        self.source = _value(frame, "source_type") or self.source
+        kind = _first(frame, "antplus_device_type", "ble_device_type")
+        if isinstance(kind, str):
+            self.kind = SENSOR_KINDS.get(kind, kind)
+        battery = _value(frame, "battery_status")
+        if isinstance(battery, str):
+            self.battery = battery
+
+    @property
+    def name(self) -> str | None:
+        maker = self.manufacturer
+        if isinstance(maker, str):
+            maker = MANUFACTURERS.get(maker, maker)
+        product = (
+            _garmin_product(self.product)
+            if isinstance(self.product, str)
+            else self.product_name or self.product
+        )
+        return " ".join(str(part) for part in (maker, product) if part is not None) or None
+
+    @property
+    def external(self) -> bool:
+        return self.source in {"ant", "antplus", "bluetooth", "bluetooth_low_energy", "wifi"} or (
+            self.source is None and self.kind is not None
+        )
+
+    def sensor(self) -> Sensor:
+        return Sensor(self.kind or "other", self.name, self.battery)
 
 
 def _garmin_product(name: str) -> str:

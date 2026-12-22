@@ -14,6 +14,7 @@ from makerundev.model import (
     LapIntensity,
     LapTrigger,
     Pause,
+    Sensor,
     SourceFormat,
     seconds_per_km,
     speed_mps,
@@ -166,6 +167,7 @@ class ActivityDetail(ActivitySummary):
     running_dynamics: RunningDynamics
     splits: list[Split]
     laps: list[Lap]
+    sensors: tuple[Sensor, ...]
     pauses: tuple[Pause, ...]
     best_efforts: list[BestEffort]
     zones: list[Zone]
@@ -399,6 +401,7 @@ def _detail(
             step_length_m=summary.avg_step_length,
         ),
         splits=[Split.model_validate(split, from_attributes=True) for split in splits(activity)],
+        sensors=activity.sensors,
         pauses=activity.pauses,
         laps=[
             Lap(

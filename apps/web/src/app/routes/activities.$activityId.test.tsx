@@ -47,6 +47,7 @@ function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
     running_dynamics: { ground_contact_time_ms: null, vertical_oscillation_mm: null, step_length_m: null },
     splits: [],
     laps: [],
+    sensors: [],
     pauses: [],
     best_efforts: [],
     zones: [],

@@ -12,7 +12,7 @@ import polars as pl
 from makerundev import Activity, Lap, Sport, load
 from makerundev.io.strava import read_strava
 from makerundev.metrics import best_efforts, summarize, trimp
-from makerundev.model import STREAM_SCHEMA, Pause
+from makerundev.model import STREAM_SCHEMA, Pause, Sensor
 from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
@@ -22,9 +22,10 @@ from makerundev_server.db import ActivityRow
 from makerundev_server.settings import AthleteSettings
 
 FACTS_VERSION = 4
-PARSER_VERSION = 3
+PARSER_VERSION = 4
 PROGRESS_EVERY = 100
 
+SENSORS = TypeAdapter(tuple[Sensor, ...])
 PAUSES = TypeAdapter(tuple[Pause, ...])
 LAPS = TypeAdapter(tuple[Lap, ...])
 
@@ -177,6 +178,7 @@ def _activity(row: ActivityRow, records: pl.DataFrame) -> Activity:
         start_time=row.start_time,
         records=records,
         laps=LAPS.validate_python(row.laps or []),
+        sensors=SENSORS.validate_python(row.sensors or []),
         pauses=PAUSES.validate_python(row.pauses or []),
     )
 
@@ -185,6 +187,7 @@ def _parsed(row: ActivityRow, activity: Activity, laps: bool) -> None:
     row.source_format = activity.source_format
     row.sport = activity.sport.value
     row.device = activity.device
+    row.sensors = SENSORS.dump_python(activity.sensors, mode="json")
     row.pauses = PAUSES.dump_python(activity.pauses, mode="json")
     row.start_time = activity.start_time
     if laps:

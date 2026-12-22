@@ -1,11 +1,11 @@
 import dataclasses
 
 from makerundev import Activity, Lap
-from makerundev.model import STREAM_SCHEMA, Pause
+from makerundev.model import STREAM_SCHEMA, Pause, Sensor
 from makerundev_server.facts import PARSER_VERSION
 
 PARSED_BY_VERSION = {
-    3: (
+    4: (
         (
             "timestamp",
             "latitude",
@@ -24,9 +24,20 @@ PARSED_BY_VERSION = {
             "ground_contact_balance",
             "respiration_rate",
         ),
-        ("sport", "start_time", "records", "source_format", "device", "laps", "name", "pauses"),
+        (
+            "sport",
+            "start_time",
+            "records",
+            "source_format",
+            "device",
+            "laps",
+            "name",
+            "pauses",
+            "sensors",
+        ),
         ("start_time", "elapsed_s", "distance_m", "trigger", "intensity"),
         ("start_time", "end_time"),
+        ("kind", "name", "battery"),
     ),
 }
 
@@ -37,6 +48,7 @@ def test_a_new_stream_column_or_model_field_comes_with_a_parser_version_bump():
         tuple(field.name for field in dataclasses.fields(Activity)),
         tuple(field.name for field in dataclasses.fields(Lap)),
         tuple(field.name for field in dataclasses.fields(Pause)),
+        tuple(field.name for field in dataclasses.fields(Sensor)),
     )
 
     assert parsed == PARSED_BY_VERSION[PARSER_VERSION]

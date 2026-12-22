@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from fit_tool.fit_file_builder import FitFileBuilder
+from fit_tool.profile.messages.device_info_message import DeviceInfoMessage
 from fit_tool.profile.messages.event_message import EventMessage
 from fit_tool.profile.messages.file_id_message import FileIdMessage
 from fit_tool.profile.messages.lap_message import LapMessage
@@ -29,6 +30,7 @@ def build_fit(
     sport: Any = Sport.RUNNING,
     sub_sport: Any = SubSport.GENERIC,
     laps: Sequence[FitRow] = (),
+    devices: Sequence[dict[str, Any]] = (),
     timer: Sequence[tuple[float, EventType]] = (),
     start: dt.datetime = FIT_START,
     manufacturer: int = Manufacturer.GARMIN.value,
@@ -68,6 +70,11 @@ def build_fit(
             if key in row:
                 setattr(record, attribute, row[key])
         builder.add(record)
+    for info in devices:
+        sensor = DeviceInfoMessage()
+        for field, value in info.items():
+            setattr(sensor, field, value)
+        builder.add(sensor)
     for seconds, event_type in timer:
         event = EventMessage()
         event.timestamp = _millis(seconds, start)

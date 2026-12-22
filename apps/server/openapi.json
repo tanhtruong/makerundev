@@ -1076,6 +1076,13 @@
             "type": "array",
             "title": "Laps"
           },
+          "sensors": {
+            "items": {
+              "$ref": "#/components/schemas/Sensor"
+            },
+            "type": "array",
+            "title": "Sensors"
+          },
           "pauses": {
             "items": {
               "$ref": "#/components/schemas/Pause"
@@ -1173,6 +1180,7 @@
           "running_dynamics",
           "splits",
           "laps",
+          "sensors",
           "pauses",
           "best_efforts",
           "zones",
@@ -2335,6 +2343,43 @@
           "step_length_m"
         ],
         "title": "RunningDynamics"
+      },
+      "Sensor": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "battery": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "battery"
+        ],
+        "title": "Sensor"
       },
       "SeriesBounds": {
         "properties": {
