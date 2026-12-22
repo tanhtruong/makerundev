@@ -109,6 +109,7 @@ class ActivityRow(Base):
     device_anaerobic_training_effect: Mapped[float | None] = mapped_column(Float)
     device_exercise_load: Mapped[float | None] = mapped_column(Float)
     device_calories_kcal: Mapped[int | None] = mapped_column(Integer)
+    pool_swim: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
     workout: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
     sensors: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON(none_as_null=True))
     best_efforts: Mapped[list[dict[str, float]] | None] = mapped_column(JSON(none_as_null=True))

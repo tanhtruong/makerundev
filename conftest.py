@@ -14,6 +14,7 @@ from fit_tool.profile.messages.event_message import EventMessage
 from fit_tool.profile.messages.field_description_message import FieldDescriptionMessage
 from fit_tool.profile.messages.file_id_message import FileIdMessage
 from fit_tool.profile.messages.lap_message import LapMessage
+from fit_tool.profile.messages.length_message import LengthMessage
 from fit_tool.profile.messages.record_message import RecordMessage
 from fit_tool.profile.messages.session_message import SessionMessage
 from fit_tool.profile.messages.workout_message import WorkoutMessage
@@ -91,6 +92,7 @@ def build_fit(
     product: int | None = 4315,
     product_name: str | None = None,
     stryd_app: bytes | None = None,
+    lengths: Sequence[dict[str, Any]] = (),
 ) -> bytes:
     builder = FitFileBuilder(auto_define=True, min_string_size=50)
     file_id = FileIdMessage()
@@ -177,8 +179,16 @@ def build_fit(
         if "intensity" in row:
             lap.intensity = row["intensity"]
         builder.add(lap)
+    for length in lengths:
+        part = LengthMessage()
+        part.start_time = _millis(length["start"], start)
+        part.timestamp = _millis(length["end"], start)
+        for key, value in length.items():
+            if key not in {"start", "end"}:
+                setattr(part, key, value)
+        builder.add(part)
     session = SessionMessage()
-    session.timestamp = _millis(rows[-1]["t"], start)
+    session.timestamp = _millis(rows[-1]["t"] if rows else lengths[-1]["end"], start)
     session.start_time = _millis(0, start)
     session.sport = sport
     session.sub_sport = sub_sport

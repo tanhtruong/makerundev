@@ -8,6 +8,7 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ### Added
 
+- Pool swims show individual lengths, strokes, rests and pace per 100 m. The activity API and library expose `pool_swim`, and the library adds `format.swim_pace`. Back up the data directory before migration `0022`. Startup reads saved files again. Distance and elapsed time can increase where the first record was at the end of the first length.
 - Stryd Connect IQ recordings gain nine `stryd_` columns and activity charts, including form and air power, leg spring stiffness and humidity. The activity API includes the series, bounds and raw readings. Existing files are read again at startup. Power, cadence, ground contact time, vertical oscillation and temperature can change where a Stryd reading fills a missing watch value. The library adds `format.leg_spring_stiffness` and `format.humidity`.
 - `makerundev summary --long` and `makerundev laps` show descent, average and maximum cadence and power, running dynamics, respiration rate and temperature when available. The long summary adds device training effects, exercise load and calories. Laps include trigger, intensity, heart rate, climb and grade-adjusted pace when available.
 - Open Trends to chart a stored figure over time, including the watch's training effects, exercise load and calories. Select a point to open the activity. The chart and `GET /api/trends` use the activity list's filters, count missing readings and show a rolling average of up to seven activities with a reading.

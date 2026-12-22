@@ -63,13 +63,19 @@ And three places to keep them in the server: parsed from the original when the a
   - **Beat-to-beat intervals.** No figure is planned from them. The originals are kept, so they can be read the day one is.
   - **Recovery time, stamina, performance condition.** The profile gives the parser no field to read; guessing at undocumented ones is not parsing.
   - **Garmin's VO2 max.** It is not reliably in the file; it belongs with the daily figures of the Personal API.
-  - **Swim lengths, multi-sport files.** Each is its own decision, waiting on sample files.
+  - **Multi-sport files.** The model awaits a sample download.
 
 ### Connect IQ developer fields
 
 Use named numeric columns for verified vendor fields. The [FR955 recording with Stryd](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/test/roundtrip/Fr955v19.28andStryd.fit) has nine record fields. The application id identifies Stryd. The developer index is local to the file. Field number, name, unit and base type must match the sample. The test builds these definitions at a different index.
 
 The foot pod and watch can disagree. Keep the Stryd columns alongside the native readings, convert centimetres to millimetres and double the foot pod’s cadence to count both feet on runs, walks and hikes. Its cadence never stands in for pedal revolutions. Only a missing native reading takes its value from Stryd. A generic dictionary would leave every consumer to resolve units and colliding field names. Other apps' fields remain in the original file until a sample establishes their meaning.
+
+### Pool swimming
+
+Keep a pool swim's lengths in order alongside the stream, including rests. The [Garmin pool sample](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/test/swims/GarminSwimExample.fit) has 95 active lengths and eight rests. The first record is already 25 m into the swim. Include the start at zero metres and fill missing distance at each wall from the pool size. Interpolate missing distances between crossings and hold distance steady during rests. Keep any sensor readings at those times.
+
+Use the active lengths for swim time, stroke count and pace per 100 m. Intervals between records can exceed the 30 s limit for moving time even during a continuous length. Keep pool-specific figures off [open water](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/test/swims/Garmin920openwater.fit) activities. Swimming adds no running performance estimates.
 
 ## Consequences
 
@@ -79,6 +85,6 @@ The foot pod and watch can disagree. Keep the Stryd columns alongside the native
 - The device's figures appear next to makerundev's own for the same thing: training effect and exercise load beside TRIMP, calories beside nothing. They will not agree, and the glossary entry of each says whose it is and that it is taken as given, unchecked.
 - A device figure is whatever that device's firmware meant by it. Two watches, or one watch across updates, may not be comparable, and a trend of one says so.
 - A new kind of data costs a model field, a parser bump and a migration. That is the price of every reader knowing its type.
-- The activity row grows by three JSON columns and four numeric ones.
+- The activity row grows by four JSON columns and four numeric ones.
 - Which FIT field each device figure is read from, and whether current watches fill it, is checked against a real file before the parser reads it. One that cannot be confirmed is left out by the rule above.
 - The anonymizer is not changed by this decision: what an anonymized copy still holds is what it holds today.

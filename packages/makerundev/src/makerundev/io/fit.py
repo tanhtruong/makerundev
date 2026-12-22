@@ -8,6 +8,7 @@ import fitdecode
 
 from makerundev.errors import ActivityFileError
 from makerundev.io.fit_stryd import APPLICATION_ID, read_stryd
+from makerundev.io.fit_swim import LengthMessage, pool_swim
 from makerundev.io.fit_workout import intensity, read_workout
 from makerundev.model import Activity, DeviceFigures, Lap, LapTrigger, Pause, Sensor, Sport
 
@@ -103,6 +104,9 @@ def read_fit(data: bytes) -> Activity:
     workout_name: str | None = None
     steps: list[Any] = []
     figures: DeviceFigures | None = None
+    lengths: list[LengthMessage] = []
+    pool_length: float | None = None
+    open_water = False
     session_seen = False
     stryd: set[int] = set()
     try:
@@ -137,12 +141,28 @@ def read_fit(data: bytes) -> Activity:
                     workout_name = _value(frame, "wkt_name")
                 elif frame.name == "workout_step":
                     steps.append(frame)
+                elif frame.name == "length" and _value(frame, "length_type") in {"active", "idle"}:
+                    rest = _value(frame, "length_type") == "idle"
+                    stroke = _value(frame, "swim_stroke")
+                    lengths.append(
+                        LengthMessage(
+                            start=_value(frame, "start_time"),
+                            end=_value(frame, "timestamp"),
+                            rest=rest,
+                            stroke=stroke if isinstance(stroke, str) else None,
+                            strokes=_value(frame, "total_strokes"),
+                            seconds=_value(frame, "total_timer_time"),
+                            elapsed=_value(frame, "total_elapsed_time"),
+                        )
+                    )
                 elif frame.name == "lap":
                     lap = _lap(frame)
                     if lap is not None:
                         laps.append(lap)
                 elif frame.name == "session" and not session_seen:
                     session_seen = True
+                    pool_length = _value(frame, "pool_length")
+                    open_water = _value(frame, "sub_sport") == "open_water"
                     figures = DeviceFigures(
                         aerobic_training_effect=_value(frame, "total_training_effect"),
                         anaerobic_training_effect=_value(frame, "total_anaerobic_training_effect"),
@@ -178,8 +198,14 @@ def read_fit(data: bytes) -> Activity:
                     row["cadence"] = row["stryd_cadence"]
             else:
                 row["stryd_cadence"] = None
+    pool = (
+        pool_swim(lengths, pool_length, rows, start_time)
+        if sport is Sport.SWIMMING and not open_water
+        else None
+    )
     return Activity.from_rows(
         rows,
+        pool_swim=pool,
         sport=sport,
         source_format="fit",
         device=device,

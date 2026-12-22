@@ -1451,6 +1451,16 @@
               }
             ]
           },
+          "pool_swim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoolSwim"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sensors": {
             "items": {
               "$ref": "#/components/schemas/Sensor"
@@ -1575,6 +1585,7 @@
           "laps",
           "device_figures",
           "workout",
+          "pool_swim",
           "sensors",
           "pauses",
           "best_efforts",
@@ -2954,6 +2965,75 @@
         ],
         "title": "PlannedStep"
       },
+      "PoolSwim": {
+        "properties": {
+          "pool_length_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool Length M"
+          },
+          "active_lengths": {
+            "type": "integer",
+            "title": "Active Lengths"
+          },
+          "stroke_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stroke Count"
+          },
+          "active_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active S"
+          },
+          "pace_s_per_100m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace S Per 100M"
+          },
+          "lengths": {
+            "items": {
+              "$ref": "#/components/schemas/SwimLength"
+            },
+            "type": "array",
+            "title": "Lengths"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pool_length_m",
+          "active_lengths",
+          "stroke_count",
+          "active_s",
+          "pace_s_per_100m",
+          "lengths"
+        ],
+        "title": "PoolSwim"
+      },
       "Problem": {
         "properties": {
           "detail": {
@@ -4180,6 +4260,67 @@
           "sync"
         ],
         "title": "StravaStatus"
+      },
+      "SwimLength": {
+        "properties": {
+          "is_rest": {
+            "type": "boolean",
+            "title": "Is Rest"
+          },
+          "stroke": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stroke"
+          },
+          "stroke_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stroke Count"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "pace_s_per_100m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace S Per 100M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_rest",
+          "stroke",
+          "stroke_count",
+          "duration_s",
+          "pace_s_per_100m"
+        ],
+        "title": "SwimLength"
       },
       "SyncStatus": {
         "properties": {

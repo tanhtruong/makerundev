@@ -11,6 +11,7 @@ import type { DeviceFigures } from "./device-figures.gen";
 import type { Lap } from "./lap.gen";
 import type { PauseMarker } from "./pause-marker.gen";
 import type { Pause } from "./pause.gen";
+import type { PoolSwim } from "./pool-swim.gen";
 import type { RoutePoint } from "./route-point.gen";
 import type { RouteShape } from "./route-shape.gen";
 import type { RunningDynamics } from "./running-dynamics.gen";
@@ -68,6 +69,7 @@ export interface ActivityDetail {
   laps: Lap[];
   device_figures: DeviceFigures | null;
   workout: WorkoutPlan | null;
+  pool_swim: PoolSwim | null;
   sensors: Sensor[];
   pauses: Pause[];
   best_efforts: BestEffort[];

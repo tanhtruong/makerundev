@@ -39,6 +39,14 @@
     ],
     "python_cases": [{ "args": [300, "mi"], "shows": "8:03 /mi" }]
   },
+  "swim_pace": {
+    "unit": "min/100 m",
+    "cases": [
+      { "args": [94.5], "shows": "1:34 /100 m" },
+      { "args": [95.5], "shows": "1:36 /100 m" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
   "speed": {
     "unit": "km/h",
     "cases": [

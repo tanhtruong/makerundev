@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ActivityCharts } from "@/features/activities/components/activity-charts";
 import { ActivityBreakdown } from "@/features/activities/components/activity-breakdown";
 import { ExclusionToggle } from "@/features/activities/components/exclusion-toggle";
+import { PoolLengths } from "@/features/activities/components/pool-lengths";
 import { RouteShape } from "@/features/activities/components/route-shape";
 import { SummaryStats } from "@/features/activities/components/summary-stats";
 import { WorkoutTable } from "@/features/activities/components/workout-table";
@@ -99,6 +100,7 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
       <PageHeading>{heading}</PageHeading>
       <Meta activity={activity} start={start} />
       <SummaryStats activity={activity} />
+      {activity.pool_swim && <PoolLengths swim={activity.pool_swim} />}
       {(activity.route_shape !== null || activity.series.length > 0) && (
         <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           {activity.route_shape !== null && (

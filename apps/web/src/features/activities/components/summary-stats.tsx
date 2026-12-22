@@ -9,6 +9,7 @@ import {
   type Metric,
   calories,
   exerciseLoad,
+  duration,
   trainingEffect,
   decoupling,
   power,
@@ -40,6 +41,7 @@ function measured(
 }
 
 function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missing?: string }[] {
+  const swim = activity.pool_swim;
   const running = activity.is_running;
   const dynamics = activity.running_dynamics;
   const device = activity.device_figures;
@@ -65,9 +67,18 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missin
       name: "Time and distance",
       stats: [
         figure("distance_m", true),
-        figure("moving_s", true),
+        swim ? measured("Swim time", "Swim time", swim.active_s, "duration", duration) : figure("moving_s", true),
         figure("elapsed_s", true),
-        figure(activity.shows_speed ? "speed_mps" : "pace_s_per_km", true),
+        swim
+          ? measured("Swim pace", "Swim pace", swim.pace_s_per_100m, "swim_pace", duration)
+          : figure(activity.shows_speed ? "speed_mps" : "pace_s_per_km", true),
+        swim !== null &&
+          swim.stroke_count !== null && {
+            label: "Strokes",
+            term: "Stroke count",
+            measured: swim.stroke_count,
+            value: String(swim.stroke_count),
+          },
         running && figure("grade_adjusted_pace_s_per_km", true),
         figure("elevation_gain_m"),
         figure("elevation_loss_m"),

@@ -12,7 +12,7 @@ import polars as pl
 from makerundev import Activity, Lap, Sport, load
 from makerundev.io.strava import read_strava
 from makerundev.metrics import best_efforts, summarize, trimp
-from makerundev.model import STREAM_SCHEMA, DeviceFigures, Pause, Sensor, Workout
+from makerundev.model import STREAM_SCHEMA, DeviceFigures, Pause, PoolSwim, Sensor, Workout
 from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
@@ -22,9 +22,10 @@ from makerundev_server.db import ActivityRow
 from makerundev_server.settings import AthleteSettings
 
 FACTS_VERSION = 5
-PARSER_VERSION = 7
+PARSER_VERSION = 8
 PROGRESS_EVERY = 100
 
+POOL_SWIM = TypeAdapter(PoolSwim | None)
 WORKOUT = TypeAdapter(Workout | None)
 SENSORS = TypeAdapter(tuple[Sensor, ...])
 PAUSES = TypeAdapter(tuple[Pause, ...])
@@ -187,6 +188,7 @@ def _activity(row: ActivityRow, records: pl.DataFrame) -> Activity:
         records=records,
         laps=LAPS.validate_python(row.laps or []),
         workout=WORKOUT.validate_python(row.workout),
+        pool_swim=POOL_SWIM.validate_python(row.pool_swim),
         sensors=SENSORS.validate_python(row.sensors or []),
         pauses=PAUSES.validate_python(row.pauses or []),
     )
@@ -202,6 +204,7 @@ def _parsed(row: ActivityRow, activity: Activity, laps: bool) -> None:
     row.device_exercise_load = figures.exercise_load if figures else None
     row.device_calories_kcal = figures.calories_kcal if figures else None
     row.workout = WORKOUT.dump_python(activity.workout, mode="json")
+    row.pool_swim = POOL_SWIM.dump_python(activity.pool_swim, mode="json")
     row.sensors = SENSORS.dump_python(activity.sensors, mode="json")
     row.pauses = PAUSES.dump_python(activity.pauses, mode="json")
     row.start_time = activity.start_time
