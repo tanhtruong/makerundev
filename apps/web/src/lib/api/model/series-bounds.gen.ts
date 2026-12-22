@@ -11,4 +11,14 @@ export interface SeriesBounds {
   speed_mps: Bounds | null;
   heart_rate_bpm: Bounds | null;
   altitude_m: Bounds | null;
+  cadence_spm: Bounds | null;
+  cadence_rpm: Bounds | null;
+  power_w: Bounds | null;
+  ground_contact_time_ms: Bounds | null;
+  vertical_oscillation_mm: Bounds | null;
+  step_length_m: Bounds | null;
+  vertical_ratio_percent: Bounds | null;
+  ground_contact_balance_percent: Bounds | null;
+  respiration_rate_breaths_per_min: Bounds | null;
+  temperature_c: Bounds | null;
 }

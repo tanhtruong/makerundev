@@ -18,4 +18,6 @@
 
 **Split** - A fixed length of an activity's distance, 1 km, or 5 km for a ride, counted from the start (1 mi or 5 mi in the CLI with `--units mi`); the last split is whatever distance remains, unless that is under 10 m, which joins the split before it. The time each boundary is crossed is interpolated between records. A split's pace is its moving time per kilometre, so unlike a lap's elapsed pace it leaves pauses out; a ride's split shows moving speed instead.
 
+**Elevation** - Height above sea level in metres as recorded by the device.
+
 **Climb** (elevation gain) - Ascent with altitude noise filtered out: a rise or fall counts only once it reaches 3 m from the last turning point.

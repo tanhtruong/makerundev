@@ -171,6 +171,14 @@
       { "args": [null], "shows": "-" }
     ]
   },
+  "temperature": {
+    "unit": "°C",
+    "cases": [
+      { "args": [-1.25], "shows": "-1.2 °C" },
+      { "args": [0], "shows": "0.0 °C" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
   "cadence": {
     "unit": "steps/min",
     "cases": [

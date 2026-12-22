@@ -7,7 +7,8 @@ from pydantic import BaseModel
 
 from makerundev_server import performance as current
 from makerundev_server import training_load
-from makerundev_server.api import Bounds, operation_id
+from makerundev_server.api import operation_id
+from makerundev_server.charts import Bounds
 from makerundev_server.training import DEFAULT_RANGE, RANGES, Day, LoadView, Range, load_ranges
 
 MAX_LOAD_DAYS = 1000

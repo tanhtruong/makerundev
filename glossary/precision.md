@@ -24,6 +24,7 @@ Chart axis ticks are scale marks, not figures, and go through none of these form
 | `vertical_ratio` | vertical ratio | % | 8.2% | 1 decimal | none |
 | `ground_contact_balance` | ground contact balance on the left | % | 49.8% | 1 decimal | none |
 | `respiration_rate` | respiration rate | breaths/min | 27.5 breaths/min | 1 decimal | none |
+| `temperature` | temperature | °C | 18.5 °C | 1 decimal | none |
 | `cadence` | running and walking cadence | steps/min | 172 steps/min | whole steps per minute | none |
 | `cycling_cadence` | cycling cadence | rpm | 84 rpm | whole revolutions per minute | none |
 | `training_effect` | device aerobic and anaerobic training effects | none | 3.7 | 1 decimal | none |

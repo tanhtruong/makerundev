@@ -12,4 +12,14 @@ export interface SeriesRow {
   speed_mps: number | null;
   heart_rate_bpm: number | null;
   altitude_m: number | null;
+  cadence_spm: number | null;
+  cadence_rpm: number | null;
+  power_w: number | null;
+  ground_contact_time_ms: number | null;
+  vertical_oscillation_mm: number | null;
+  step_length_m: number | null;
+  vertical_ratio_percent: number | null;
+  ground_contact_balance_percent: number | null;
+  respiration_rate_breaths_per_min: number | null;
+  temperature_c: number | null;
 }

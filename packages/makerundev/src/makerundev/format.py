@@ -132,6 +132,10 @@ def cycling_cadence(value: float | None) -> str:
     return "-" if value is None else f"{_fixed(value)} rpm"
 
 
+def temperature(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value, 1)} °C"
+
+
 def training_effect(value: float | None) -> str:
     return "-" if value is None else _fixed(value, 1)
 

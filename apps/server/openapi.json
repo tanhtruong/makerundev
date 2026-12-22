@@ -1124,6 +1124,13 @@
             "type": "array",
             "title": "Zones"
           },
+          "pause_markers": {
+            "items": {
+              "$ref": "#/components/schemas/PauseMarker"
+            },
+            "type": "array",
+            "title": "Pause Markers"
+          },
           "series": {
             "items": {
               "$ref": "#/components/schemas/SeriesRow"
@@ -1206,6 +1213,7 @@
           "pauses",
           "best_efforts",
           "zones",
+          "pause_markers",
           "series",
           "series_bounds",
           "pace_window_s",
@@ -2210,6 +2218,29 @@
         ],
         "title": "Pause"
       },
+      "PauseMarker": {
+        "properties": {
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "elapsed_s": {
+            "type": "number",
+            "title": "Elapsed S"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_m",
+          "elapsed_s",
+          "duration_s"
+        ],
+        "title": "PauseMarker"
+      },
       "Performance": {
         "properties": {
           "vdot": {
@@ -2579,6 +2610,106 @@
                 "type": "null"
               }
             ]
+          },
+          "cadence_spm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cadence_rpm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "power_w": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ground_contact_time_ms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vertical_oscillation_mm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "step_length_m": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vertical_ratio_percent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ground_contact_balance_percent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "respiration_rate_breaths_per_min": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "temperature_c": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2586,7 +2717,17 @@
           "pace_s_per_km",
           "speed_mps",
           "heart_rate_bpm",
-          "altitude_m"
+          "altitude_m",
+          "cadence_spm",
+          "cadence_rpm",
+          "power_w",
+          "ground_contact_time_ms",
+          "vertical_oscillation_mm",
+          "step_length_m",
+          "vertical_ratio_percent",
+          "ground_contact_balance_percent",
+          "respiration_rate_breaths_per_min",
+          "temperature_c"
         ],
         "title": "SeriesBounds"
       },
@@ -2643,6 +2784,116 @@
               }
             ],
             "title": "Altitude M"
+          },
+          "cadence_spm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadence Spm"
+          },
+          "cadence_rpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadence Rpm"
+          },
+          "power_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power W"
+          },
+          "ground_contact_time_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ground Contact Time Ms"
+          },
+          "vertical_oscillation_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vertical Oscillation Mm"
+          },
+          "step_length_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Length M"
+          },
+          "vertical_ratio_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vertical Ratio Percent"
+          },
+          "ground_contact_balance_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ground Contact Balance Percent"
+          },
+          "respiration_rate_breaths_per_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respiration Rate Breaths Per Min"
+          },
+          "temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature C"
           }
         },
         "type": "object",
@@ -2652,7 +2903,17 @@
           "pace_s_per_km",
           "speed_mps",
           "heart_rate_bpm",
-          "altitude_m"
+          "altitude_m",
+          "cadence_spm",
+          "cadence_rpm",
+          "power_w",
+          "ground_contact_time_ms",
+          "vertical_oscillation_mm",
+          "step_length_m",
+          "vertical_ratio_percent",
+          "ground_contact_balance_percent",
+          "respiration_rate_breaths_per_min",
+          "temperature_c"
         ],
         "title": "SeriesRow"
       },

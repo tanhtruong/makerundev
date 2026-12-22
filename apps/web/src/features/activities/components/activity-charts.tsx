@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { useMemo } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { MetricTerm } from "@/components/metric-term";
@@ -8,59 +9,13 @@ import { useElementWidth } from "@/hooks/use-element-width";
 import type { Bounds } from "@/lib/api/model/bounds.gen";
 import type { SeriesBounds } from "@/lib/api/model/series-bounds.gen";
 import type { SeriesRow } from "@/lib/api/model/series-row.gen";
-import { distance, duration, heartRate, metres, pace, speed, UNITS, withUnit } from "@/lib/format";
-import type { Term } from "@/lib/glossary";
-import { clockTicks, speedTicks, type Tick, tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS, valueTicks } from "@/lib/ticks";
-
-type Metric = keyof SeriesBounds;
+import { distance, duration, withUnit } from "@/lib/format";
+import type { PauseMarker } from "@/lib/api/model/pause-marker.gen";
+import { CHARTS, type Metric } from "@/features/activities/utils/chart-metrics";
+import { type Tick, tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS, valueTicks } from "@/lib/ticks";
 
 const DISTANCE_TICK_GAP = 48;
 const CHART_MARGIN = { top: 8, right: 0, bottom: 8, left: 0 };
-
-const CHARTS: {
-  metric: Metric;
-  title: string;
-  unit: string | null;
-  format: (value: number) => string;
-  ticks: (low: number, high: number, most: number) => Tick[];
-  minSpan?: number;
-  reversed?: boolean;
-  smoothing?: Term;
-}[] = [
-  {
-    metric: "pace_s_per_km",
-    title: "Pace",
-    unit: UNITS.pace,
-    format: (value) => withUnit("pace", pace(value)),
-    ticks: clockTicks,
-    minSpan: 60,
-    reversed: true,
-    smoothing: "Pace chart",
-  },
-  {
-    metric: "speed_mps",
-    title: "Speed",
-    unit: UNITS.speed,
-    format: (value) => withUnit("speed", speed(value)),
-    ticks: speedTicks,
-    minSpan: 5 / 3.6,
-    smoothing: "Speed chart",
-  },
-  {
-    metric: "heart_rate_bpm",
-    title: "Heart rate",
-    unit: UNITS.heart_rate,
-    format: (value) => withUnit("heart_rate", heartRate(value)),
-    ticks: valueTicks,
-  },
-  {
-    metric: "altitude_m",
-    title: "Elevation",
-    unit: UNITS.metres,
-    format: (value) => withUnit("metres", metres(value)),
-    ticks: valueTicks,
-  },
-];
 
 function distanceTicks(series: SeriesRow[], plotWidth: number): Tick[] {
   const first = series[0]?.distance_m;
@@ -111,11 +66,20 @@ function offScale(series: SeriesRow[], metric: Metric, [bottom, top]: [number, n
   const lows = marks.filter((mark) => mark.side === "below").map((mark) => mark.value);
   const highs = marks.filter((mark) => mark.side === "above").map((mark) => mark.value);
   const extremes = [...(lows.length ? [Math.min(...lows)] : []), ...(highs.length ? [Math.max(...highs)] : [])];
-  const pinned = series.map((row) => {
-    const value = row[metric];
-    return value === null ? row : { ...row, [metric]: Math.min(Math.max(value, bottom), top) };
-  });
-  return { pinned, marks, extremes };
+  const isolated = series.filter(
+    (row, index) =>
+      row[metric] !== null &&
+      (series[index - 1]?.[metric] ?? null) === null &&
+      (series[index + 1]?.[metric] ?? null) === null,
+  );
+  const pinned =
+    marks.length === 0
+      ? series
+      : series.map((row) => {
+          const value = row[metric];
+          return value === null ? row : { ...row, [metric]: Math.min(Math.max(value, bottom), top) };
+        });
+  return { pinned, marks, extremes, isolated };
 }
 
 function Arrow({ cx, cy, fill, up }: { cx?: number; cy?: number; fill?: string; up: boolean }) {
@@ -131,12 +95,14 @@ function Arrow({ cx, cy, fill, up }: { cx?: number; cy?: number; fill?: string; 
 
 export function ActivityCharts({
   series,
+  pauses,
   bounds,
   paceWindowS,
   showsSpeed,
   className,
 }: {
   series: SeriesRow[];
+  pauses: PauseMarker[];
   bounds: SeriesBounds;
   paceWindowS: number;
   showsSpeed: boolean;
@@ -147,17 +113,29 @@ export function ActivityCharts({
   const xTicks = distanceTicks(series, width - VALUE_AXIS_WIDTH);
   const point = cursor.index === null ? undefined : series[cursor.index];
   const hidden: Metric = showsSpeed ? "pace_s_per_km" : "speed_mps";
-  const charts = CHARTS.flatMap((chart) => {
-    const metricBounds = chart.metric === hidden ? null : bounds[chart.metric];
-    return metricBounds ? [{ ...chart, bounds: metricBounds }] : [];
-  });
-  const last = charts.at(-1)?.metric;
+  const charts = useMemo(
+    () =>
+      CHARTS.flatMap((chart) => {
+        const metricBounds = chart.metric === hidden ? null : bounds[chart.metric];
+        if (!metricBounds) return [];
+        const yDomain = domain(metricBounds, chart.minSpan);
+        return [{ ...chart, bounds: metricBounds, yDomain, ...offScale(series, chart.metric, yDomain) }];
+      }),
+    [bounds, hidden, series],
+  );
+  if (!charts.length) return null;
 
   return (
-    <div ref={measured} className={cn("flex flex-col gap-5", className)} onMouseLeave={cursor.onMouseLeave}>
-      <div className="flex items-baseline justify-between font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+    <div ref={measured} className={cn("flex flex-col gap-4", className)} onMouseLeave={cursor.onMouseLeave}>
+      <div className="sticky top-0 z-10 flex flex-wrap items-baseline justify-between gap-2 bg-background py-1 font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
         <span>
           Over distance <span className="normal-case">(km)</span>
+          {pauses.length > 0 && (
+            <span className="ml-4 inline-flex items-center gap-1">
+              <span className="inline-block w-4 border-t border-dashed border-current" /> {pauses.length}{" "}
+              {pauses.length === 1 ? "pause" : "pauses"}
+            </span>
+          )}
         </span>
         <span data-testid="hover-position" className="text-sm font-medium tracking-normal normal-case">
           {point ? `${distance(point.distance_m)} · ${duration(point.elapsed_s)}` : ""}
@@ -166,14 +144,14 @@ export function ActivityCharts({
       {charts.map((chart) => {
         const value = point?.[chart.metric];
         const shown = value === null || value === undefined ? "no data" : chart.format(value);
-        const yDomain = domain(chart.bounds, chart.minSpan);
-        const { pinned, marks, extremes } = offScale(series, chart.metric, yDomain);
+        const { pinned, marks, extremes, isolated, yDomain } = chart;
         return (
           <figure key={chart.metric}>
-            <figcaption className="flex items-baseline justify-between gap-4">
+            <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <span>
                 <span className="font-semibold">
-                  {chart.title}
+                  <MetricTerm term={chart.title} />
+                  {chart.metric === "ground_contact_balance_percent" && ", left"}
                   {chart.unit && ` (${chart.unit})`}
                 </span>
                 {chart.smoothing && (
@@ -198,7 +176,7 @@ export function ActivityCharts({
             </figcaption>
             <ChartContainer
               config={{ [chart.metric]: { label: chart.title, color: "var(--foreground)" } }}
-              className="h-32 w-full"
+              className="h-32 w-full scroll-mt-20"
               {...cursor.focus}
               aria-label={`${chart.title} over distance${chart.reversed ? ", faster is up" : ""}`}
               aria-valuetext={
@@ -217,7 +195,7 @@ export function ActivityCharts({
                   dataKey="distance_m"
                   type="number"
                   domain={["dataMin", "dataMax"]}
-                  hide={chart.metric !== last}
+                  height={22}
                   {...tickProps(xTicks)}
                 />
                 <YAxis
@@ -228,6 +206,17 @@ export function ActivityCharts({
                   {...tickProps(chart.ticks(yDomain[0], yDomain[1], VALUE_TICKS))}
                 />
                 <ChartTooltip content={() => null} cursor={false} isAnimationActive={false} />
+                {pauses.map((pause) => (
+                  <ReferenceLine
+                    key={pause.elapsed_s}
+                    x={pause.distance_m}
+                    shape={({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: number }) => (
+                      <line x1={x1} x2={x2} y1={y1} y2={y2} stroke="var(--muted-foreground)" strokeDasharray="4 3">
+                        <title>{`Pause at ${withUnit("distance", distance(pause.distance_m))} for ${duration(pause.duration_s)}`}</title>
+                      </line>
+                    )}
+                  />
+                ))}
                 {point && <ReferenceLine x={point.distance_m} stroke="var(--muted-foreground)" ifOverflow="hidden" />}
                 <Line
                   dataKey={chart.metric}
@@ -239,6 +228,16 @@ export function ActivityCharts({
                   isAnimationActive={false}
                   connectNulls={false}
                 />
+                {isolated.map((row) => (
+                  <ReferenceDot
+                    key={row.elapsed_s}
+                    x={row.distance_m}
+                    y={row[chart.metric] ?? undefined}
+                    r={2.5}
+                    stroke="none"
+                    fill="var(--foreground)"
+                  />
+                ))}
                 {marks.map((mark) => (
                   <ReferenceDot
                     key={`${mark.side}-${String(mark.distance_m)}`}

@@ -8,6 +8,7 @@ import type { ActivityDetailSourceFormat } from "./activity-detail-source-format
 import type { BestEffort } from "./best-effort.gen";
 import type { DeviceFigures } from "./device-figures.gen";
 import type { Lap } from "./lap.gen";
+import type { PauseMarker } from "./pause-marker.gen";
 import type { Pause } from "./pause.gen";
 import type { RoutePoint } from "./route-point.gen";
 import type { RouteShape } from "./route-shape.gen";
@@ -62,6 +63,7 @@ export interface ActivityDetail {
   pauses: Pause[];
   best_efforts: BestEffort[];
   zones: Zone[];
+  pause_markers: PauseMarker[];
   series: SeriesRow[];
   series_bounds: SeriesBounds;
   pace_window_s: number;

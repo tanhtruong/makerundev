@@ -1,9 +1,11 @@
+import dataclasses
 import datetime as dt
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 import polars as pl
+from makerundev.model import STREAM_SCHEMA, Pause, Sport
 
 MAX_POINTS = 600
 
@@ -47,7 +49,6 @@ SERIES_BUCKETS = 500
 PACE_WINDOW_S = 30
 MOVING_SPEED = 0.5
 OUTLIER_FENCE = 3.0
-SERIES_VALUES = ("pace_s_per_km", "speed_mps", "heart_rate_bpm", "altitude_m")
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +59,16 @@ class SeriesRow:
     speed_mps: float | None
     heart_rate_bpm: float | None
     altitude_m: float | None
+    cadence_spm: float | None
+    cadence_rpm: float | None
+    power_w: float | None
+    ground_contact_time_ms: float | None
+    vertical_oscillation_mm: float | None
+    step_length_m: float | None
+    vertical_ratio_percent: float | None
+    ground_contact_balance_percent: float | None
+    respiration_rate_breaths_per_min: float | None
+    temperature_c: float | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,9 +83,51 @@ class SeriesBounds:
     speed_mps: Bounds | None
     heart_rate_bpm: Bounds | None
     altitude_m: Bounds | None
+    cadence_spm: Bounds | None
+    cadence_rpm: Bounds | None
+    power_w: Bounds | None
+    ground_contact_time_ms: Bounds | None
+    vertical_oscillation_mm: Bounds | None
+    step_length_m: Bounds | None
+    vertical_ratio_percent: Bounds | None
+    ground_contact_balance_percent: Bounds | None
+    respiration_rate_breaths_per_min: Bounds | None
+    temperature_c: Bounds | None
 
 
-def _chart_frame(records: pl.DataFrame) -> pl.DataFrame:
+SERIES_VALUES = tuple(field.name for field in dataclasses.fields(SeriesBounds))
+
+
+@dataclass(frozen=True, slots=True)
+class PauseMarker:
+    distance_m: float
+    elapsed_s: float
+    duration_s: float
+
+
+def pause_markers(frame: pl.DataFrame, pauses: Sequence[Pause]) -> list[PauseMarker]:
+    if not pauses or frame.is_empty():
+        return []
+    markers = []
+    times = frame["timestamp"]
+    for pause in pauses:
+        index = max(0, int(times.search_sorted(pause.start_time, side="right")) - 1)
+        markers.append(
+            PauseMarker(
+                distance_m=frame["distance_m"][index],
+                elapsed_s=(pause.start_time - times[0]).total_seconds(),
+                duration_s=(pause.end_time - pause.start_time).total_seconds(),
+            )
+        )
+    return markers
+
+
+def chart_frame(records: pl.DataFrame, sport: Sport) -> pl.DataFrame:
+    records = records.with_columns(
+        pl.lit(None, dtype).alias(name)
+        for name, dtype in STREAM_SCHEMA.items()
+        if name not in records
+    )
     moving_speed = pl.col("speed") > MOVING_SPEED
     moving = pl.when(moving_speed).then(pl.col("speed"))
     smoothed = records.rolling(
@@ -91,18 +144,29 @@ def _chart_frame(records: pl.DataFrame) -> pl.DataFrame:
         )
         .filter(pl.col("distance").is_not_null())
         .select(
+            timestamp=pl.col("timestamp"),
             distance_m=pl.col("distance"),
             elapsed_s=pl.col("elapsed_s"),
             pace_s_per_km=pl.when(moving_speed).then(1000 / pl.col("smoothed_speed")),
             speed_mps=pl.when(moving_speed).then(pl.col("smoothed_speed")),
             heart_rate_bpm=pl.col("heart_rate"),
             altitude_m=pl.col("altitude"),
+            cadence_spm=pl.col("cadence") if sport != Sport.CYCLING else pl.lit(None, pl.Float64),
+            cadence_rpm=pl.col("cadence") if sport == Sport.CYCLING else pl.lit(None, pl.Float64),
+            power_w=pl.col("power"),
+            ground_contact_time_ms=pl.col("ground_contact_time"),
+            vertical_oscillation_mm=pl.col("vertical_oscillation"),
+            step_length_m=pl.col("step_length"),
+            vertical_ratio_percent=pl.col("vertical_ratio"),
+            ground_contact_balance_percent=pl.col("ground_contact_balance"),
+            respiration_rate_breaths_per_min=pl.col("respiration_rate"),
+            temperature_c=pl.col("temperature"),
         )
     )
 
 
-def chart_series(records: pl.DataFrame) -> list[SeriesRow]:
-    frame = _chart_frame(records)
+def chart_series(frame: pl.DataFrame) -> list[SeriesRow]:
+    frame = frame.drop("timestamp")
     if frame.height < 2:
         return []
     if frame.height <= 2 * SERIES_BUCKETS:
@@ -117,6 +181,7 @@ def chart_series(records: pl.DataFrame) -> list[SeriesRow]:
             pl.len().alias("samples"),
             pl.col("distance_m", "elapsed_s").first().name.suffix("_first"),
             pl.col("distance_m", "elapsed_s").last().name.suffix("_last"),
+            pl.col(SERIES_VALUES).count().name.suffix("_count"),
             pl.col(SERIES_VALUES).min().name.suffix("_min"),
             pl.col(SERIES_VALUES).max().name.suffix("_max"),
             pl.col(SERIES_VALUES).arg_min().name.suffix("_at_min"),
@@ -129,6 +194,10 @@ def chart_series(records: pl.DataFrame) -> list[SeriesRow]:
         last: dict[str, float | None] = {}
         for name in SERIES_VALUES:
             lowest, highest = group[f"{name}_min"], group[f"{name}_max"]
+            if group[f"{name}_count"] == 1:
+                near_start = group[f"{name}_at_min"] * 2 < group["samples"]
+                first[name], last[name] = (lowest, None) if near_start else (None, lowest)
+                continue
             rising = lowest is None or group[f"{name}_at_min"] <= group[f"{name}_at_max"]
             first[name], last[name] = (lowest, highest) if rising else (highest, lowest)
         rows.append(SeriesRow(group["distance_m_first"], group["elapsed_s_first"], **first))
@@ -149,11 +218,12 @@ def _fenced(name: str) -> pl.Expr:
     return values.filter(values.is_between(first - reach, third + reach))
 
 
-def series_bounds(records: pl.DataFrame) -> SeriesBounds:
-    frame = _chart_frame(records)
+def series_bounds(frame: pl.DataFrame) -> SeriesBounds:
     return SeriesBounds(
-        pace_s_per_km=_bounds(frame, _fenced("pace_s_per_km")),
-        speed_mps=_bounds(frame, _fenced("speed_mps")),
-        heart_rate_bpm=_bounds(frame, pl.col("heart_rate_bpm")),
-        altitude_m=_bounds(frame, pl.col("altitude_m")),
+        **{
+            name: _bounds(
+                frame, _fenced(name) if name in {"speed_mps", "pace_s_per_km"} else pl.col(name)
+            )
+            for name in SERIES_VALUES
+        }
     )

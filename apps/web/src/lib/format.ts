@@ -45,6 +45,7 @@ export type Metric =
   | "vertical_ratio"
   | "ground_contact_balance"
   | "respiration_rate"
+  | "temperature"
   | "cadence"
   | "cycling_cadence"
   | "training_effect"
@@ -75,6 +76,7 @@ export const UNITS: Record<Metric, string | null> = {
   vertical_ratio: "%",
   ground_contact_balance: "%",
   respiration_rate: "breaths/min",
+  temperature: "°C",
   cadence: "steps/min",
   cycling_cadence: "rpm",
   training_effect: null,
@@ -106,6 +108,7 @@ const SUFFIXES: Record<Metric, string> = {
   vertical_ratio: "%",
   ground_contact_balance: "%",
   respiration_rate: " breaths/min",
+  temperature: " °C",
   cadence: " steps/min",
   cycling_cadence: " rpm",
   training_effect: "",
@@ -207,6 +210,7 @@ export const verticalRatio = oneDecimal;
 export const groundContactBalance = oneDecimal;
 export const respirationRate = oneDecimal;
 export const vdot = oneDecimal;
+export const temperature = oneDecimal;
 export const trainingEffect = oneDecimal;
 
 function wholeNumber(value: number | null): string {
