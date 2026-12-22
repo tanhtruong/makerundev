@@ -2,6 +2,7 @@ import { cn } from "cn";
 import type { CSSProperties, ReactNode } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
 
+import { HealthCharts } from "@/components/health-charts";
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { useChartCursor } from "@/hooks/use-chart-cursor";
 import { useElementWidth } from "@/hooks/use-element-width";
@@ -63,7 +64,9 @@ function dateTicks(days: LoadDay[], plotWidth: number): Tick[] {
 }
 
 export function LoadCharts({ load }: { load: Load }) {
-  const { days, today, bounds } = load;
+  const { days, today, bounds, health } = load;
+  const cursor = useChartCursor(days.length);
+  const formCursor = useChartCursor(days.length);
   const plottedDays = plotted(days);
   const labelledAbove: Series = today.fitness >= today.fatigue ? "fitness" : "fatigue";
   const [measured, width] = useElementWidth();
@@ -83,8 +86,8 @@ export function LoadCharts({ load }: { load: Load }) {
         </ul>
         <DayChart
           label="Fitness and fatigue by day"
+          cursor={cursor}
           config={LOAD_CONFIG}
-          days={days}
           plottedDays={plottedDays}
           bounds={bounds.fitness_fatigue}
           xTicks={xTicks}
@@ -115,8 +118,8 @@ export function LoadCharts({ load }: { load: Load }) {
         <Caption title="Form" unit="fitness minus fatigue" />
         <DayChart
           label="Form by day"
+          cursor={health.length ? cursor : formCursor}
           config={FORM_CONFIG}
-          days={days}
           plottedDays={plottedDays}
           bounds={bounds.form}
           xTicks={xTicks}
@@ -133,6 +136,9 @@ export function LoadCharts({ load }: { load: Load }) {
           />
         </DayChart>
       </figure>
+      {health.length > 0 && (
+        <HealthCharts data={{ dates: days.map((day) => day.date), series: health }} cursor={cursor} />
+      )}
     </div>
   );
 }
@@ -140,7 +146,7 @@ export function LoadCharts({ load }: { load: Load }) {
 function DayChart({
   label,
   config,
-  days,
+  cursor,
   plottedDays,
   bounds,
   xTicks,
@@ -149,14 +155,13 @@ function DayChart({
 }: {
   label: string;
   config: Partial<Record<Plotted, ChartConfig[string]>>;
-  days: LoadDay[];
+  cursor: ReturnType<typeof useChartCursor>;
   plottedDays: PlottedDay[];
   bounds: Bounds;
   xTicks: Tick[];
   width: number;
   children: ReactNode;
 }) {
-  const cursor = useChartCursor(days.length);
   const day = cursor.index === null ? undefined : plottedDays[cursor.index];
   const start = plottedDays[0]?.time ?? 0;
   const span = (plottedDays.at(-1)?.time ?? start) - start;

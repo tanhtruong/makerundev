@@ -106,7 +106,7 @@ function LoadSection({
             {load.without_heart_rate === 1 ? "it counts" : "they count"} as 0.
           </p>
         )}
-        <LoadCharts load={load} />
+        <LoadCharts key={load.days[0]?.date} load={load} />
         <LoadWeeks weeks={load.weeks} />
       </div>
     </>

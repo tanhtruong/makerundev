@@ -2,16 +2,19 @@ import datetime as dt
 from collections.abc import Sequence
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from pydantic import BaseModel
 
 from makerundev_server import performance as current
 from makerundev_server import training_load
 from makerundev_server.api import operation_id
 from makerundev_server.charts import Bounds
+from makerundev_server.health_trends import DailyReadings, HealthField, HealthSeries
 from makerundev_server.training import DEFAULT_RANGE, RANGES, Day, LoadView, Range, load_ranges
 
 MAX_LOAD_DAYS = 1000
+RECENT_DAYS = 365
+LOAD_HEALTH = (HealthField.SLEEP, HealthField.HRV, HealthField.RESTING_HR)
 
 
 class LoadDay(BaseModel):
@@ -36,6 +39,7 @@ class LoadBounds(BaseModel):
 
 
 class Load(BaseModel):
+    health: list[HealthSeries]
     days: list[LoadDay]
     today: LoadDay
     weeks: list[LoadWeek]
@@ -78,11 +82,12 @@ def router(reader: training_load.TrainingLoad) -> APIRouter:
     api = APIRouter(prefix="/api", generate_unique_id_function=operation_id)
 
     @api.get("/training-load", tags=["training-load"])
-    def get_training_load(days: Range = DEFAULT_RANGE) -> TrainingLoad:
+    def get_training_load(response: Response, days: Range = DEFAULT_RANGE) -> TrainingLoad:
+        response.headers["Cache-Control"] = "no-store"
         reading = reader.read(RANGES[days])
         return TrainingLoad(
             settings_set=reading.settings_set,
-            load=_load(reading.load) if reading.load else None,
+            load=_load(reading.load, reading.health) if reading.load else None,
             performance=_performance(reading.performance) if reading.performance else None,
         )
 
@@ -95,17 +100,28 @@ def _day(day: Day) -> LoadDay:
     )
 
 
-def _thinned(days: Sequence[Day]) -> list[Day]:
+def _thinned(days: Sequence[Day], recorded: set[dt.date]) -> list[Day]:
     if len(days) <= MAX_LOAD_DAYS:
         return list(days)
     last = len(days) - 1
-    return [days[round(i * last / (MAX_LOAD_DAYS - 1))] for i in range(MAX_LOAD_DAYS)]
+    if not recorded:
+        return [days[round(i * last / (MAX_LOAD_DAYS - 1))] for i in range(MAX_LOAD_DAYS)]
+    keep = {0, *range(len(days) - RECENT_DAYS, len(days))}
+    for index, day in enumerate(days[:-1]):
+        if day.date in recorded:
+            keep.update((index, index + 1))
+    candidates = [i for i in range(last) if i not in keep]
+    slots = MAX_LOAD_DAYS - len(keep)
+    keep.update(candidates[i * len(candidates) // slots] for i in range(slots))
+    return [days[i] for i in sorted(keep)]
 
 
-def _load(view: LoadView) -> Load:
+def _load(view: LoadView, health: DailyReadings) -> Load:
+    sampled = _thinned(view.days, health.recorded_dates(LOAD_HEALTH))
     ranges = load_ranges(view.days)
     return Load(
-        days=[_day(day) for day in _thinned(view.days)],
+        days=[_day(day) for day in sampled],
+        health=health.series([day.date for day in sampled], LOAD_HEALTH),
         today=_day(view.today),
         weeks=[
             LoadWeek(

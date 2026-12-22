@@ -1,4 +1,6 @@
 import datetime as dt
+from collections.abc import Iterable
+from dataclasses import dataclass
 from enum import StrEnum
 from statistics import fmean
 
@@ -8,8 +10,10 @@ from sqlalchemy.orm import Session
 
 from makerundev_server.charts import Bounds
 from makerundev_server.db import HealthDayRow
-from makerundev_server.health_sync import DAY
 from makerundev_server.training import RANGES, Range
+
+DAY = dt.timedelta(days=1)
+BASELINE = 28 * DAY
 
 
 class HealthField(StrEnum):
@@ -26,6 +30,7 @@ class HealthField(StrEnum):
 class HealthSeries(BaseModel):
     field: HealthField
     bounds: Bounds
+    today: float | None
     baseline: float | None
     values: list[float | None]
 
@@ -51,24 +56,52 @@ def trends(session: Session, today: dt.date, days: Range) -> HealthTrends:
         return HealthTrends(dates=[], series=[])
     start = today - (span - 1) * DAY if span else first
     dates = [start + i * DAY for i in range((today - start).days + 1)]
-    rows = {
-        row.day: row for row in session.scalars(recorded(today).where(HealthDayRow.day >= start))
-    }
-    lines = []
-    for field in HealthField:
-        values = [getattr(rows.get(day), field, None) for day in dates]
-        prior = [v for v in values[-29:-1] if v is not None]
-        readings = [v for v in values if v is not None]
-        if readings:
-            low, high = min(readings), max(readings)
-            padding = max(300 if field == HealthField.SLEEP else 1, (high - low) * 0.1)
-            bounds = Bounds(low=max(0, low - padding), high=high + padding)
-            lines.append(
-                HealthSeries(
-                    field=field,
-                    bounds=bounds,
-                    baseline=fmean(prior) if prior else None,
-                    values=values,
+    rows = daily_readings(session, start, today)
+    return HealthTrends(dates=dates, series=rows.series(dates, HealthField))
+
+
+@dataclass(frozen=True, slots=True)
+class DailyReadings:
+    today: dt.date
+    rows: dict[dt.date, HealthDayRow]
+
+    def recorded_dates(self, fields: Iterable[HealthField]) -> set[dt.date]:
+        return {
+            day
+            for day, row in self.rows.items()
+            if any(getattr(row, field) is not None for field in fields)
+        }
+
+    def series(self, dates: list[dt.date], fields: Iterable[HealthField]) -> list[HealthSeries]:
+        if not self.rows:
+            return []
+        lines = []
+        for field in fields:
+            values = [getattr(self.rows.get(day), field, None) for day in dates]
+            prior = [
+                value
+                for day, row in self.rows.items()
+                if self.today - BASELINE <= day < self.today
+                and (value := getattr(row, field)) is not None
+            ]
+            readings = [v for v in values if v is not None]
+            if readings:
+                low, high = min(readings), max(readings)
+                padding = max(300 if field == HealthField.SLEEP else 1, (high - low) * 0.1)
+                bounds = Bounds(low=max(0, low - padding), high=high + padding)
+                lines.append(
+                    HealthSeries(
+                        field=field,
+                        bounds=bounds,
+                        today=getattr(self.rows.get(self.today), field, None),
+                        baseline=fmean(prior) if prior else None,
+                        values=values,
+                    )
                 )
-            )
-    return HealthTrends(dates=dates, series=lines)
+        return lines
+
+
+def daily_readings(session: Session, start: dt.date, today: dt.date) -> DailyReadings:
+    since = min(start, today - BASELINE)
+    rows = session.scalars(recorded(today).where(HealthDayRow.day >= since))
+    return DailyReadings(today, {row.day: row for row in rows})

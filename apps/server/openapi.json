@@ -2570,6 +2570,17 @@
           "bounds": {
             "$ref": "#/components/schemas/Bounds"
           },
+          "today": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today"
+          },
           "baseline": {
             "anyOf": [
               {
@@ -2600,6 +2611,7 @@
         "required": [
           "field",
           "bounds",
+          "today",
           "baseline",
           "values"
         ],
@@ -2842,6 +2854,13 @@
       },
       "Load": {
         "properties": {
+          "health": {
+            "items": {
+              "$ref": "#/components/schemas/HealthSeries"
+            },
+            "type": "array",
+            "title": "Health"
+          },
           "days": {
             "items": {
               "$ref": "#/components/schemas/LoadDay"
@@ -2873,6 +2892,7 @@
         },
         "type": "object",
         "required": [
+          "health",
           "days",
           "today",
           "weeks",

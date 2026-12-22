@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from makerundev_server.db import ActivityRow
+from makerundev_server.health_trends import DailyReadings, daily_readings
 from makerundev_server.performance import Performance, current_performance
 from makerundev_server.store import Store
 from makerundev_server.training import LoadActivity, LoadView, load_view
@@ -31,6 +32,7 @@ def system_clock() -> dt.datetime:
 
 @dataclass(frozen=True, slots=True)
 class Reading:
+    health: DailyReadings
     settings_set: bool
     load: LoadView | None
     performance: Performance | None
@@ -46,9 +48,17 @@ class TrainingLoad:
         timezone = settings.timezone if settings else "UTC"
         today = self.clock().astimezone(ZoneInfo(timezone)).date()
         activities = self._activities()
+        load = load_view(activities, timezone, today, days) if settings else None
+        with Session(self.store.engine) as session:
+            health = (
+                daily_readings(session, load.days[0].date, today)
+                if load
+                else DailyReadings(today, {})
+            )
         return Reading(
+            health=health,
             settings_set=settings is not None,
-            load=load_view(activities, timezone, today, days) if settings else None,
+            load=load,
             performance=current_performance(activities, timezone, today),
         )
 

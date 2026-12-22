@@ -22,7 +22,9 @@ Every route under `/api` follows these rules, so that the React app's client can
 
 `GET /api/health` pages stored readings by descending calendar date. Each day follows [ADR 14](adr/0014-garmin-daily-health.md). `POST /api/garmin/health/sync` starts a batch and `GET /api/garmin/health` returns progress. A partial outcome leaves more history to request. Starting health sync during activity sync or vice versa answers 409. Neither activity sync nor saving credentials starts health sync.
 
-The `available` field on Garmin health status tells navigation whether any readings exist, without returning the readings. `GET /api/health/trends` accepts the same `days` ranges as training load. Each series has axis bounds, a value or null for each calendar date in order and a baseline over the 28 days before today, ignoring gaps.
+`GET /api/training-load` includes sleep, overnight HRV and resting heart rate in `load.health` when recorded. Each series aligns one-to-one with `load.days`, including nulls. The baseline uses the same prior 28 days as Health even when training started later. With readings and more than 1,000 days, keep the latest 365 dates at daily resolution. Retain every older reading and the following date to preserve gaps even if this exceeds 1,000 points. Sample remaining dates to fill the budget. Weekly totals still use every day.
+
+The `available` field on Garmin health status tells navigation whether any readings exist, without returning the readings. `GET /api/health/trends` accepts the same `days` ranges as training load. Each series has today’s reading in the athlete’s timezone, axis bounds, a value or null for each calendar date in order and a baseline over the 28 days before today, ignoring gaps.
 
 ## Errors
 
