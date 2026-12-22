@@ -10,6 +10,7 @@ import type { HealthField } from "./health-field.gen";
 export interface HealthSeries {
   field: HealthField;
   bounds: Bounds;
+  today: number | null;
   baseline: number | null;
   values: (number | null)[];
 }

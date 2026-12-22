@@ -95,7 +95,7 @@ function HealthChart({
           <span>
             Today{" "}
             <strong className="ml-1 font-semi-condensed text-lg font-semibold text-foreground">
-              {show(values.at(-1) ?? null)}
+              {show(line.today)}
             </strong>
           </span>
           <span>

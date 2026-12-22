@@ -4,11 +4,13 @@
  * makerundev
  * OpenAPI spec version: pre-1.0
  */
+import type { HealthSeries } from "./health-series.gen";
 import type { LoadBounds } from "./load-bounds.gen";
 import type { LoadDay } from "./load-day.gen";
 import type { LoadWeek } from "./load-week.gen";
 
 export interface Load {
+  health: HealthSeries[];
   days: LoadDay[];
   today: LoadDay;
   weeks: LoadWeek[];

@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 
 import { useGarminHealthStatus } from "@/lib/api/endpoints/garmin/garmin.gen";
 import { getGetHealthTrendsQueryKey } from "@/lib/api/endpoints/health/health.gen";
+import { getGetTrainingLoadQueryKey } from "@/lib/api/endpoints/training-load/training-load.gen";
 import { PAGE_WIDTH } from "@/components/layouts/page-width";
 
 const FOCUS = "focus-visible:outline-tartan-foreground";
@@ -15,7 +16,10 @@ export function AppHeader() {
     query: { refetchInterval: (query) => (query.state.data?.syncing ? 2000 : false) },
   });
   useEffect(() => {
-    if (health.data?.requests) void cache.invalidateQueries({ queryKey: getGetHealthTrendsQueryKey() });
+    if (health.data?.requests) {
+      void cache.invalidateQueries({ queryKey: getGetHealthTrendsQueryKey() });
+      void cache.invalidateQueries({ queryKey: getGetTrainingLoadQueryKey() });
+    }
   }, [health.data?.requests, health.data?.last_sync_at, cache]);
   return (
     <header className="bg-tartan text-tartan-foreground">
