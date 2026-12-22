@@ -24,6 +24,10 @@ Every route under `/api` follows these rules, so that the React app's client can
 
 `GET /api/training-load` includes sleep, overnight HRV and resting heart rate in `load.health` when recorded. Each series aligns one-to-one with `load.days`, including nulls. The baseline uses the same prior 28 days as Health even when training started later. With readings and more than 1,000 days, keep the latest 365 dates at daily resolution. Retain every older reading and the following date to preserve gaps even if this exceeds 1,000 points. Sample remaining dates to fill the budget. Weekly totals still use every day.
 
+`POST /api/garmin/settings` uses the saved key for a read-only preview. It requests configured zones with generated defaults off, preferring running, then default, cycling, swimming and rowing. The sport is returned with the values. The latest weight comes from the newest weigh-in in the last 31 local dates or the preceding measurement. Missing values are null. A missing or replaced key or a busy worker answers 409, Garmin throttling 429 and a failed fetch 502. No reading is applied to Settings or Health.
+
+`PUT /api/settings` accepts two optional fields. Omit either to keep its saved value or send null to clear it. The optional `threshold_heart_rate_bpm` is a reference value above rest and at most max. Each of the five `zone_floors_bpm` entries sets a start in whole bpm or leaves it null to follow the selected percentage model. The first entry defaults to no lower bound. If set, activity detail includes time below zone 1 as a separate band. The existing `zone_starts_bpm` still gives the four effective starts of zones 2 to 5.
+
 The `available` field on Garmin health status tells navigation whether any readings exist, without returning the readings. `GET /api/health/trends` accepts the same `days` ranges as training load. Each series has today’s reading in the athlete’s timezone, axis bounds, a value or null for each calendar date in order and a baseline over the 28 days before today, ignoring gaps.
 
 ## Errors

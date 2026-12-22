@@ -87,7 +87,7 @@ def positive(value: Any) -> float | None:
     return None
 
 
-def _positive_integer(value: Any) -> int | None:
+def positive_integer(value: Any) -> int | None:
     return value if type(value) is int and value > 0 else None
 
 
@@ -99,7 +99,7 @@ def _figures(source: Source, row: dict[str, Any]) -> dict[str, float | None]:
     if source == Source.SUMMARY:
         battery = _object(row.get("bodyBattery") or {})
         return {
-            "resting_heart_rate_bpm": _positive_integer(
+            "resting_heart_rate_bpm": positive_integer(
                 _object(row.get("heartRate") or {}).get("restingValue")
             ),
             "average_stress": _score(_object(row.get("stress") or {}).get("avgLevel")),
@@ -110,7 +110,7 @@ def _figures(source: Source, row: dict[str, Any]) -> dict[str, float | None]:
         seconds = row.get("sleepTimeSeconds")
         return {"sleep_s": seconds if type(seconds) is int and seconds >= 0 else None}
     if source == Source.HRV:
-        return {"hrv_ms": _positive_integer(row.get("lastNightAvg"))}
+        return {"hrv_ms": positive_integer(row.get("lastNightAvg"))}
     if source == Source.VO2:
         return {
             "vo2_max_ml_per_kg_min": positive(row.get("vo2MaxPreciseValue"))

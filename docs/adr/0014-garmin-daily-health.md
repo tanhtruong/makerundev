@@ -38,6 +38,8 @@ On a fresh run, refresh from the earlier of six days ago and the last fully sync
 
 Link Health in navigation only once readings exist. Show the same calendar days under training load. Importing zone settings and weight into the athlete profile requires a separate preview and explicit selection before the usual save. Daily sync never changes Settings or TRIMP.
 
+The preview shows one sport with running preferred, then default, cycling, swimming or rowing. It requests no generated defaults. Copy each selected zone start in whole bpm as an override of the percentage model in [ADR 5](0005-athlete-settings.md). Clearing an override restores its percentage. This preserves exact boundaries without converting from bpm to a rounded percentage. A zone 1 floor adds a band below zone 1 so recorded time still adds up. Lactate threshold heart rate is optional and kept for reference. The existing settings save remains responsible for recomputing TRIMP.
+
 Leave nutrition, menstrual cycle, hydration, SpO2 and fitness age out of the model. Omit intraday Body Battery reports because the daily summary carries both extremes. Keep Garmin VO2 max separate from makerundev's VDOT.
 
 ## Consequences

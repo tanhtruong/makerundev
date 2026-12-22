@@ -1,9 +1,12 @@
 import math
+from contextlib import contextmanager
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from makerundev_server import create_app
+from makerundev_server import create_app, settings_api
 from makerundev_server.db import ActivityRow, connect
+from makerundev_server.store import Store
 from settings_payload import SETTINGS
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -44,6 +47,8 @@ def test_settings_are_read_and_saved_through_the_api(tmp_path, steady_run_fit, m
     assert "Mars/Olympus" not in unset["timezones"]
 
     chosen = SETTINGS | {
+        "zone_floors_bpm": None,
+        "threshold_heart_rate_bpm": None,
         "zone_model": "hr_reserve_percent",
         "zone_thresholds_percent": [60, 72.5, 80, 90],
         "body_mass_kg": 68.5,
@@ -162,3 +167,79 @@ def test_activity_with_an_unreadable_stream_does_not_block_saving(tmp_path, stea
     assert (saved["trimp_recomputed"], saved["trimp_unreadable"]) == (0, 1)
     assert client.get("/api/settings").json()["settings"]["trimp_coefficients"] == "female"
     assert stored_trimp(tmp_path) == [None]
+
+
+def test_fixed_zone_starts_and_threshold_round_trip_without_changing_trimp(
+    tmp_path, steady_run_fit
+):
+    client = TestClient(create_app(data_dir=tmp_path))
+    upload(client, "steady.fit", steady_run_fit)
+    client.put("/api/settings", json=SETTINGS)
+    custom = SETTINGS | {
+        "threshold_heart_rate_bpm": 169,
+        "zone_floors_bpm": [95, None, 140, 159, 175],
+    }
+    saved = client.put("/api/settings", json=custom).json()
+    assert saved["zone_starts_bpm"] == [114, 140, 159, 175]
+    assert saved["trimp_recomputed"] == 0
+    assert client.get("/api/settings").json()["settings"] == custom
+    zones = client.get("/api/activities/1").json()["zones"]
+    assert [z["name"] for z in zones] == [
+        "Below zone 1",
+        "Zone 1",
+        "Zone 2",
+        "Zone 3",
+        "Zone 4",
+        "Zone 5",
+    ]
+    assert zones[0]["high_bpm"] == 94
+    assert zones[3]["elapsed_s"] == 1000
+    legacy = client.put("/api/settings", json=SETTINGS | {"max_heart_rate_bpm": 195}).json()
+    assert legacy["zone_starts_bpm"] == [117, 140, 159, 175]
+    assert legacy["settings"]["threshold_heart_rate_bpm"] == 169
+    assert legacy["trimp_recomputed"] == 1
+    cleared = client.put(
+        "/api/settings", json=SETTINGS | {"threshold_heart_rate_bpm": None, "zone_floors_bpm": None}
+    ).json()
+    assert cleared["zone_starts_bpm"] == [114, 133, 152, 171]
+    assert len(client.get("/api/activities/1").json()["zones"]) == 5
+
+
+@pytest.mark.parametrize(
+    ("changes", "field"),
+    [
+        ({"threshold_heart_rate_bpm": 191}, ["threshold_heart_rate_bpm"]),
+        ({"threshold_heart_rate_bpm": 45}, ["threshold_heart_rate_bpm"]),
+        ({"zone_floors_bpm": [None, 135, None, None, None]}, ["zone_floors_bpm", 1]),
+        ({"zone_floors_bpm": [0, None, None, None, None]}, ["zone_floors_bpm", 0]),
+        ({"zone_floors_bpm": [None, None, None, None, 195]}, ["zone_floors_bpm", 4]),
+    ],
+)
+def test_bad_bpm_settings_leave_the_saved_profile_intact(tmp_path, changes, field):
+    client = TestClient(create_app(data_dir=tmp_path))
+    original = client.put("/api/settings", json=SETTINGS).json()["settings"]
+    response = client.put("/api/settings", json=SETTINGS | changes)
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", *field]
+    assert client.get("/api/settings").json()["settings"] == original
+
+
+def test_legacy_save_preserves_the_threshold_committed_while_it_waited_to_write(tmp_path):
+    store = Store(tmp_path, connect(tmp_path))
+    app = FastAPI()
+    app.include_router(settings_api.router(store))
+    client = TestClient(app)
+    client.put("/api/settings", json=SETTINGS)
+    original = store.writing
+
+    @contextmanager
+    def after_other_save():
+        store.writing = original
+        client.put("/api/settings", json=SETTINGS | {"threshold_heart_rate_bpm": 170})
+        with original:
+            yield
+
+    store.writing = after_other_save()
+    response = client.put("/api/settings", json=SETTINGS | {"body_mass_kg": 69})
+    assert response.json()["settings"]["threshold_heart_rate_bpm"] == 170
+    assert client.get("/api/settings").json()["settings"]["body_mass_kg"] == 69

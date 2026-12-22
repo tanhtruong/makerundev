@@ -2,7 +2,6 @@ from typing import Annotated
 
 from fastapi import APIRouter
 from fastapi.exceptions import RequestValidationError
-from makerundev import format
 from makerundev.metrics import DEFAULT_ZONE_THRESHOLDS, ZoneModel
 from pydantic import BaseModel, Field
 
@@ -16,9 +15,12 @@ from makerundev_server.settings import (
 from makerundev_server.store import Store
 
 Thresholds = Annotated[list[float], Field(min_length=ZONE_COUNT - 1, max_length=ZONE_COUNT - 1)]
+Floors = Annotated[list[int | None], Field(min_length=ZONE_COUNT, max_length=ZONE_COUNT)]
 
 
 class AthleteSettings(BaseModel):
+    threshold_heart_rate_bpm: int | None
+    zone_floors_bpm: Floors | None
     max_heart_rate_bpm: int
     resting_heart_rate_bpm: int
     trimp_coefficients: TrimpCoefficients
@@ -26,6 +28,11 @@ class AthleteSettings(BaseModel):
     zone_thresholds_percent: Thresholds
     body_mass_kg: float | None
     timezone: str
+
+
+class SettingsInput(AthleteSettings):
+    threshold_heart_rate_bpm: int | None = None
+    zone_floors_bpm: Floors | None = None
 
 
 class SettingsDefaults(BaseModel):
@@ -64,32 +71,19 @@ def router(store: Store) -> APIRouter:
                 zone_thresholds_percent=list(DEFAULT_ZONE_THRESHOLDS),
                 timezone=athlete.default_timezone(),
             ),
-            zone_starts_bpm=format.zone_starts(saved.zone_boundaries_bpm()) if saved else None,
+            zone_starts_bpm=saved.zone_starts() if saved else None,
             highest_heart_rate_bpm=store.highest_heart_rate(),
             timezones=sorted(athlete.timezones()),
         )
 
     @api.put("/settings", tags=["settings"])
-    def save_settings(chosen: AthleteSettings) -> SettingsSaved:
-        errors = athlete.rule_errors(
-            chosen.max_heart_rate_bpm,
-            chosen.resting_heart_rate_bpm,
-            chosen.body_mass_kg,
-            chosen.timezone,
-            chosen.zone_thresholds_percent,
+    def save_settings(chosen: SettingsInput) -> SettingsSaved:
+        settings, result = store.update_athlete_settings(
+            lambda previous: _validated(chosen, previous)
         )
-        if errors:
-            raise RequestValidationError(
-                [
-                    {"type": "value_error", "loc": ("body", *key), "msg": message}
-                    for key, message in errors.items()
-                ]
-            )
-        settings = _domain(chosen)
-        result = store.save_athlete_settings(settings)
         return SettingsSaved(
-            settings=chosen,
-            zone_starts_bpm=format.zone_starts(settings.zone_boundaries_bpm()),
+            settings=_model(settings),
+            zone_starts_bpm=settings.zone_starts(),
             trimp_recomputed=result.recomputed,
             trimp_unreadable=result.unreadable,
         )
@@ -97,8 +91,38 @@ def router(store: Store) -> APIRouter:
     return api
 
 
+def _validated(
+    chosen: SettingsInput, previous: athlete.AthleteSettings | None
+) -> athlete.AthleteSettings:
+    errors = athlete.rule_errors(
+        chosen.max_heart_rate_bpm,
+        chosen.resting_heart_rate_bpm,
+        chosen.body_mass_kg,
+        chosen.timezone,
+        chosen.zone_thresholds_percent,
+    )
+    if previous:
+        if "threshold_heart_rate_bpm" not in chosen.model_fields_set:
+            chosen.threshold_heart_rate_bpm = previous.threshold_hr
+        if "zone_floors_bpm" not in chosen.model_fields_set and previous.zone_floors_bpm:
+            chosen.zone_floors_bpm = list(previous.zone_floors_bpm)
+    settings = _domain(chosen)
+    if not errors:
+        errors.update(athlete.fixed_zone_errors(settings))
+    if errors:
+        raise RequestValidationError(
+            [
+                {"type": "value_error", "loc": ("body", *key), "msg": message}
+                for key, message in errors.items()
+            ]
+        )
+    return settings
+
+
 def _model(saved: athlete.AthleteSettings) -> AthleteSettings:
     return AthleteSettings(
+        threshold_heart_rate_bpm=saved.threshold_hr,
+        zone_floors_bpm=list(saved.zone_floors_bpm) if saved.zone_floors_bpm else None,
         max_heart_rate_bpm=saved.max_hr,
         resting_heart_rate_bpm=saved.resting_hr,
         trimp_coefficients=saved.trimp_coefficients,
@@ -111,6 +135,8 @@ def _model(saved: athlete.AthleteSettings) -> AthleteSettings:
 
 def _domain(chosen: AthleteSettings) -> athlete.AthleteSettings:
     return athlete.AthleteSettings(
+        threshold_hr=chosen.threshold_heart_rate_bpm,
+        zone_floors_bpm=tuple(chosen.zone_floors_bpm) if chosen.zone_floors_bpm else None,
         max_hr=chosen.max_heart_rate_bpm,
         resting_hr=chosen.resting_heart_rate_bpm,
         trimp_coefficients=chosen.trimp_coefficients,

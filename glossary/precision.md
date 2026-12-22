@@ -2,6 +2,8 @@
 
 Every figure the app or the CLI shows goes through one formatter per row below, `makerundev.format` in Python and `apps/web/src/lib/format.ts` in the app, and reads the same in both. A figure rounds half to even on its decimal value: the shortest decimal that reads back as the stored number, so a 225 m lap is 0.225 km and shows as 0.22 km, and a 1015 m lap shows as 1.02 km. A missing value shows as "-", with no unit. The header unit is what a column of the figure names once in its header; the example is how the figure reads on its own, beside its unit.
 
+Settings shows the exact input in the Garmin comparison so a runner can confirm every digit before saving. Weight in charts still uses the precision below.
+
 Chart axis ticks are scale marks, not figures, and go through none of these formatters: they fall on round values and show only the decimals their step needs, such as 0.5 below a kilometre and 2 above it, with the unit named once in the chart's caption.
 
 | Formatter | Shows | Header unit | Example | Precision | Sign |

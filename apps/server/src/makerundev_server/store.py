@@ -146,8 +146,14 @@ class Store:
             return _settings(session)
 
     def save_athlete_settings(self, settings: AthleteSettings) -> Refreshed:
+        return self.update_athlete_settings(lambda _: settings)[1]
+
+    def update_athlete_settings(
+        self, choose: Callable[[AthleteSettings | None], AthleteSettings]
+    ) -> tuple[AthleteSettings, Refreshed]:
         with self.writing, Session(self.engine) as session:
             previous = _settings(session)
+            settings = choose(previous)
             refreshed = Refreshed(recomputed=0, unreadable=0)
             if previous is None or previous.trimp_inputs() != settings.trimp_inputs():
                 refreshed = self.facts.refresh_trimp(session, settings)
@@ -159,12 +165,16 @@ class Store:
                     trimp_coefficients=settings.trimp_coefficients.value,
                     timezone=settings.timezone,
                     zone_model=settings.zone_model.value,
+                    threshold_hr=settings.threshold_hr,
+                    zone_floors_bpm=list(settings.zone_floors_bpm)
+                    if settings.zone_floors_bpm
+                    else None,
                     zone_thresholds=list(settings.zone_thresholds),
                     body_mass_kg=settings.body_mass_kg,
                 )
             )
             session.commit()
-            return refreshed
+            return settings, refreshed
 
     def strava_connection(self) -> StravaConnectionRow | None:
         with Session(self.engine) as session:
@@ -279,6 +289,8 @@ def _settings(session: Session) -> AthleteSettings | None:
         trimp_coefficients=TrimpCoefficients(row.trimp_coefficients),
         timezone=row.timezone,
         zone_model=ZoneModel(row.zone_model),
+        threshold_hr=row.threshold_hr,
+        zone_floors_bpm=tuple(row.zone_floors_bpm) if row.zone_floors_bpm else None,
         zone_thresholds=tuple(row.zone_thresholds),
         body_mass_kg=row.body_mass_kg,
     )

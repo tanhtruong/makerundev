@@ -20,9 +20,13 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { AthleteSettings } from "../../model/athlete-settings.gen";
+import type { GarminSettingsPreview } from "../../model/garmin-settings-preview.gen";
 
 import type { HTTPValidationError } from "../../model/httpvalidation-error.gen";
+
+import type { Problem } from "../../model/problem.gen";
+
+import type { SettingsInput } from "../../model/settings-input.gen";
 
 import type { SettingsSaved } from "../../model/settings-saved.gen";
 
@@ -175,14 +179,14 @@ export const getSaveSettingsUrl = () => {
  * @summary Save Settings
  */
 export const saveSettings = async (
-  athleteSettings: AthleteSettings,
+  settingsInput: SettingsInput,
   options?: Parameters<typeof apiFetch>[1],
 ): Promise<SettingsSaved> => {
   return apiFetch<SettingsSaved>(getSaveSettingsUrl(), {
     ...options,
     method: "PUT",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(athleteSettings),
+    body: JSON.stringify(settingsInput),
   });
 };
 
@@ -216,9 +220,9 @@ export const getSaveSettingsMutationOptions = <TError = HTTPValidationError, TCo
 };
 
 export type SaveSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof saveSettings>>>;
-export type SaveSettingsMutationBody = AthleteSettings;
+export type SaveSettingsMutationBody = SettingsInput;
 export type SaveSettingsMutationError = HTTPValidationError;
-export type SaveSettingsMutationVariables = { data: AthleteSettings };
+export type SaveSettingsMutationVariables = { data: SettingsInput };
 
 /** @summary Save Settings */
 export const useSaveSettings = <TError = HTTPValidationError, TContext = unknown>(
@@ -234,4 +238,54 @@ export const useSaveSettings = <TError = HTTPValidationError, TContext = unknown
   queryClient?: QueryClient,
 ): UseMutationResult<Awaited<ReturnType<typeof saveSettings>>, TError, SaveSettingsMutationVariables, TContext> => {
   return useMutation(getSaveSettingsMutationOptions(options), queryClient);
+};
+export const getPreviewGarminSettingsUrl = () => {
+  return `/api/garmin/settings`;
+};
+
+/**
+ * @summary Preview Garmin Settings
+ */
+export const previewGarminSettings = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<GarminSettingsPreview> => {
+  return apiFetch<GarminSettingsPreview>(getPreviewGarminSettingsUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getPreviewGarminSettingsMutationKey = () => ["previewGarminSettings"] as const;
+
+export const getPreviewGarminSettingsMutationOptions = <TError = Problem, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof previewGarminSettings>>, TError, void, TContext>;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof previewGarminSettings>>, TError, void, TContext> => {
+  const mutationKey = getPreviewGarminSettingsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewGarminSettings>>, void> = () => {
+    return previewGarminSettings(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PreviewGarminSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof previewGarminSettings>>>;
+
+export type PreviewGarminSettingsMutationError = Problem;
+
+/** @summary Preview Garmin Settings */
+export const usePreviewGarminSettings = <TError = Problem, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof previewGarminSettings>>, TError, void, TContext>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof previewGarminSettings>>, TError, void, TContext> => {
+  return useMutation(getPreviewGarminSettingsMutationOptions(options), queryClient);
 };

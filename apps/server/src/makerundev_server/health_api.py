@@ -10,10 +10,13 @@ from sqlalchemy.orm import Session
 from makerundev_server.api import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, Problem, operation_id
 from makerundev_server.db import HealthDayRow
 from makerundev_server.garmin import GarminClient
+from makerundev_server.garmin_settings import GarminSettingsPreview, preview
 from makerundev_server.health_sync import HealthSync, Outcome, local_today, progress
 from makerundev_server.health_trends import HealthTrends, recorded, trends
 from makerundev_server.store import Store
-from makerundev_server.sync_api import run_in_background
+from makerundev_server.sync_api import foreground_worker, run_in_background
+from makerundev_server.sync_errors import RateLimited, SyncError
+from makerundev_server.sync_state import Disconnected
 from makerundev_server.training import DEFAULT_RANGE, Range
 from makerundev_server.training_load import Clock
 
@@ -107,5 +110,34 @@ def router(
         ):
             raise HTTPException(status_code=409, detail="a garmin sync is running")
         return status()
+
+    @api.post(
+        "/garmin/settings",
+        tags=["settings"],
+        responses={
+            **refused,
+            429: {"model": Problem, "description": "Garmin request limit reached"},
+            502: {"model": Problem, "description": "Garmin settings could not be read"},
+        },
+    )
+    def preview_garmin_settings(request: Request, response: Response) -> GarminSettingsPreview:
+        response.headers["Cache-Control"] = "no-store"
+        with foreground_worker(request.app, "garmin_sync") as acquired:
+            if not acquired:
+                raise HTTPException(status_code=409, detail="a garmin sync is running")
+            try:
+                return preview(
+                    store, GarminClient(transport, pause=pause), local_today(store, clock)
+                )
+            except Disconnected as exc:
+                raise HTTPException(
+                    status_code=409, detail="garmin key missing or changed"
+                ) from exc
+            except RateLimited as exc:
+                raise HTTPException(status_code=429, detail="garmin request limit reached") from exc
+            except (SyncError, httpx2.HTTPError, ValueError, OverflowError) as exc:
+                raise HTTPException(
+                    status_code=502, detail="garmin settings could not be read"
+                ) from exc
 
     return api

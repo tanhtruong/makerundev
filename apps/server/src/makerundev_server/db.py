@@ -132,6 +132,8 @@ class AthleteSettingsRow(Base):
     trimp_coefficients: Mapped[str] = mapped_column(String(8))
     timezone: Mapped[str] = mapped_column(String(64))
     zone_model: Mapped[str] = mapped_column(String(32))
+    threshold_hr: Mapped[int | None] = mapped_column(Integer)
+    zone_floors_bpm: Mapped[list[int | None] | None] = mapped_column(JSON)
     zone_thresholds: Mapped[list[float]] = mapped_column(JSON)
     body_mass_kg: Mapped[float | None] = mapped_column(Float)
 
