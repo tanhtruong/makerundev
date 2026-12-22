@@ -124,6 +124,14 @@ def respiration_rate(value: float | None) -> str:
     return "-" if value is None else f"{_fixed(value, 1)} breaths/min"
 
 
+def cadence(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value)} steps/min"
+
+
+def cycling_cadence(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value)} rpm"
+
+
 def vdot(value: float | None) -> str:
     return "-" if value is None else _fixed(value, 1)
 

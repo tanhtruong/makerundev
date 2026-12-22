@@ -1076,6 +1076,16 @@
             "type": "array",
             "title": "Laps"
           },
+          "workout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkoutPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sensors": {
             "items": {
               "$ref": "#/components/schemas/Sensor"
@@ -1180,6 +1190,7 @@
           "running_dynamics",
           "splits",
           "laps",
+          "workout",
           "sensors",
           "pauses",
           "best_efforts",
@@ -2243,6 +2254,85 @@
         ],
         "title": "PerformanceEffort"
       },
+      "PlannedStep": {
+        "properties": {
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LapIntensity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "open_end": {
+            "type": "boolean",
+            "title": "Open End"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetRanges"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repeat_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Count"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intensity",
+          "duration_s",
+          "distance_m",
+          "open_end",
+          "target",
+          "repeat_count",
+          "steps"
+        ],
+        "title": "PlannedStep"
+      },
       "Problem": {
         "properties": {
           "detail": {
@@ -2875,6 +2965,80 @@
         ],
         "title": "SyncStatus"
       },
+      "TargetRanges": {
+        "properties": {
+          "speed_mps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pace_s_per_km": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heart_rate_bpm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "power_w": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cadence_spm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cadence_rpm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "speed_mps",
+          "pace_s_per_km",
+          "heart_rate_bpm",
+          "power_w",
+          "cadence_spm",
+          "cadence_rpm"
+        ],
+        "title": "TargetRanges"
+      },
       "TrainingLoad": {
         "properties": {
           "settings_set": {
@@ -2957,6 +3121,34 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WorkoutPlan": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "steps"
+        ],
+        "title": "WorkoutPlan"
       },
       "Zone": {
         "properties": {

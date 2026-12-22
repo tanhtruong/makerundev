@@ -45,6 +45,8 @@ export type Metric =
   | "vertical_ratio"
   | "ground_contact_balance"
   | "respiration_rate"
+  | "cadence"
+  | "cycling_cadence"
   | "vdot"
   | "zone_share"
   | "distance_name"
@@ -70,6 +72,8 @@ export const UNITS: Record<Metric, string | null> = {
   vertical_ratio: "%",
   ground_contact_balance: "%",
   respiration_rate: "breaths/min",
+  cadence: "steps/min",
+  cycling_cadence: "rpm",
   vdot: null,
   zone_share: "%",
   distance_name: null,
@@ -96,6 +100,8 @@ const SUFFIXES: Record<Metric, string> = {
   vertical_ratio: "%",
   ground_contact_balance: "%",
   respiration_rate: " breaths/min",
+  cadence: " steps/min",
+  cycling_cadence: " rpm",
   vdot: "",
   zone_share: "%",
   distance_name: "",
@@ -192,6 +198,12 @@ export const verticalRatio = oneDecimal;
 export const groundContactBalance = oneDecimal;
 export const respirationRate = oneDecimal;
 export const vdot = oneDecimal;
+
+export function cadence(value: number | null): string {
+  return orMissing(value, (shown) => fixed(shown, 0));
+}
+
+export const cyclingCadence = cadence;
 
 export function zoneShare(share: number): string {
   return fixed(share, 0, 2);

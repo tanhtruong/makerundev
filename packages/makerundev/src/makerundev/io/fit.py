@@ -7,7 +7,8 @@ from typing import Any
 import fitdecode
 
 from makerundev.errors import ActivityFileError
-from makerundev.model import Activity, Lap, LapIntensity, LapTrigger, Pause, Sensor, Sport
+from makerundev.io.fit_workout import intensity, read_workout
+from makerundev.model import Activity, Lap, LapTrigger, Pause, Sensor, Sport
 
 SEMICIRCLE_TO_DEGREES = 180 / 2**31
 MILLIMETRES_PER_METRE = 1000
@@ -98,6 +99,8 @@ def read_fit(data: bytes) -> Activity:
     sensors: dict[int, _DeviceInfo] = {}
     pauses: list[Pause] = []
     stopped: dt.datetime | None = None
+    workout_name: str | None = None
+    steps: list[Any] = []
     session_seen = False
     try:
         with fitdecode.FitReader(io.BytesIO(data), check_crc=fitdecode.CrcCheck.ENABLED) as reader:
@@ -117,6 +120,10 @@ def read_fit(data: bytes) -> Activity:
                         if when > stopped:
                             pauses.append(Pause(stopped, when))
                         stopped = None
+                elif frame.name == "workout":
+                    workout_name = _value(frame, "wkt_name")
+                elif frame.name == "workout_step":
+                    steps.append(frame)
                 elif frame.name == "lap":
                     lap = _lap(frame)
                     if lap is not None:
@@ -153,6 +160,7 @@ def read_fit(data: bytes) -> Activity:
         device=device,
         start_time=start_time,
         laps=laps,
+        workout=read_workout(workout_name, steps, sport),
         pauses=tuple(pauses),
         sensors=tuple(info.sensor() for info in sensors.values() if info.external),
     )
@@ -171,17 +179,6 @@ def _trigger(value: object) -> LapTrigger | None:
     }.get(str(value), LapTrigger.OTHER)
 
 
-def _intensity(value: object) -> LapIntensity | None:
-    if value is None:
-        return None
-    if value == "interval":
-        return LapIntensity.ACTIVE
-    try:
-        return LapIntensity(str(value))
-    except ValueError:
-        return LapIntensity.OTHER
-
-
 def _lap(frame: Any) -> Lap | None:
     start_time = _value(frame, "start_time")
     if not isinstance(start_time, dt.datetime):
@@ -190,7 +187,7 @@ def _lap(frame: Any) -> Lap | None:
     distance = _value(frame, "total_distance")
     return Lap(
         trigger=_trigger(_value(frame, "lap_trigger")),
-        intensity=_intensity(_value(frame, "intensity")),
+        intensity=intensity(_value(frame, "intensity")),
         start_time=start_time.astimezone(dt.UTC),
         elapsed_s=float(elapsed) if elapsed is not None else None,
         distance_m=float(distance) if distance is not None else None,

@@ -8,6 +8,7 @@ import { ActivityBreakdown } from "@/features/activities/components/activity-bre
 import { ExclusionToggle } from "@/features/activities/components/exclusion-toggle";
 import { RouteShape } from "@/features/activities/components/route-shape";
 import { SummaryStats } from "@/features/activities/components/summary-stats";
+import { WorkoutTable } from "@/features/activities/components/workout-table";
 import { sportName } from "@/features/activities/utils/sport-name";
 import { useTimeZone } from "@/hooks/use-time-zone";
 import { ApiError } from "@/lib/api-client";
@@ -105,6 +106,7 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
           )}
         </div>
       )}
+      {activity.workout && <WorkoutTable workout={activity.workout} showsSpeed={activity.shows_speed} />}
       <ActivityBreakdown activity={activity} />
       {activity.counts_for_performance ? (
         <ExclusionToggle activityId={activity.id} excluded={activity.excluded_from_performance} />

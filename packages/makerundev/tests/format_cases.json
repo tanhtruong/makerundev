@@ -171,6 +171,20 @@
       { "args": [null], "shows": "-" }
     ]
   },
+  "cadence": {
+    "unit": "steps/min",
+    "cases": [
+      { "args": [171.5], "shows": "172 steps/min" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
+  "cycling_cadence": {
+    "unit": "rpm",
+    "cases": [
+      { "args": [84.5], "shows": "84 rpm" },
+      { "args": [null], "shows": "-" }
+    ]
+  },
   "vdot": {
     "unit": null,
     "cases": [

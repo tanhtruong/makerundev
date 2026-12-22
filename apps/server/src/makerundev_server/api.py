@@ -16,11 +16,12 @@ from makerundev.model import (
     Pause,
     Sensor,
     SourceFormat,
+    WorkoutTarget,
     seconds_per_km,
     speed_mps,
 )
 from makerundev.model import Lap as RecordedLap
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from makerundev_server import charts, garmin
 from makerundev_server.db import ActivityRow
@@ -150,6 +151,46 @@ class RouteShape(BaseModel):
     height: float
 
 
+class TargetRanges(BaseModel):
+    speed_mps: Bounds | None
+    pace_s_per_km: Bounds | None
+    heart_rate_bpm: Bounds | None
+    power_w: Bounds | None
+    cadence_spm: Bounds | None
+    cadence_rpm: Bounds | None
+
+
+class PlannedStep(BaseModel):
+    intensity: LapIntensity | None
+    duration_s: float | None
+    distance_m: float | None
+    open_end: bool
+    target: TargetRanges | None
+    repeat_count: int | None
+    steps: list["PlannedStep"]
+
+    @field_validator("target", mode="before")
+    @classmethod
+    def target_ranges(cls, value: Any) -> Any:
+        if not isinstance(value, WorkoutTarget):
+            return value
+        bounds = Bounds(low=value.low, high=value.high)
+        speed = value.unit == "m/s"
+        return TargetRanges(
+            speed_mps=bounds if speed else None,
+            pace_s_per_km=Bounds(low=1000 / value.high, high=1000 / value.low) if speed else None,
+            heart_rate_bpm=bounds if value.unit == "bpm" else None,
+            power_w=bounds if value.unit == "W" else None,
+            cadence_spm=bounds if value.unit == "steps/min" else None,
+            cadence_rpm=bounds if value.unit == "rpm" else None,
+        )
+
+
+class WorkoutPlan(BaseModel):
+    name: str | None
+    steps: list[PlannedStep]
+
+
 class ActivityDetail(ActivitySummary):
     strava_url: str | None
     garmin_url: str | None
@@ -167,6 +208,7 @@ class ActivityDetail(ActivitySummary):
     running_dynamics: RunningDynamics
     splits: list[Split]
     laps: list[Lap]
+    workout: WorkoutPlan | None
     sensors: tuple[Sensor, ...]
     pauses: tuple[Pause, ...]
     best_efforts: list[BestEffort]
@@ -401,6 +443,9 @@ def _detail(
             step_length_m=summary.avg_step_length,
         ),
         splits=[Split.model_validate(split, from_attributes=True) for split in splits(activity)],
+        workout=WorkoutPlan.model_validate(activity.workout, from_attributes=True)
+        if activity.workout
+        else None,
         sensors=activity.sensors,
         pauses=activity.pauses,
         laps=[

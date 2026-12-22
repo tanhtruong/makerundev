@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   calendarDay,
+  cadence,
+  cyclingCadence,
   decoupling,
   distance,
   distanceName,
@@ -59,6 +61,8 @@ const FIGURES = {
   vertical_ratio: verticalRatio,
   ground_contact_balance: groundContactBalance,
   respiration_rate: respirationRate,
+  cadence,
+  cycling_cadence: cyclingCadence,
   vdot,
   zone_share: zoneShare,
   distance_name: distanceName,

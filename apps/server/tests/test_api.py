@@ -185,6 +185,7 @@ def test_activity_detail_returns_what_the_activity_page_shows(tmp_path, make_fit
     ] * 6
     assert detail["laps"] == []
     assert detail["sensors"] == []
+    assert detail["workout"] is None
     efforts = {
         e["distance_m"]: (e["elapsed_s"], e["pace_s_per_km"], e["speed_mps"])
         for e in detail["best_efforts"]
