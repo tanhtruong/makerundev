@@ -24,6 +24,8 @@ import type { GarminKey } from "../../model/garmin-key.gen";
 
 import type { GarminStatus } from "../../model/garmin-status.gen";
 
+import type { HealthStatus } from "../../model/health-status.gen";
+
 import type { HTTPValidationError } from "../../model/httpvalidation-error.gen";
 
 import type { Problem } from "../../model/problem.gen";
@@ -68,6 +70,153 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getGarminHealthStatusUrl = () => {
+  return `/api/garmin/health`;
+};
+
+/**
+ * @summary Garmin Health Status
+ */
+export const garminHealthStatus = async (options?: Parameters<typeof apiFetch>[1]): Promise<HealthStatus> => {
+  return apiFetch<HealthStatus>(getGarminHealthStatusUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGarminHealthStatusQueryKey = () => {
+  return [`/api/garmin/health`] as const;
+};
+
+export const getGarminHealthStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof garminHealthStatus>>,
+  TError = unknown,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof garminHealthStatus>>, TError, TData>>;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGarminHealthStatusQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof garminHealthStatus>>> = ({ signal }) =>
+    garminHealthStatus({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof garminHealthStatus>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GarminHealthStatusQueryResult = NonNullable<Awaited<ReturnType<typeof garminHealthStatus>>>;
+export type GarminHealthStatusQueryError = unknown;
+
+/** @summary Garmin Health Status */
+export function useGarminHealthStatus<TData = Awaited<ReturnType<typeof garminHealthStatus>>, TError = unknown>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof garminHealthStatus>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof garminHealthStatus>>,
+          TError,
+          Awaited<ReturnType<typeof garminHealthStatus>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Garmin Health Status */
+export function useGarminHealthStatus<TData = Awaited<ReturnType<typeof garminHealthStatus>>, TError = unknown>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof garminHealthStatus>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof garminHealthStatus>>,
+          TError,
+          Awaited<ReturnType<typeof garminHealthStatus>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Garmin Health Status */
+export function useGarminHealthStatus<TData = Awaited<ReturnType<typeof garminHealthStatus>>, TError = unknown>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof garminHealthStatus>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Garmin Health Status */
+export function useGarminHealthStatus<TData = Awaited<ReturnType<typeof garminHealthStatus>>, TError = unknown>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof garminHealthStatus>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGarminHealthStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getStartHealthSyncUrl = () => {
+  return `/api/garmin/health/sync`;
+};
+
+/**
+ * @summary Start Health Sync
+ */
+export const startHealthSync = async (options?: Parameters<typeof apiFetch>[1]): Promise<HealthStatus> => {
+  return apiFetch<HealthStatus>(getStartHealthSyncUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getStartHealthSyncMutationKey = () => ["startHealthSync"] as const;
+
+export const getStartHealthSyncMutationOptions = <TError = Problem, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof startHealthSync>>, TError, void, TContext>;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof startHealthSync>>, TError, void, TContext> => {
+  const mutationKey = getStartHealthSyncMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof startHealthSync>>, void> = () => {
+    return startHealthSync(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartHealthSyncMutationResult = NonNullable<Awaited<ReturnType<typeof startHealthSync>>>;
+
+export type StartHealthSyncMutationError = Problem;
+
+/** @summary Start Health Sync */
+export const useStartHealthSync = <TError = Problem, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof startHealthSync>>, TError, void, TContext>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof startHealthSync>>, TError, void, TContext> => {
+  return useMutation(getStartHealthSyncMutationOptions(options), queryClient);
+};
 export const getGarminStatusUrl = () => {
   return `/api/garmin`;
 };

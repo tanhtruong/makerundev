@@ -852,6 +852,114 @@
         }
       }
     },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "List Health",
+        "operationId": "listHealth",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/garmin/health": {
+      "get": {
+        "tags": [
+          "garmin"
+        ],
+        "summary": "Garmin Health Status",
+        "operationId": "garminHealthStatus",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/garmin/health/sync": {
+      "post": {
+        "tags": [
+          "garmin"
+        ],
+        "summary": "Start Health Sync",
+        "operationId": "startHealthSync",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No Garmin key or a sync is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/garmin": {
       "get": {
         "tags": [
@@ -962,7 +1070,7 @@
             }
           },
           "409": {
-            "description": "No Garmin key is saved",
+            "description": "No Garmin key or a health sync is running",
             "content": {
               "application/json": {
                 "schema": {
@@ -2259,6 +2367,207 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HealthDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "sleep_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep S"
+          },
+          "hrv_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv Ms"
+          },
+          "resting_heart_rate_bpm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resting Heart Rate Bpm"
+          },
+          "body_battery_high": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Battery High"
+          },
+          "body_battery_low": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Battery Low"
+          },
+          "average_stress": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Stress"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "vo2_max_ml_per_kg_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vo2 Max Ml Per Kg Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "sleep_s",
+          "hrv_ms",
+          "resting_heart_rate_bpm",
+          "body_battery_high",
+          "body_battery_low",
+          "average_stress",
+          "weight_kg",
+          "vo2_max_ml_per_kg_min"
+        ],
+        "title": "HealthDay"
+      },
+      "HealthPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HealthDay"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "HealthPage"
+      },
+      "HealthStatus": {
+        "properties": {
+          "syncing": {
+            "type": "boolean",
+            "title": "Syncing"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "partial",
+                  "up_to_date",
+                  "paused",
+                  "unreachable",
+                  "rejected",
+                  "failed",
+                  "interrupted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "resume_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "syncing",
+          "requests",
+          "remaining",
+          "outcome",
+          "last_sync_at",
+          "resume_at"
+        ],
+        "title": "HealthStatus"
       },
       "ImportReport": {
         "properties": {

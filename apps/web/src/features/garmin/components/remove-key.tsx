@@ -9,8 +9,8 @@ export function RemoveKey({ onRemoved }: { onRemoved: (status: GarminStatus) => 
     <details className="mt-10 max-w-[65ch]">
       <summary className="cursor-pointer text-muted-foreground">Remove key</summary>
       <p className="mt-3">
-        Removing the key deletes it and the sync progress from this instance. Activities already imported from Garmin
-        stay, like any other file.
+        Removing the key deletes it and the sync progress from this instance. Imported activities, daily readings and
+        original files stay in the data directory.
       </p>
       <Button
         className="mt-3"

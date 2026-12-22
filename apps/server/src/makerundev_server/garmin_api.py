@@ -43,8 +43,10 @@ def save_key(store: Store, client: garmin.GarminClient, key: str) -> KeyCheck:
     return "saved"
 
 
-def begin_sync(app: FastAPI, store: Store, client: garmin.GarminClient) -> None:
-    run_in_background(app, "garmin_sync", store.garmin_state.start, garmin_sync(store, client).run)
+def begin_sync(app: FastAPI, store: Store, client: garmin.GarminClient) -> bool:
+    return run_in_background(
+        app, "garmin_sync", store.garmin_state.start, garmin_sync(store, client).run
+    )
 
 
 def router(store: Store, transport: httpx2.BaseTransport | None, pause: float) -> APIRouter:
@@ -81,15 +83,18 @@ def router(store: Store, transport: httpx2.BaseTransport | None, pause: float) -
         return status()
 
     refused: dict[int | str, dict[str, Any]] = {
-        409: {"model": Problem, "description": "No Garmin key is saved"}
+        409: {"model": Problem, "description": "No Garmin key or a health sync is running"}
     }
 
     @api.post("/garmin/sync", tags=["garmin"], status_code=202, responses=refused)
     def start_garmin_sync(request: Request) -> GarminStatus:
         if store.garmin.connection() is None:
             raise HTTPException(status_code=409, detail="garmin key is not saved")
-        begin_sync(request.app, store, client())
-        return status()
+        started = begin_sync(request.app, store, client())
+        current = status()
+        if not started and not (current.sync and current.sync.syncing):
+            raise HTTPException(status_code=409, detail="a garmin sync is running")
+        return current
 
     @api.delete("/garmin/key", tags=["garmin"])
     def remove_garmin_key() -> GarminStatus:

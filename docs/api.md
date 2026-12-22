@@ -6,7 +6,7 @@ Every route under `/api` follows these rules, so that the React app's client can
 
 - Every route has a Pydantic response model, declared as the function's return type.
 - Its operation id is the function's name in camelCase: `list_activities` becomes `listActivities`. The router's `generate_unique_id_function` does this, so name the function for what the client will call.
-- It has one tag, the front-end feature it serves: `activities`, `training-load`, `settings`, `strava`, `garmin` or `map`.
+- It has one tag, the front-end feature it serves: `activities`, `training-load`, `settings`, `strava`, `garmin`, `health` or `map`.
 - It declares every error response it can return with `responses=`, with the `Problem` model for a `detail` error.
 - Server-rendered pages are kept out of the schema (`include_in_schema=False`) until they are removed.
 
@@ -19,6 +19,8 @@ Every route under `/api` follows these rules, so that the React app's client can
 - The client formats pace, duration, distance and local time for display. Every other derived number, including chart series thinned to about 1,000 points, is computed in Python, where it is tested, and returned ready to draw. Activity overviews use that limit. An explicit request to `/api/activities/{id}/selection` returns every recorded sample within the inclusive elapsed-time range.
 
 `GET /api/trends` returns one chart for the filtered history. As with training load, its `series` covers the chart's entire time span without paging. The selected `figure` names the field and its canonical unit for both `value` and `rolling_average`. Each point links to an activity by `activity_id`. The mean includes the current value and up to six earlier readings in time and id order. `total` includes the `missing` activities left out of the series.
+
+`GET /api/health` pages stored readings by descending calendar date. Each day follows [ADR 14](adr/0014-garmin-daily-health.md). `POST /api/garmin/health/sync` starts a batch and `GET /api/garmin/health` returns progress. A partial outcome leaves more history to request. Starting health sync during activity sync or vice versa answers 409. Neither activity sync nor saving credentials starts health sync.
 
 ## Errors
 

@@ -1,15 +1,22 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { type UseQueryResult, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Page, PageHeading } from "@/components/layouts/page";
 import { LoadError } from "@/components/load-error";
+import { HealthSyncPanel } from "@/features/garmin/components/health-sync-panel";
 import { KeyForm } from "@/features/garmin/components/key-form";
 import { KeySteps } from "@/features/garmin/components/key-steps";
 import { RemoveKey } from "@/features/garmin/components/remove-key";
 import { SkippedActivities } from "@/features/garmin/components/skipped-activities";
 import { SyncPanel } from "@/features/garmin/components/sync-panel";
 import { useTimeZone } from "@/hooks/use-time-zone";
-import { getGarminStatusQueryKey, useGarminStatus } from "@/lib/api/endpoints/garmin/garmin.gen";
+import {
+  getGarminHealthStatusQueryKey,
+  getGarminStatusQueryKey,
+  useGarminStatus,
+  useGarminHealthStatus,
+} from "@/lib/api/endpoints/garmin/garmin.gen";
+import type { HealthStatus } from "@/lib/api/model/health-status.gen";
 import type { GarminStatus } from "@/lib/api/model/garmin-status.gen";
 
 const POLL_MS = 2000;
@@ -20,10 +27,18 @@ export function GarminPage() {
   const status = useGarminStatus({
     query: { refetchInterval: (query) => (query.state.data?.sync?.syncing ? POLL_MS : false) },
   });
+  const health = useGarminHealthStatus({
+    query: {
+      enabled: status.data?.key_saved === true,
+      refetchInterval: (query) => (query.state.data?.syncing ? POLL_MS : false),
+    },
+  });
   const timeZone = useTimeZone();
 
   function showStatus(next: GarminStatus, message: string | null) {
     queryClient.setQueryData(getGarminStatusQueryKey(), next);
+    if (next.key_saved) void queryClient.invalidateQueries({ queryKey: getGarminHealthStatusQueryKey() });
+    else queryClient.removeQueries({ queryKey: getGarminHealthStatusQueryKey() });
     setNotice(message);
   }
 
@@ -54,7 +69,7 @@ export function GarminPage() {
             </LoadError>
           </div>
         ) : (
-          <GarminStatusView sync={status.data.sync} timeZone={timeZone.data} showStatus={showStatus} />
+          <GarminStatusView health={health} sync={status.data.sync} timeZone={timeZone.data} showStatus={showStatus} />
         )}
       </div>
     </Page>
@@ -63,10 +78,12 @@ export function GarminPage() {
 
 function GarminStatusView({
   sync,
+  health,
   timeZone,
   showStatus,
 }: {
   sync: GarminStatus["sync"];
+  health: UseQueryResult<HealthStatus, unknown>;
   timeZone: string | null;
   showStatus: (next: GarminStatus, message: string | null) => void;
 }) {
@@ -76,12 +93,20 @@ function GarminStatusView({
         <>
           <SyncPanel
             sync={sync}
+            healthSyncing={health.data?.syncing === true}
             timeZone={timeZone}
             onStarted={(next) => {
               showStatus(next, null);
             }}
           />
           <SkippedActivities skipped={sync.skipped} timeZone={timeZone} />
+          {health.isError ? (
+            <p className="mt-8" role="alert">
+              Daily health status could not be loaded.
+            </p>
+          ) : (
+            health.data && <HealthSyncPanel status={health.data} activitySyncing={sync.syncing} timeZone={timeZone} />
+          )}
         </>
       ) : (
         <KeySteps />

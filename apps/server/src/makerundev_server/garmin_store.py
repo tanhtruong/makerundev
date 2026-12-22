@@ -67,6 +67,8 @@ class GarminStore:
                     skipped=[],
                 )
                 session.add(row)
+            if row.api_key != key:
+                row.health_progress = None
             row.api_key = key
             row.token = token.value
             row.token_expires_at = token.expires_at
@@ -74,9 +76,11 @@ class GarminStore:
             row.resume_at = None
             session.commit()
 
-    def save_token(self, token: garmin.Token) -> None:
+    def save_token(self, token: garmin.Token, *, expected_key: str | None = None) -> None:
         with self.writing, Session(self.engine) as session:
             row = _connection(session)
+            if expected_key is not None and row.api_key != expected_key:
+                raise Disconnected
             row.token = token.value
             row.token_expires_at = token.expires_at
             session.commit()

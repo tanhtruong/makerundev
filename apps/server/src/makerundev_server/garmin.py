@@ -78,6 +78,11 @@ class GarminClient:
             raise Refused(f"Garmin answered {response.status_code}")
         return response.content
 
+    def get(self, token: str, path: str, params: dict[str, int | str] | None = None) -> bytes:
+        response = self._send("GET", path, f"Bearer {token}", params)
+        response.raise_for_status()
+        return response.content
+
     def _send(
         self,
         method: str,
