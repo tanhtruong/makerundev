@@ -1,4 +1,5 @@
 from fastapi.exceptions import RequestValidationError
+from makerundev.breakdown import RecordedRange
 from makerundev.metrics import Summary, select_range, summarize
 from makerundev.model import Activity, Sport
 from pydantic import BaseModel
@@ -49,6 +50,24 @@ class RangeFigures(BaseModel):
             ground_contact_balance_percent=summary.avg_ground_contact_balance,
             respiration_rate_breaths_per_min=summary.avg_respiration_rate,
             avg_temperature_c=summary.avg_temperature,
+        )
+
+
+class ActivityRange(BaseModel):
+    start_s: float
+    end_s: float
+    figures: RangeFigures
+
+    @classmethod
+    def from_recording(
+        cls, recording: RecordedRange | None, sport: Sport
+    ) -> "ActivityRange | None":
+        if recording is None:
+            return None
+        return cls(
+            start_s=recording.start_s,
+            end_s=recording.end_s,
+            figures=RangeFigures.from_summary(recording.summary, sport),
         )
 
 

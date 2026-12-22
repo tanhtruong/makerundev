@@ -93,4 +93,26 @@ test("a saved key syncs from Garmin while the page follows its progress in the a
   const work = workout.getByRole("row").filter({ hasText: "0.80 km" });
   await expect(work).toContainText("3:20-4:10 /km");
   await expect(workout.getByRole("row").filter({ hasText: "Recovery" })).toContainText("1:30");
+  const laps = page.getByRole("region", { name: "Laps" });
+  await expect(laps.getByRole("columnheader").filter({ hasText: "Avg cadence" })).toContainText("steps/min");
+  await expect(laps.getByRole("columnheader").filter({ hasText: "Distance" })).toHaveCount(0);
+  await expect(laps.getByRole("columnheader").filter({ hasText: "Elapsed pace" })).toHaveCount(0);
+  await expect(laps.getByText("Ground contact")).toHaveCount(0);
+  await expect(laps.getByRole("row").filter({ hasText: "Work" })).toContainText("Distance");
+  const recovery = laps.getByRole("row").filter({ hasText: "Recovery" });
+  await expect(recovery).toContainText("Time");
+  await expect(laps.getByRole("row").filter({ hasText: "Work" })).toContainText("275");
+  const splits = page.getByRole("region", { name: "Splits" }).getByRole("row");
+  await expect(splits.nth(1)).toContainText("265");
+  await expect(splits.nth(2)).toContainText("175");
+  await recovery.getByText("175", { exact: true }).click();
+  await expect(page).toHaveURL(/start_s=300.*end_s=390/);
+  const selection = page.getByRole("region", { name: "Selection" });
+  await expect(selection).toContainText("0.27 km");
+  await page
+    .getByRole("region", { name: "Splits" })
+    .getByRole("link", { name: "Select split 1", exact: true })
+    .press("Enter");
+  await expect(page).toHaveURL(/start_s=0.*end_s=333/);
+  await expect(selection).toContainText("1.00 km");
 });

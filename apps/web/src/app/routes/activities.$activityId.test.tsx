@@ -291,9 +291,12 @@ describe("the activity page", () => {
         sport: "running",
         is_running: true,
         shows_speed: false,
-        splits: [{ distance_m: 1000, moving_s: 325, elapsed_s: 420, pace_s_per_km: 325, speed_mps: 1000 / 325 }],
+        splits: [
+          { range: null, distance_m: 1000, moving_s: 325, elapsed_s: 420, pace_s_per_km: 325, speed_mps: 1000 / 325 },
+        ],
         laps: [
           {
+            range: null,
             trigger: null,
             intensity: null,
             number: 1,
@@ -325,9 +328,10 @@ describe("the activity page", () => {
     [
       "a ride's speed",
       detail({
-        splits: [{ distance_m: 5000, moving_s: 625, elapsed_s: 700, pace_s_per_km: 125, speed_mps: 8 }],
+        splits: [{ range: null, distance_m: 5000, moving_s: 625, elapsed_s: 700, pace_s_per_km: 125, speed_mps: 8 }],
         laps: [
           {
+            range: null,
             trigger: null,
             intensity: null,
             number: 1,

@@ -1433,6 +1433,28 @@
         ],
         "title": "ActivityPage"
       },
+      "ActivityRange": {
+        "properties": {
+          "start_s": {
+            "type": "number",
+            "title": "Start S"
+          },
+          "end_s": {
+            "type": "number",
+            "title": "End S"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/RangeFigures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_s",
+          "end_s",
+          "figures"
+        ],
+        "title": "ActivityRange"
+      },
       "ActivitySelection": {
         "properties": {
           "figures": {
@@ -1995,6 +2017,16 @@
       },
       "Lap": {
         "properties": {
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "trigger": {
             "anyOf": [
               {
@@ -2066,6 +2098,7 @@
         },
         "type": "object",
         "required": [
+          "range",
           "trigger",
           "intensity",
           "number",
@@ -3574,6 +3607,16 @@
       },
       "Split": {
         "properties": {
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "distance_m": {
             "type": "number",
             "title": "Distance M"
@@ -3611,6 +3654,7 @@
         },
         "type": "object",
         "required": [
+          "range",
           "distance_m",
           "elapsed_s",
           "moving_s",

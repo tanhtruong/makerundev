@@ -4,10 +4,12 @@
  * makerundev
  * OpenAPI spec version: pre-1.0
  */
+import type { ActivityRange } from "./activity-range.gen";
 import type { LapIntensity } from "./lap-intensity.gen";
 import type { LapTrigger } from "./lap-trigger.gen";
 
 export interface Lap {
+  range: ActivityRange | null;
   trigger: LapTrigger | null;
   intensity: LapIntensity | null;
   number: number;

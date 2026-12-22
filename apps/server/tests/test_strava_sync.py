@@ -2,6 +2,7 @@ import datetime as dt
 import gzip
 import json
 import sqlite3
+from unittest.mock import ANY
 
 import httpx2
 import polars as pl
@@ -108,6 +109,7 @@ def test_a_sync_stopped_between_import_and_progress_neither_duplicates_nor_skips
 TWO_LAPS = [
     {
         "number": 1,
+        "range": ANY,
         "trigger": None,
         "intensity": None,
         "distance_m": 1000.0,
@@ -117,6 +119,7 @@ TWO_LAPS = [
     },
     {
         "number": 2,
+        "range": ANY,
         "trigger": None,
         "intensity": None,
         "distance_m": 2000.0,

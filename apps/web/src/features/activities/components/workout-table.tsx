@@ -2,20 +2,11 @@ import { Fragment } from "react";
 
 import { MetricTerm } from "@/components/metric-term";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { LapIntensity } from "@/lib/api/model/lap-intensity.gen";
+import { INTENSITY } from "@/features/activities/utils/lap-labels";
 import type { WorkoutPlan } from "@/lib/api/model/workout-plan.gen";
 import type { PlannedStep } from "@/lib/api/model/planned-step.gen";
 import type { TargetRanges } from "@/lib/api/model/target-ranges.gen";
 import { cadence, cyclingCadence, distance, duration, heartRate, pace, power, speed, withUnit } from "@/lib/format";
-
-const INTENSITY: Record<LapIntensity, string> = {
-  warmup: "Warm up",
-  active: "Work",
-  rest: "Rest",
-  recovery: "Recovery",
-  cooldown: "Cool down",
-  other: "Other",
-};
 
 function targetRange(target: TargetRanges | null, showsSpeed: boolean): string {
   if (!target) return "-";

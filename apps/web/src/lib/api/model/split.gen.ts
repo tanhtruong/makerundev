@@ -4,8 +4,10 @@
  * makerundev
  * OpenAPI spec version: pre-1.0
  */
+import type { ActivityRange } from "./activity-range.gen";
 
 export interface Split {
+  range: ActivityRange | null;
   distance_m: number;
   elapsed_s: number;
   moving_s: number;
