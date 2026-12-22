@@ -6,6 +6,7 @@
  */
 import type { ActivityDetailSourceFormat } from "./activity-detail-source-format.gen";
 import type { BestEffort } from "./best-effort.gen";
+import type { DeviceFigures } from "./device-figures.gen";
 import type { Lap } from "./lap.gen";
 import type { Pause } from "./pause.gen";
 import type { RoutePoint } from "./route-point.gen";
@@ -55,6 +56,7 @@ export interface ActivityDetail {
   running_dynamics: RunningDynamics;
   splits: Split[];
   laps: Lap[];
+  device_figures: DeviceFigures | null;
   workout: WorkoutPlan | null;
   sensors: Sensor[];
   pauses: Pause[];

@@ -12,7 +12,7 @@ import polars as pl
 from makerundev import Activity, Lap, Sport, load
 from makerundev.io.strava import read_strava
 from makerundev.metrics import best_efforts, summarize, trimp
-from makerundev.model import STREAM_SCHEMA, Pause, Sensor, Workout
+from makerundev.model import STREAM_SCHEMA, DeviceFigures, Pause, Sensor, Workout
 from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
@@ -22,7 +22,7 @@ from makerundev_server.db import ActivityRow
 from makerundev_server.settings import AthleteSettings
 
 FACTS_VERSION = 4
-PARSER_VERSION = 5
+PARSER_VERSION = 6
 PROGRESS_EVERY = 100
 
 WORKOUT = TypeAdapter(Workout | None)
@@ -174,7 +174,14 @@ class StoredFacts:
 
 
 def _activity(row: ActivityRow, records: pl.DataFrame) -> Activity:
+    figures = DeviceFigures(
+        aerobic_training_effect=row.device_aerobic_training_effect,
+        anaerobic_training_effect=row.device_anaerobic_training_effect,
+        exercise_load=row.device_exercise_load,
+        calories_kcal=row.device_calories_kcal,
+    )
     return Activity(
+        device_figures=figures if figures.recorded else None,
         sport=Sport(row.sport),
         start_time=row.start_time,
         records=records,
@@ -189,6 +196,11 @@ def _parsed(row: ActivityRow, activity: Activity, laps: bool) -> None:
     row.source_format = activity.source_format
     row.sport = activity.sport.value
     row.device = activity.device
+    figures = activity.device_figures
+    row.device_aerobic_training_effect = figures.aerobic_training_effect if figures else None
+    row.device_anaerobic_training_effect = figures.anaerobic_training_effect if figures else None
+    row.device_exercise_load = figures.exercise_load if figures else None
+    row.device_calories_kcal = figures.calories_kcal if figures else None
     row.workout = WORKOUT.dump_python(activity.workout, mode="json")
     row.sensors = SENSORS.dump_python(activity.sensors, mode="json")
     row.pauses = PAUSES.dump_python(activity.pauses, mode="json")

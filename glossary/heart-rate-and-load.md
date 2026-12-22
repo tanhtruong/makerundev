@@ -21,3 +21,11 @@
 **Fatigue** - 7-day exponentially weighted average of training load, each day's TRIMP (often called ATL).
 
 **Form** - Fitness minus fatigue at the end of the day, after that day's training (often called TSB, which other tools take before the day's training).
+
+**Aerobic training effect** - The device's rating of how much the activity challenged aerobic fitness, from 0 to 5. makerundev reads it from the FIT session without recalculating it. Ratings can differ between watches.
+
+**Anaerobic training effect** - The device's rating of the effect of short, intense efforts on anaerobic fitness, from 0 to 5. makerundev uses the recorded rating as supplied. A zero is a rating in its own right.
+
+**Exercise load** - The device's own measure of the strain of this activity. It comes from the FIT session. makerundev calculates TRIMP from heart rate and duration and uses TRIMP for daily training load. The two scales can differ, and exercise load can change with the watch or its firmware.
+
+**Calories** - The recording device's estimate of energy used during this activity in kilocalories. makerundev shows the FIT session total as supplied and uses no calorie estimate in training load.

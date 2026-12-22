@@ -132,6 +132,18 @@ def cycling_cadence(value: float | None) -> str:
     return "-" if value is None else f"{_fixed(value)} rpm"
 
 
+def training_effect(value: float | None) -> str:
+    return "-" if value is None else _fixed(value, 1)
+
+
+def exercise_load(value: float | None) -> str:
+    return "-" if value is None else _fixed(value)
+
+
+def calories(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value)} kcal"
+
+
 def vdot(value: float | None) -> str:
     return "-" if value is None else _fixed(value, 1)
 

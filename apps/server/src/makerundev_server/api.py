@@ -11,6 +11,7 @@ from makerundev.analysis import ZoneTime, analyse
 from makerundev.metrics import splits
 from makerundev.model import (
     Activity,
+    DeviceFigures,
     LapIntensity,
     LapTrigger,
     Pause,
@@ -208,6 +209,7 @@ class ActivityDetail(ActivitySummary):
     running_dynamics: RunningDynamics
     splits: list[Split]
     laps: list[Lap]
+    device_figures: DeviceFigures | None
     workout: WorkoutPlan | None
     sensors: tuple[Sensor, ...]
     pauses: tuple[Pause, ...]
@@ -443,6 +445,7 @@ def _detail(
             step_length_m=summary.avg_step_length,
         ),
         splits=[Split.model_validate(split, from_attributes=True) for split in splits(activity)],
+        device_figures=activity.device_figures,
         workout=WorkoutPlan.model_validate(activity.workout, from_attributes=True)
         if activity.workout
         else None,

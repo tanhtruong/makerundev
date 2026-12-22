@@ -80,6 +80,26 @@ class LapIntensity(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class DeviceFigures:
+    aerobic_training_effect: float | None
+    anaerobic_training_effect: float | None
+    exercise_load: float | None
+    calories_kcal: int | None
+
+    @property
+    def recorded(self) -> bool:
+        return any(
+            value is not None
+            for value in (
+                self.aerobic_training_effect,
+                self.anaerobic_training_effect,
+                self.exercise_load,
+                self.calories_kcal,
+            )
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Sensor:
     kind: str
     name: str | None
@@ -147,6 +167,7 @@ class Activity:
     pauses: tuple[Pause, ...] = ()
     sensors: tuple[Sensor, ...] = ()
     workout: Workout | None = None
+    device_figures: DeviceFigures | None = None
 
     @classmethod
     def from_rows(
@@ -161,6 +182,7 @@ class Activity:
         pauses: tuple[Pause, ...] = (),
         sensors: tuple[Sensor, ...] = (),
         workout: Workout | None = None,
+        device_figures: DeviceFigures | None = None,
     ) -> "Activity":
         records = normalize_records(rows)
         first: dt.datetime = records["timestamp"][0]
@@ -172,6 +194,7 @@ class Activity:
             device=device,
             laps=tuple(sorted(laps, key=lambda lap: lap.start_time)),
             name=name,
+            device_figures=device_figures,
             workout=workout,
             sensors=sensors,
             pauses=pauses,

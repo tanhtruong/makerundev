@@ -1076,6 +1076,16 @@
             "type": "array",
             "title": "Laps"
           },
+          "device_figures": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceFigures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "workout": {
             "anyOf": [
               {
@@ -1190,6 +1200,7 @@
           "running_dynamics",
           "splits",
           "laps",
+          "device_figures",
           "workout",
           "sensors",
           "pauses",
@@ -1556,6 +1567,62 @@
           "d_prime_m"
         ],
         "title": "CriticalSpeedFit"
+      },
+      "DeviceFigures": {
+        "properties": {
+          "aerobic_training_effect": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aerobic Training Effect"
+          },
+          "anaerobic_training_effect": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anaerobic Training Effect"
+          },
+          "exercise_load": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exercise Load"
+          },
+          "calories_kcal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calories Kcal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "aerobic_training_effect",
+          "anaerobic_training_effect",
+          "exercise_load",
+          "calories_kcal"
+        ],
+        "title": "DeviceFigures"
       },
       "Exclusion": {
         "properties": {

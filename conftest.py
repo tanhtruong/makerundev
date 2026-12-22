@@ -48,6 +48,7 @@ def build_fit(
     laps: Sequence[FitRow] = (),
     devices: Sequence[dict[str, Any]] = (),
     workout: Sequence[dict[str, Any]] = (),
+    session_fields: dict[str, float] | None = None,
     timer: Sequence[tuple[float, EventType]] = (),
     start: dt.datetime = FIT_START,
     manufacturer: int = Manufacturer.GARMIN.value,
@@ -128,6 +129,8 @@ def build_fit(
     session.start_time = _millis(0, start)
     session.sport = sport
     session.sub_sport = sub_sport
+    for key, value in (session_fields or {}).items():
+        setattr(session, key, value)
     builder.add(session)
     return bytes(builder.build().to_bytes())
 

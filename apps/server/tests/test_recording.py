@@ -9,6 +9,7 @@ from fit_tool.profile.profile_type import (
 from fit_tool.profile.profile_type import WorkoutStepDuration as End
 from fit_tool.profile.profile_type import WorkoutStepTarget as Target
 from makerundev_server import create_app
+from settings_payload import SETTINGS
 
 
 def recorded(tmp_path, data):
@@ -101,3 +102,27 @@ def test_deeply_nested_workout_keeps_its_steps_readable_after_import(tmp_path, m
         durations.append(step["duration_s"])
     assert len(durations) == 301
     assert durations[-1] == 30
+
+
+def test_device_figures_survive_import_without_changing_the_calculated_figures(tmp_path, make_fit):
+    rows = [{"t": i, "distance": i * 4, "hr": 150} for i in range(301)]
+    fields = {
+        "total_training_effect": 3.7,
+        "total_anaerobic_training_effect": 0.0,
+        "training_load_peak": 84.25,
+        "total_calories": 317,
+    }
+    client = TestClient(create_app(data_dir=tmp_path))
+    client.put("/api/settings", json=SETTINGS)
+    plain = recorded(tmp_path, make_fit(rows))
+    watch = recorded(tmp_path, make_fit(rows, session_fields=fields))
+
+    assert watch.pop("device_figures") == {
+        "aerobic_training_effect": 3.7,
+        "anaerobic_training_effect": 0.0,
+        "exercise_load": 84.25,
+        "calories_kcal": 317,
+    }
+    assert plain.pop("device_figures") is None
+    assert plain["trimp"] > 0
+    assert {**watch, "id": plain["id"]} == plain

@@ -3,6 +3,9 @@ import { type ReactNode, useId } from "react";
 import { MetricTerm } from "@/components/metric-term";
 import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
 import {
+  calories,
+  exerciseLoad,
+  trainingEffect,
   decoupling,
   distance,
   duration,
@@ -34,6 +37,7 @@ function withPerKg(watts: number | null, wattsPerKg: number | null): Pick<Stat, 
 function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missing?: string }[] {
   const running = activity.is_running;
   const dynamics = activity.running_dynamics;
+  const device = activity.device_figures;
   const all: Group[] = [
     {
       name: "Time and distance",
@@ -100,6 +104,39 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missin
           measured: activity.trimp,
           value: trimp(activity.trimp),
         },
+      ],
+    },
+    {
+      name: "Device figures",
+      stats: [
+        device !== null &&
+          device.aerobic_training_effect !== null && {
+            label: "Aerobic training effect",
+            term: "Aerobic training effect",
+            measured: device.aerobic_training_effect,
+            value: trainingEffect(device.aerobic_training_effect),
+          },
+        device !== null &&
+          device.anaerobic_training_effect !== null && {
+            label: "Anaerobic training effect",
+            term: "Anaerobic training effect",
+            measured: device.anaerobic_training_effect,
+            value: trainingEffect(device.anaerobic_training_effect),
+          },
+        device !== null &&
+          device.exercise_load !== null && {
+            label: "Exercise load",
+            term: "Exercise load",
+            measured: device.exercise_load,
+            value: exerciseLoad(device.exercise_load),
+          },
+        device !== null &&
+          device.calories_kcal !== null && {
+            label: "Calories",
+            term: "Calories",
+            measured: device.calories_kcal,
+            value: withUnit("calories", calories(device.calories_kcal)),
+          },
       ],
     },
     {
@@ -187,7 +224,7 @@ function StatGroup({ name, missing, children }: { name: string; missing?: string
 
 function Tile({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="py-3.5 pr-4 sm:w-48">
+    <div className="row-span-2 grid grid-rows-subgrid py-3.5 pr-4 sm:block sm:w-48">
       <dt className="font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
         {label}
       </dt>

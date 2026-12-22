@@ -8,7 +8,7 @@ import fitdecode
 
 from makerundev.errors import ActivityFileError
 from makerundev.io.fit_workout import intensity, read_workout
-from makerundev.model import Activity, Lap, LapTrigger, Pause, Sensor, Sport
+from makerundev.model import Activity, DeviceFigures, Lap, LapTrigger, Pause, Sensor, Sport
 
 SEMICIRCLE_TO_DEGREES = 180 / 2**31
 MILLIMETRES_PER_METRE = 1000
@@ -101,6 +101,7 @@ def read_fit(data: bytes) -> Activity:
     stopped: dt.datetime | None = None
     workout_name: str | None = None
     steps: list[Any] = []
+    figures: DeviceFigures | None = None
     session_seen = False
     try:
         with fitdecode.FitReader(io.BytesIO(data), check_crc=fitdecode.CrcCheck.ENABLED) as reader:
@@ -130,6 +131,12 @@ def read_fit(data: bytes) -> Activity:
                         laps.append(lap)
                 elif frame.name == "session" and not session_seen:
                     session_seen = True
+                    figures = DeviceFigures(
+                        aerobic_training_effect=_value(frame, "total_training_effect"),
+                        anaerobic_training_effect=_value(frame, "total_anaerobic_training_effect"),
+                        exercise_load=_value(frame, "training_load_peak"),
+                        calories_kcal=_value(frame, "total_calories"),
+                    )
                     sport = _sport(_value(frame, "sport"), _value(frame, "sub_sport"))
                     start_time = _value(frame, "start_time")
                 elif frame.name == "device_info":
@@ -160,6 +167,7 @@ def read_fit(data: bytes) -> Activity:
         device=device,
         start_time=start_time,
         laps=laps,
+        device_figures=figures if figures and figures.recorded else None,
         workout=read_workout(workout_name, steps, sport),
         pauses=tuple(pauses),
         sensors=tuple(info.sensor() for info in sensors.values() if info.external),
