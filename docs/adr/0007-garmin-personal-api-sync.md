@@ -34,7 +34,7 @@ Strava sync (ADR 6) already settled cursors, a single-row connection table, a ba
 - **Pace the requests, stop when told.** The sync waits 1 s between requests and stops on a 429, with Garmin's `Retry-After` in the message when there is one. There is no daily budget until Garmin publishes one.
 - **An expired key is a message, not a date.** A 401 stops the sync, and the page explains how to create a new key. The key's expiry is not asked for or tracked, because the API does not report it.
 - **Removing the key keeps the activities.** It deletes the key, the token, the cursors and the skipped list. Activities imported from Garmin are files the owner holds, ~~and with no Garmin id on their rows they could not be told apart anyway~~ (superseded by ADR 11: they keep their ids and listing entries).
-- **Garmin is read once.** Edits and deletions made on Garmin Connect after a sync are ignored.
+- **Garmin activities are read once.** Daily health has its own refresh rule in [ADR 14](0014-garmin-daily-health.md). Edits and deletions made on Garmin Connect after a sync are ignored.
 
 ### Multi-sport downloads
 

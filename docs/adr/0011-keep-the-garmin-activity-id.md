@@ -35,7 +35,7 @@ Three places to keep the Garmin id were weighed:
 - **The listing entry is kept**, as Garmin sent it, gzipped, at `garmin/{garmin_id}.json.gz` in the data directory, written when the id is set. It is kept for what the file lacks; nothing reads it yet. It is not an original: the file stays the original, and the entry is never parsed to build the record stream.
 - **The activity page links to Garmin Connect** for a row with a Garmin id, through a `garminUrl` field beside `stravaUrl`. The app makes no request to Garmin when the page is opened; the link is followed only when clicked.
 - **Removing the key still keeps the activities, and now keeps their ids and listing entries.** They are the owner's files, and a key pasted later picks up without matching everything again. Removing the key resets the id pass's marker with the other cursors, so a new key runs it once more for rows still without an id.
-- **Garmin is still read once.** An edit or deletion on Garmin Connect after the sync does not reach the row or its kept entry. A row whose activity was deleted on Garmin keeps an id that leads nowhere.
+- **Garmin activities are still read once.** An edit or deletion on Garmin Connect after the sync does not reach the row or its kept entry. A row whose activity was deleted on Garmin keeps an id that leads nowhere.
 - **Unchanged from ADR 7:** the file is the original and is hashed after unwrapping, the filename rule, the skip rules, the pacing, and that the library has no Garmin module.
 
 ## Consequences
