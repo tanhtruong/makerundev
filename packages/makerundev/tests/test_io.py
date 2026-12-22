@@ -6,7 +6,15 @@ from pathlib import Path
 import makerundev.io
 import pytest
 from fit_tool.profile.profile_type import Sport as FitSport
-from fit_tool.profile.profile_type import SubSport
+from fit_tool.profile.profile_type import (
+    SubSport,
+)
+from fit_tool.profile.profile_type import (
+    WorkoutStepDuration as End,
+)
+from fit_tool.profile.profile_type import (
+    WorkoutStepTarget as Target,
+)
 from fitdecode import profile
 from makerundev import ActivityFileError, Lap, Sport, load
 from makerundev.io import unzip
@@ -173,6 +181,87 @@ def test_recordings_without_dynamics_leave_the_columns_empty(filename, make_fit)
     records = load(FIXTURES / filename if filename else make_fit(ONE_ROW)).records
     for name in ("vertical_ratio", "ground_contact_balance", "respiration_rate"):
         assert records[name].null_count() == records.height
+
+
+def test_workout_preserves_order_repeat_boundaries_and_absolute_targets(interval_run):
+    workout = load(interval_run).workout
+    assert workout.name == "Track intervals"
+    warmup, repeat, cooldown = workout.steps
+    assert (warmup.intensity, warmup.duration_s) == ("warmup", 900)
+    assert (warmup.target.unit, warmup.target.low, warmup.target.high) == ("bpm", 130, 145)
+    assert repeat.repeat_count == 6
+    work, recovery = repeat.steps
+    assert (work.intensity, work.distance_m) == ("active", 800)
+    assert (work.target.unit, work.target.low, work.target.high) == ("m/s", 4, 5)
+    assert (recovery.intensity, recovery.duration_s, recovery.target) == ("recovery", 90, None)
+    assert (cooldown.intensity, cooldown.open_end) == ("cooldown", True)
+
+
+def test_unsupported_workout_conditions_keep_their_place_without_inventing_targets(make_fit):
+    plan = [
+        dict(
+            duration_type=End.CALORIES,
+            duration_calories=200,
+            target_type=Target.HEART_RATE,
+            target_hr_zone=0,
+            custom_target_heart_rate_low=60,
+            custom_target_heart_rate_high=100,
+        ),
+        dict(
+            duration_type=End.OPEN,
+            target_type=Target.POWER,
+            target_power_zone=0,
+            custom_target_power_low=1200,
+            custom_target_power_high=1250,
+        ),
+        dict(
+            duration_type=End.TIME,
+            duration_time=30,
+            target_type=Target.CADENCE,
+            target_cadence_zone=3,
+            custom_target_cadence_low=155,
+            custom_target_cadence_high=165,
+        ),
+        dict(
+            duration_type=End.REPEAT_UNTIL_STEPS_CMPLT,
+            duration_step=8,
+            target_type=Target.OPEN,
+            target_repeat_steps=2,
+        ),
+    ]
+    first, second, third, fourth = load(make_fit(ONE_ROW, workout=plan)).workout.steps
+    assert (first.duration_s, first.distance_m, first.open_end, first.target) == (
+        None,
+        None,
+        False,
+        None,
+    )
+    assert (second.target.low, second.target.high, second.target.unit) == (200, 250, "W")
+    assert (third.duration_s, third.target) == (30, None)
+    assert (fourth.steps, fourth.repeat_count) == ((), None)
+
+
+@pytest.mark.parametrize(
+    ("sport", "unit"),
+    [
+        (FitSport.RUNNING, "steps/min"),
+        (FitSport.HIKING, "steps/min"),
+        (FitSport.CYCLING, "rpm"),
+        (FitSport.SWIMMING, None),
+    ],
+)
+def test_workout_cadence_uses_the_sports_unit_only_when_supported(make_fit, sport, unit):
+    plan = [
+        dict(
+            duration_type=End.OPEN,
+            target_type=Target.CADENCE,
+            target_cadence_zone=0,
+            custom_target_cadence_low=80,
+            custom_target_cadence_high=90,
+        )
+    ]
+    target = load(make_fit(ONE_ROW, sport=sport, workout=plan)).workout.steps[0].target
+    assert (target.unit if target else None) == unit
 
 
 def test_fit_laps_are_sorted_and_those_without_a_start_are_dropped(make_fit):

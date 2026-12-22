@@ -87,6 +87,30 @@ class Sensor:
 
 
 @dataclass(frozen=True, slots=True)
+class WorkoutTarget:
+    unit: Literal["m/s", "bpm", "W", "steps/min", "rpm"]
+    low: float
+    high: float
+
+
+@dataclass(frozen=True, slots=True)
+class WorkoutStep:
+    intensity: LapIntensity | None
+    duration_s: float | None
+    distance_m: float | None
+    open_end: bool
+    target: WorkoutTarget | None
+    repeat_count: int | None
+    steps: tuple["WorkoutStep", ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Workout:
+    name: str | None
+    steps: tuple[WorkoutStep, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Pause:
     start_time: dt.datetime
     end_time: dt.datetime
@@ -122,6 +146,7 @@ class Activity:
     name: str | None = None
     pauses: tuple[Pause, ...] = ()
     sensors: tuple[Sensor, ...] = ()
+    workout: Workout | None = None
 
     @classmethod
     def from_rows(
@@ -135,6 +160,7 @@ class Activity:
         name: str | None = None,
         pauses: tuple[Pause, ...] = (),
         sensors: tuple[Sensor, ...] = (),
+        workout: Workout | None = None,
     ) -> "Activity":
         records = normalize_records(rows)
         first: dt.datetime = records["timestamp"][0]
@@ -146,6 +172,7 @@ class Activity:
             device=device,
             laps=tuple(sorted(laps, key=lambda lap: lap.start_time)),
             name=name,
+            workout=workout,
             sensors=sensors,
             pauses=pauses,
         )

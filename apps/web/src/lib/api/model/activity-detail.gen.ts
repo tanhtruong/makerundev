@@ -16,6 +16,7 @@ import type { SeriesBounds } from "./series-bounds.gen";
 import type { SeriesRow } from "./series-row.gen";
 import type { Split } from "./split.gen";
 import type { Sport } from "./sport.gen";
+import type { WorkoutPlan } from "./workout-plan.gen";
 import type { Zone } from "./zone.gen";
 
 export interface ActivityDetail {
@@ -54,6 +55,7 @@ export interface ActivityDetail {
   running_dynamics: RunningDynamics;
   splits: Split[];
   laps: Lap[];
+  workout: WorkoutPlan | null;
   sensors: Sensor[];
   pauses: Pause[];
   best_efforts: BestEffort[];

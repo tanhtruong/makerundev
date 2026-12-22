@@ -77,4 +77,13 @@ test("a saved key syncs from Garmin while the page follows its progress in the a
   await page.getByRole("link", { name: "Activities" }).click();
   await expect(page.getByRole("row").nth(1)).toContainText("Run 2");
   await expect(page.getByRole("row").nth(2)).toContainText("Run 1");
+
+  await page.getByRole("link", { name: "Run 1", exact: true }).click();
+  const workout = page.getByRole("region", { name: "Workout" });
+  await expect(workout.getByRole("heading")).toContainText("Track intervals");
+  await expect(workout.getByRole("row").filter({ hasText: "Warm up" })).toContainText("130-145 bpm");
+  await expect(workout.getByText("Repeat 6 times")).toBeVisible();
+  const work = workout.getByRole("row").filter({ hasText: "0.80 km" });
+  await expect(work).toContainText("3:20-4:10 /km");
+  await expect(workout.getByRole("row").filter({ hasText: "Recovery" })).toContainText("1:30");
 });

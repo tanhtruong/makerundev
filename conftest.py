@@ -12,7 +12,23 @@ from fit_tool.profile.messages.file_id_message import FileIdMessage
 from fit_tool.profile.messages.lap_message import LapMessage
 from fit_tool.profile.messages.record_message import RecordMessage
 from fit_tool.profile.messages.session_message import SessionMessage
-from fit_tool.profile.profile_type import Event, EventType, FileType, Manufacturer, Sport, SubSport
+from fit_tool.profile.messages.workout_message import WorkoutMessage
+from fit_tool.profile.messages.workout_step_message import WorkoutStepMessage
+from fit_tool.profile.profile_type import (
+    Event,
+    EventType,
+    FileType,
+    Intensity,
+    Manufacturer,
+    Sport,
+    SubSport,
+)
+from fit_tool.profile.profile_type import (
+    WorkoutStepDuration as End,
+)
+from fit_tool.profile.profile_type import (
+    WorkoutStepTarget as Target,
+)
 
 FIT_START = dt.datetime(2026, 3, 1, 7, 0, tzinfo=dt.UTC)
 
@@ -31,6 +47,7 @@ def build_fit(
     sub_sport: Any = SubSport.GENERIC,
     laps: Sequence[FitRow] = (),
     devices: Sequence[dict[str, Any]] = (),
+    workout: Sequence[dict[str, Any]] = (),
     timer: Sequence[tuple[float, EventType]] = (),
     start: dt.datetime = FIT_START,
     manufacturer: int = Manufacturer.GARMIN.value,
@@ -63,6 +80,17 @@ def build_fit(
         "respiration_rate": "respiration_rate",
         "enhanced_respiration_rate": "enhanced_respiration_rate",
     }
+    if workout:
+        plan = WorkoutMessage()
+        plan.workout_name = "Track intervals"
+        plan.num_valid_steps = len(workout)
+        builder.add(plan)
+        for index, fields_for_step in enumerate(workout):
+            step = WorkoutStepMessage()
+            step.message_index = index
+            for key, value in fields_for_step.items():
+                setattr(step, key, value)
+            builder.add(step)
     for row in rows:
         record = RecordMessage()
         record.timestamp = _millis(row["t"], start)
@@ -142,3 +170,43 @@ def build_zip(*entries: tuple[str, bytes], method: int = zipfile.ZIP_DEFLATED) -
 @pytest.fixture
 def make_zip() -> MakeZip:
     return build_zip
+
+
+INTERVALS = [
+    dict(
+        duration_type=End.TIME,
+        duration_time=900,
+        target_type=Target.HEART_RATE,
+        target_hr_zone=0,
+        custom_target_heart_rate_low=230,
+        custom_target_heart_rate_high=245,
+        intensity=Intensity.WARMUP,
+    ),
+    dict(
+        duration_type=End.DISTANCE,
+        duration_distance=800,
+        target_type=Target.SPEED,
+        target_speed_zone=0,
+        custom_target_speed_low=4,
+        custom_target_speed_high=5,
+        intensity=Intensity.ACTIVE,
+    ),
+    dict(
+        duration_type=End.TIME,
+        duration_time=90,
+        target_type=Target.OPEN,
+        intensity=Intensity.RECOVERY,
+    ),
+    dict(
+        duration_type=End.REPEAT_UNTIL_STEPS_CMPLT,
+        duration_step=1,
+        target_type=Target.OPEN,
+        target_repeat_steps=6,
+    ),
+    dict(duration_type=End.OPEN, target_type=Target.OPEN, intensity=Intensity.COOLDOWN),
+]
+
+
+@pytest.fixture
+def interval_run():
+    return build_fit([{"t": 0}, {"t": 1}], workout=INTERVALS)

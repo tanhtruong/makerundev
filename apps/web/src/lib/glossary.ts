@@ -16,6 +16,7 @@ export const TERMS = [
   "Vertical oscillation",
   "Step length",
   "TRIMP",
+  "Workout",
   "Lap",
   "Elapsed pace",
   "Elapsed speed",

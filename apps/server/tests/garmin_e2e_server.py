@@ -23,6 +23,10 @@ def create() -> FastAPI:
     fixtures = fit_fixtures()
     fake = FakeGarmin(fixtures.build_fit, fixtures.build_zip)
     fake.run(1, 1)
+    intervals = fixtures.build_fit(
+        [{"t": float(i), "distance": i * 3} for i in range(1001)], workout=fixtures.INTERVALS
+    )
+    fake.files["1"] = fixtures.build_zip(("1_ACTIVITY.fit", intervals))
     fake.run(2, 2)
     fake.listed.append(listing(3, 3, manualActivity=True, startTimeGMT="2026-03-04 03:00:00"))
     released = threading.Event()

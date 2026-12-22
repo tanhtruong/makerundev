@@ -6,6 +6,8 @@ from fit_tool.profile.profile_type import (
     LapTrigger,
     SourceType,
 )
+from fit_tool.profile.profile_type import WorkoutStepDuration as End
+from fit_tool.profile.profile_type import WorkoutStepTarget as Target
 from makerundev_server import create_app
 
 
@@ -80,3 +82,22 @@ def test_battery_reports_before_identification_belong_only_to_connected_sensors(
     ]
     detail = recorded(tmp_path, make_fit([{"t": 0}], devices=devices))
     assert detail["sensors"] == [{"kind": "footpod", "name": "Garmin", "battery": "low"}]
+
+
+def test_deeply_nested_workout_keeps_its_steps_readable_after_import(tmp_path, make_fit):
+    loop = dict(
+        duration_type=End.REPEAT_UNTIL_STEPS_CMPLT,
+        duration_step=0,
+        target_type=Target.OPEN,
+        target_repeat_steps=2,
+    )
+    steps = [dict(duration_type=End.TIME, duration_time=30), *([loop] * 300)]
+    detail = recorded(tmp_path, make_fit([{"t": 0}], workout=steps))
+    pending = list(detail["workout"]["steps"])
+    durations = []
+    while pending:
+        step = pending.pop()
+        pending.extend(step["steps"])
+        durations.append(step["duration_s"])
+    assert len(durations) == 301
+    assert durations[-1] == 30
