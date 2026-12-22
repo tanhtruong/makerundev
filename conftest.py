@@ -6,11 +6,12 @@ from typing import Any
 
 import pytest
 from fit_tool.fit_file_builder import FitFileBuilder
+from fit_tool.profile.messages.event_message import EventMessage
 from fit_tool.profile.messages.file_id_message import FileIdMessage
 from fit_tool.profile.messages.lap_message import LapMessage
 from fit_tool.profile.messages.record_message import RecordMessage
 from fit_tool.profile.messages.session_message import SessionMessage
-from fit_tool.profile.profile_type import FileType, Manufacturer, Sport, SubSport
+from fit_tool.profile.profile_type import Event, EventType, FileType, Manufacturer, Sport, SubSport
 
 FIT_START = dt.datetime(2026, 3, 1, 7, 0, tzinfo=dt.UTC)
 
@@ -28,6 +29,7 @@ def build_fit(
     sport: Any = Sport.RUNNING,
     sub_sport: Any = SubSport.GENERIC,
     laps: Sequence[FitRow] = (),
+    timer: Sequence[tuple[float, EventType]] = (),
     start: dt.datetime = FIT_START,
     manufacturer: int = Manufacturer.GARMIN.value,
     product: int | None = 4315,
@@ -66,6 +68,12 @@ def build_fit(
             if key in row:
                 setattr(record, attribute, row[key])
         builder.add(record)
+    for seconds, event_type in timer:
+        event = EventMessage()
+        event.timestamp = _millis(seconds, start)
+        event.event = Event.TIMER
+        event.event_type = event_type
+        builder.add(event)
     for row in laps:
         lap = LapMessage()
         if "t" in row:
@@ -75,6 +83,10 @@ def build_fit(
             lap.total_elapsed_time = row["elapsed"]
         if "distance" in row:
             lap.total_distance = row["distance"]
+        if "trigger" in row:
+            lap.lap_trigger = row["trigger"]
+        if "intensity" in row:
+            lap.intensity = row["intensity"]
         builder.add(lap)
     session = SessionMessage()
     session.timestamp = _millis(rows[-1]["t"], start)

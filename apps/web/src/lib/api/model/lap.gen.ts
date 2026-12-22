@@ -4,8 +4,12 @@
  * makerundev
  * OpenAPI spec version: pre-1.0
  */
+import type { LapIntensity } from "./lap-intensity.gen";
+import type { LapTrigger } from "./lap-trigger.gen";
 
 export interface Lap {
+  trigger: LapTrigger | null;
+  intensity: LapIntensity | null;
   number: number;
   distance_m: number | null;
   elapsed_s: number | null;

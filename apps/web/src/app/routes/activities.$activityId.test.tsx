@@ -47,6 +47,7 @@ function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
     running_dynamics: { ground_contact_time_ms: null, vertical_oscillation_mm: null, step_length_m: null },
     splits: [],
     laps: [],
+    pauses: [],
     best_efforts: [],
     zones: [],
     series: [],
@@ -221,7 +222,17 @@ describe("the activity page", () => {
         is_running: true,
         shows_speed: false,
         splits: [{ distance_m: 1000, moving_s: 325, elapsed_s: 420, pace_s_per_km: 325, speed_mps: 1000 / 325 }],
-        laps: [{ number: 1, distance_m: 1600, elapsed_s: 600, pace_s_per_km: 375, speed_mps: 1600 / 600 }],
+        laps: [
+          {
+            trigger: null,
+            intensity: null,
+            number: 1,
+            distance_m: 1600,
+            elapsed_s: 600,
+            pace_s_per_km: 375,
+            speed_mps: 1600 / 600,
+          },
+        ],
         best_efforts: [
           { distance_m: 1000, elapsed_s: 250, pace_s_per_km: 250, speed_mps: 4 },
           { distance_m: 21097.5, elapsed_s: 5400, pace_s_per_km: 5400 / 21.0975, speed_mps: 21097.5 / 5400 },
@@ -245,7 +256,17 @@ describe("the activity page", () => {
       "a ride's speed",
       detail({
         splits: [{ distance_m: 5000, moving_s: 625, elapsed_s: 700, pace_s_per_km: 125, speed_mps: 8 }],
-        laps: [{ number: 1, distance_m: 5400, elapsed_s: 700, pace_s_per_km: 700 / 5.4, speed_mps: 5400 / 700 }],
+        laps: [
+          {
+            trigger: null,
+            intensity: null,
+            number: 1,
+            distance_m: 5400,
+            elapsed_s: 700,
+            pace_s_per_km: 700 / 5.4,
+            speed_mps: 5400 / 700,
+          },
+        ],
         best_efforts: [{ distance_m: 10000, elapsed_s: 1250, pace_s_per_km: 125, speed_mps: 8 }],
       }),
       [

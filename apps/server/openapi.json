@@ -1076,6 +1076,13 @@
             "type": "array",
             "title": "Laps"
           },
+          "pauses": {
+            "items": {
+              "$ref": "#/components/schemas/Pause"
+            },
+            "type": "array",
+            "title": "Pauses"
+          },
           "best_efforts": {
             "items": {
               "$ref": "#/components/schemas/BestEffort"
@@ -1166,6 +1173,7 @@
           "running_dynamics",
           "splits",
           "laps",
+          "pauses",
           "best_efforts",
           "zones",
           "series",
@@ -1658,6 +1666,26 @@
       },
       "Lap": {
         "properties": {
+          "trigger": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LapTrigger"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LapIntensity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "number": {
             "type": "integer",
             "title": "Number"
@@ -1709,6 +1737,8 @@
         },
         "type": "object",
         "required": [
+          "trigger",
+          "intensity",
           "number",
           "distance_m",
           "elapsed_s",
@@ -1716,6 +1746,31 @@
           "speed_mps"
         ],
         "title": "Lap"
+      },
+      "LapIntensity": {
+        "type": "string",
+        "enum": [
+          "active",
+          "rest",
+          "warmup",
+          "cooldown",
+          "recovery",
+          "other"
+        ],
+        "title": "LapIntensity"
+      },
+      "LapTrigger": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "distance",
+          "time",
+          "position",
+          "heart_rate",
+          "end",
+          "other"
+        ],
+        "title": "LapTrigger"
       },
       "Load": {
         "properties": {
@@ -2048,6 +2103,26 @@
           "size_bytes"
         ],
         "title": "MapTileFile"
+      },
+      "Pause": {
+        "properties": {
+          "start_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Time"
+          },
+          "end_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_time",
+          "end_time"
+        ],
+        "title": "Pause"
       },
       "Performance": {
         "properties": {

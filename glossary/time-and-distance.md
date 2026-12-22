@@ -12,7 +12,9 @@
 
 **Distance** - How far an activity went: the summed distance of its intervals, from the first record to the last, pauses and gaps included.
 
-**Lap** - A segment the device recorded, by auto-lap or the lap button: its start time, duration (pauses included) and distance, taken as the device reported them and not checked against the record stream. Read from FIT and TCX, and from the laps of a Strava activity; a lap without a start time is dropped.
+**Lap** - A segment the device recorded, by auto-lap or the lap button: its start time, duration (pauses included) and distance, taken as the device reported them and not checked against the record stream. Read from FIT and TCX, and from the laps of a Strava activity; a lap without a start time is dropped. A FIT or TCX lap can also report why it ended (trigger) and whether it was work, recovery or another intensity.
+
+**Timer pause** - The time from a timer stop to the next start in a FIT recording. A final stop ends at the last record. Moving time still comes from the record stream.
 
 **Split** - A fixed length of an activity's distance, 1 km, or 5 km for a ride, counted from the start (1 mi or 5 mi in the CLI with `--units mi`); the last split is whatever distance remains, unless that is under 10 m, which joins the split before it. The time each boundary is crossed is interpolated between records. A split's pace is its moving time per kilometre, so unlike a lap's elapsed pace it leaves pauses out; a ride's split shows moving speed instead.
 

@@ -60,11 +60,38 @@ class Sport(StrEnum):
         return self is Sport.CYCLING
 
 
+class LapTrigger(StrEnum):
+    MANUAL = "manual"
+    DISTANCE = "distance"
+    TIME = "time"
+    POSITION = "position"
+    HEART_RATE = "heart_rate"
+    END = "end"
+    OTHER = "other"
+
+
+class LapIntensity(StrEnum):
+    ACTIVE = "active"
+    REST = "rest"
+    WARMUP = "warmup"
+    COOLDOWN = "cooldown"
+    RECOVERY = "recovery"
+    OTHER = "other"
+
+
+@dataclass(frozen=True, slots=True)
+class Pause:
+    start_time: dt.datetime
+    end_time: dt.datetime
+
+
 @dataclass(frozen=True, slots=True)
 class Lap:
     start_time: dt.datetime
     elapsed_s: float | None = None
     distance_m: float | None = None
+    trigger: LapTrigger | None = None
+    intensity: LapIntensity | None = None
 
     @property
     def pace_s_per_km(self) -> float | None:
@@ -86,6 +113,7 @@ class Activity:
     device: str | None = None
     laps: tuple[Lap, ...] = ()
     name: str | None = None
+    pauses: tuple[Pause, ...] = ()
 
     @classmethod
     def from_rows(
@@ -97,6 +125,7 @@ class Activity:
         start_time: dt.datetime | None = None,
         laps: Iterable[Lap] = (),
         name: str | None = None,
+        pauses: tuple[Pause, ...] = (),
     ) -> "Activity":
         records = normalize_records(rows)
         first: dt.datetime = records["timestamp"][0]
@@ -108,6 +137,7 @@ class Activity:
             device=device,
             laps=tuple(sorted(laps, key=lambda lap: lap.start_time)),
             name=name,
+            pauses=pauses,
         )
 
 

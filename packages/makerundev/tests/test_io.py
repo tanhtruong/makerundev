@@ -10,6 +10,7 @@ from fit_tool.profile.profile_type import SubSport
 from fitdecode import profile
 from makerundev import ActivityFileError, Lap, Sport, load
 from makerundev.io import unzip
+from makerundev.model import LapIntensity, LapTrigger
 
 FIXTURES = Path(__file__).parent / "fixtures"
 START = dt.datetime(2026, 3, 1, 7, 0, tzinfo=dt.UTC)
@@ -193,6 +194,7 @@ def test_gpx_track_gets_distance_and_speed_from_positions():
     activity = load(FIXTURES / "run.gpx")
 
     assert activity.source_format == "gpx"
+    assert activity.pauses == ()
     assert activity.name == "Morning Run"
     assert activity.laps == ()
     assert activity.sport is Sport.RUNNING
@@ -241,7 +243,8 @@ def test_tcx_laps_are_read_in_utc_and_those_without_a_start_are_dropped():
     tcx = f"""<?xml version="1.0"?>
 <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">
   <Activities><Activity Sport="Running">
-    <Lap StartTime="2026-03-01T08:05:00+01:00"><DistanceMeters>1000.0</DistanceMeters>{point}</Lap>
+    <Lap StartTime="2026-03-01T08:05:00+01:00"><DistanceMeters>1000.0</DistanceMeters>
+    <Intensity>Resting</Intensity><TriggerMethod>HeartRate</TriggerMethod>{point}</Lap>
     <Lap><TotalTimeSeconds>60.0</TotalTimeSeconds>{point}</Lap>
   </Activity></Activities>
 </TrainingCenterDatabase>"""
@@ -249,7 +252,12 @@ def test_tcx_laps_are_read_in_utc_and_those_without_a_start_are_dropped():
     activity = load(tcx.encode())
 
     assert activity.laps == (
-        Lap(start_time=START + dt.timedelta(minutes=5), elapsed_s=None, distance_m=1000.0),
+        Lap(
+            start_time=START + dt.timedelta(minutes=5),
+            distance_m=1000.0,
+            trigger=LapTrigger.HEART_RATE,
+            intensity=LapIntensity.REST,
+        ),
     )
     assert activity.laps[0].start_time.utcoffset() == dt.timedelta(0)
 
