@@ -42,20 +42,20 @@ uvx makerundev summary ~/Downloads/*.fit
 2026-10-15-tempo.fit  2026-10-15 05:30 UTC  Run  14.49 km  1:04:55  4:29 /km  157 bpm  121 m
 ```
 
-Add `--long` for grade-adjusted pace and aerobic decoupling at the end of each line:
+Add `--long` for grade-adjusted pace and aerobic decoupling. Each line also includes the available descent, average and maximum cadence and power, running dynamics, respiration rate and temperature. Device training effects, exercise load and calories appear when recorded.
 
 ```text
-2026-10-11-long.fit  2026-10-11 05:30 UTC  Run  17.64 km  1:30:55  5:09 /km  152 bpm  151 m  grade-adjusted pace est. 5:03 /km  aerobic decoupling +3.1%
+2025-07-12-long-run.fit  2025-07-12 06:30 UTC  Run  17.17 km  1:37:00  5:39 /km  145 bpm  42 m  grade-adjusted pace est. 5:38 /km  aerobic decoupling +4.4%  descent 34 m
 ```
 
 Add your body mass in kg too and each line ends with estimated power, the watts a power meter would report, worked out from speed, grade and body mass rather than measured (see the [glossary](glossary/pace-speed-and-power.md)):
 
 ```bash
-uvx makerundev summary --long --body-mass 70 2026-10-11-long.fit
+uvx makerundev summary --long --body-mass 70 2025-07-12-long-run.fit
 ```
 
 ```text
-2026-10-11-long.fit  2026-10-11 05:30 UTC  Run  17.64 km  1:30:55  5:09 /km  152 bpm  151 m  grade-adjusted pace est. 5:03 /km  aerobic decoupling +3.1%  estimated power 231 W 3.30 W/kg
+2025-07-12-long-run.fit  2025-07-12 06:30 UTC  Run  17.17 km  1:37:00  5:39 /km  145 bpm  42 m  grade-adjusted pace est. 5:38 /km  aerobic decoupling +4.4%  descent 34 m  estimated power 207 W 2.95 W/kg
 ```
 
 Prefer miles? Pass `--units mi` to `summary`, `splits`, `laps` or `efforts`, or set `MAKERUNDEV_UNITS=mi` once:
@@ -82,7 +82,7 @@ uvx makerundev efforts race.fit
 
 Or the moving time and pace of every kilometre with `uvx makerundev splits race.fit`, or of every mile with `uvx makerundev splits --units mi race.fit`.
 
-Or each lap your watch recorded, with its distance, time and pace: `uvx makerundev laps race.fit`.
+Run `uvx makerundev laps race.fit` to see each recorded lap's distance, elapsed time, pace or speed, intensity and trigger. Each row includes the available heart rate, climb, descent, cadence, power, running dynamics, respiration rate, temperature and grade-adjusted pace from the lap's records.
 
 The time in each heart-rate zone, from your max heart rate (zones start at 60, 70, 80 and 90 % of it unless you pass `--thresholds`), or with `--model reserve --resting-hr 50` from your heart-rate reserve:
 

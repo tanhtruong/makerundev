@@ -19,12 +19,15 @@ print(splits(activity))
 
 ```bash
 makerundev summary morning.fit
+makerundev summary --long morning.fit
 makerundev efforts morning.fit
 makerundev splits morning.fit
 makerundev laps morning.fit
 makerundev export morning.fit records.parquet
 makerundev anonymize morning.fit shifted.fit
 ```
+
+`summary --long` includes recorded cadence, power, running dynamics, breathing, temperature, descent and device figures. `laps` shows available readings for each lap alongside its trigger and intensity.
 
 `anonymize` moves every position in a FIT, GPX or TCX file far away and keeps the rest byte for byte. It lists what it could not check, such as names, a device serial, and in a FIT file unknown messages and developer fields.
 
