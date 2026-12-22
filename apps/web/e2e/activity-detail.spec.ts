@@ -114,3 +114,60 @@ test("an activity page draws the run, links its charts on hover and excludes it 
   await page.reload();
   await expect(page.getByRole("button", { name: "Include in VDOT and critical speed" })).toBeVisible();
 });
+
+test("a range zooms every chart, survives sharing and clears by keyboard or button", async ({ page, request }) => {
+  const result = await request.post("/api/activities", {
+    multipart: { files: { name: "run.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(tempo()) } },
+  });
+  const { results } = (await result.json()) as { results: { activity_id: number }[] };
+  const selections: string[] = [];
+  page.on("request", (r) => {
+    if (/\/(selection|records)\b/.test(r.url())) selections.push(r.url());
+  });
+  await page.goto(`/activities/${results[0]?.activity_id}`);
+  const hr = page.getByRole("slider", { name: "Heart rate over distance" });
+  const pace = page.getByRole("slider", { name: /^Pace over distance/ });
+  await hr.focus();
+  expect(selections).toEqual([]);
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("PageUp");
+  await page.keyboard.press("Enter");
+  const selection = page.getByRole("region", { name: "Selection" });
+  await expect(selection).toContainText("0.40 km");
+  await expect(selection.getByText("140 bpm")).toBeVisible();
+  await expect(selection.getByText("2:00", { exact: true }).first()).toBeVisible();
+  await expect(selection.getByText("250 W")).toBeVisible();
+  await expect(pace).toHaveAttribute("aria-valuemax", "4");
+  await expect(hr).toHaveAttribute("aria-valuemax", "4");
+  await expect(page).toHaveURL(/start_s=0.*end_s=120/);
+  await page.getByRole("navigation", { name: "Chart axis" }).getByRole("link", { name: "Moving time" }).click();
+  await expect(page.getByRole("slider", { name: "Heart rate over moving time" })).toHaveAttribute("aria-valuemax", "4");
+  await page.reload();
+  await expect(selection).toContainText("0.40 km");
+  await page.keyboard.press("Escape");
+  await expect(selection).toHaveCount(0);
+  await page.getByRole("link", { name: "Distance (km)" }).click();
+  await expect(hr).toHaveAttribute("aria-valuemax", "30");
+  await hr.scrollIntoViewIfNeeded();
+  const box = await hr.boundingBox();
+  if (!box) throw new Error("heart rate chart is missing");
+  await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await expect(selection).toBeVisible();
+  await expect(pace).not.toHaveAttribute("aria-valuemax", "30");
+  await selection.getByRole("button", { name: "Clear selection" }).click();
+  await expect(page).not.toHaveURL(/start_s/);
+  await expect(selection).toHaveCount(0);
+  await hr.scrollIntoViewIfNeeded();
+  const bounds = await hr.boundingBox();
+  if (!bounds) throw new Error("heart rate chart is missing");
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(bounds.x + bounds.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width + 12, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(/end_s=900/);
+});

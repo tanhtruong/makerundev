@@ -31,6 +31,7 @@ from makerundev_server.listing import ActivityFilter, ActivitySort
 from makerundev_server.lookups import activity_or_404
 from makerundev_server.performance import COUNTED_SPORTS
 from makerundev_server.performance_store import effort_times
+from makerundev_server.selection import ActivitySelection, selection
 from makerundev_server.settings import AthleteSettings
 from makerundev_server.store import Store
 from makerundev_server.strava import ACTIVITY_URL
@@ -312,6 +313,16 @@ def router(store: Store) -> APIRouter:
             )
         store.performance.exclude(activity_id, exclusion.excluded)
         return exclusion
+
+    @api.get("/activities/{activity_id}/selection", tags=["activities"], responses=not_found)
+    def get_activity_selection(
+        activity_id: int,
+        start_s: Annotated[float, Query(ge=0, allow_inf_nan=False)],
+        end_s: Annotated[float, Query(gt=0, allow_inf_nan=False)],
+        axis: charts.ChartAxis = charts.ChartAxis.DISTANCE,
+    ) -> ActivitySelection:
+        activity = store.facts.read(activity_or_404(store, activity_id))
+        return selection(activity, start_s, end_s, axis)
 
     @api.get("/activities/{activity_id}/records", tags=["activities"], responses=not_found)
     def list_activity_records(activity_id: int) -> list[dict[str, Any]]:

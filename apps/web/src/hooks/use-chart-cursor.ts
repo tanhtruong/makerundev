@@ -42,6 +42,7 @@ export function useChartCursor(count: number) {
 
   return {
     index,
+    setIndex,
     focus,
     onMouseMove: (state: MouseHandlerDataParam) => {
       const active = state.activeTooltipIndex;
