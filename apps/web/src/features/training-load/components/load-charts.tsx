@@ -273,7 +273,7 @@ function TooltipRow({ label, value, color }: { label: string; value: string; col
         <span className="h-0.5 w-3" style={{ background: color ?? "transparent" }} />
         {label}
       </dt>
-      <dd className="text-right font-semi-condensed font-semibold">{value}</dd>
+      <dd className="text-right font-semibold">{value}</dd>
     </>
   );
 }

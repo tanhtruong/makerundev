@@ -11,7 +11,6 @@ import { definitions } from "./src/lib/glossary";
 import { SERVER_PATHS } from "./src/lib/server-pages";
 
 const SERVER = "http://127.0.0.1:8000";
-const FONTS = ["barlow", "barlow-semi-condensed", "barlow-condensed"];
 const CHUNK_BUDGET_KB = 500;
 const MAPLIBRE_CHUNK = "maplibre-gl";
 const MAPLIBRE_CHUNK_BUDGET_KB = 1100;
@@ -25,11 +24,7 @@ function assetLicenses(): Plugin {
     name: "asset-licenses",
     apply: "build",
     generateBundle() {
-      const sources: [string, string][] = [
-        ...FONTS.map((font): [string, string] => [`${font}.txt`, `node_modules/@fontsource/${font}/LICENSE`]),
-        ...Object.entries(MAP_LICENSES),
-      ];
-      for (const [name, source] of sources) {
+      for (const [name, source] of Object.entries(MAP_LICENSES)) {
         this.emitFile({
           type: "asset",
           fileName: `licenses/${name}`,

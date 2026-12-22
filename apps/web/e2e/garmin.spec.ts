@@ -75,10 +75,10 @@ test("a saved key syncs from Garmin while the page follows its progress in the a
   await expect(page.getByRole("heading", { name: "Create your Personal API key" })).toBeVisible();
 
   await page.getByRole("link", { name: "Activities" }).click();
-  await expect(page.getByRole("row").nth(1)).toContainText("Run 2");
-  await expect(page.getByRole("row").nth(2)).toContainText("Run 1");
-
-  await page.getByRole("link", { name: "Run 1", exact: true }).click();
+  const runs = page.getByRole("navigation", { name: "Activity list" }).getByRole("link");
+  await expect(runs).toContainText(["Run 2", "Run 1"]);
+  await runs.getByText("Run 1", { exact: true }).click();
+  await page.getByRole("link", { name: "Full activity" }).click();
   const charts = page.getByRole("slider");
   await expect(charts).toHaveCount(5);
   const pauses = charts.locator("line").filter({ hasText: "Pause at 1.20 km for 0:15" });

@@ -21,6 +21,9 @@ test("a search, a sort and a page survive together in the URL and reopen as the 
   );
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await expect(page.getByText("56 activities")).toBeVisible();
+  await page.getByRole("button", { name: "Customize" }).click();
+  await page.getByLabel("Layout").selectOption({ label: "Table" });
+  await page.getByRole("button", { name: "Customize" }).click();
 
   await page.getByLabel("Search").fill("harbour");
   await expect(page.getByText("53 activities")).toBeVisible();

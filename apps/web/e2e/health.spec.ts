@@ -73,6 +73,7 @@ test("training load follows the same day from form to health and back after sync
   await page.goto("/load");
   const charts = page.getByRole("slider");
   await expect(charts).toHaveCount(2);
+  await page.getByRole("button", { name: "Connections" }).click();
   await page.getByRole("link", { name: "Garmin", exact: true }).click();
   await startHealth(page);
   await expect(page.getByRole("region", { name: "Daily health" })).toContainText("50 requests left");

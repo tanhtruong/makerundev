@@ -12,7 +12,7 @@ export function ExclusionToggle({ activityId, excluded }: { activityId: number; 
   });
 
   return (
-    <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-5">
+    <div className="mt-[var(--section)] flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-5">
       <Button
         disabled={mutation.isPending}
         onClick={() => {

@@ -11,7 +11,7 @@ export function Disconnect({ onDisconnected }: { onDisconnected: (removed: numbe
   });
 
   return (
-    <details className="mt-10 max-w-[65ch]">
+    <details className="mt-[var(--section)] max-w-[65ch]">
       <summary className="cursor-pointer text-muted-foreground">Disconnect</summary>
       <p className="mt-3">
         Disconnecting revokes this instance&apos;s access and deletes every activity that came only from Strava.

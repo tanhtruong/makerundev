@@ -18,7 +18,7 @@ type Choice = MapSourceKind | "none";
 type CustomKind = typeof MapSourceKind.custom_raster | typeof MapSourceKind.custom_style;
 type Errors = { url?: string; attribution?: string; file?: string };
 
-const SELECT = "h-8 justify-self-start border border-rule bg-background px-2 text-[15px]";
+const SELECT = "h-8 justify-self-start border border-input bg-background px-2 text-[15px]";
 const MAP_DOCS = "https://github.com/tanhtruong/makerundev/blob/main/docs/map.md";
 
 const OPTIONS: { value: Choice; label: string }[] = [

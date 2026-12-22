@@ -39,7 +39,7 @@ export function KeyForm({ replacing, onSaved }: { replacing: boolean; onSaved: (
   }
 
   return (
-    <form onSubmit={submit} className="mt-10 grid max-w-md gap-2">
+    <form onSubmit={submit} className="mt-[var(--section)] grid max-w-md gap-2">
       <Label htmlFor={`${id}-key`}>{replacing ? "Replace the key" : "Personal API key"}</Label>
       <Input
         id={`${id}-key`}

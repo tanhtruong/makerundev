@@ -4,7 +4,7 @@ const COLUMNS = { 2: "sm:grid-cols-2", 4: "grid-cols-2 sm:grid-cols-4" };
 
 export function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="mb-3 font-condensed text-2xl leading-tight font-bold">
+    <h2 id={id} className="mb-3 section-title">
       {children}
     </h2>
   );
@@ -27,13 +27,11 @@ export function Figure({
 }) {
   return (
     <div className="flex flex-col gap-1 py-4">
-      <dt className="font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-        {label}
-      </dt>
+      <dt className="type-label">{label}</dt>
       {value === undefined ? (
         <dd className="max-w-[65ch] text-muted-foreground">{missing}</dd>
       ) : (
-        <dd className="font-condensed text-3xl leading-none font-bold">{value}</dd>
+        <dd className="text-[1.65rem] leading-tight font-semibold tracking-tight">{value}</dd>
       )}
       {detail && <dd className="text-sm text-muted-foreground">{detail}</dd>}
     </div>

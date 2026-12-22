@@ -20,7 +20,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex flex-col gap-1">
       <dt className="type-label">{label}</dt>
-      <dd className="font-semi-condensed text-xl font-semibold">{value}</dd>
+      <dd className="text-xl font-semibold">{value}</dd>
     </div>
   );
 }

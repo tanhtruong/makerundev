@@ -11,7 +11,7 @@ export function DayRangeNav({ range, to }: { range: LoadRange; to: "/load" | "/h
           to={to}
           search={{ days: option }}
           aria-current={option === range ? "page" : undefined}
-          className="border-b-2 border-transparent py-1 font-medium whitespace-nowrap text-muted-foreground hover:border-rule/40 hover:text-foreground aria-[current=page]:border-rule aria-[current=page]:text-foreground"
+          className="border-b-2 border-transparent py-1 font-medium whitespace-nowrap text-muted-foreground hover:border-rule/40 hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-primary"
         >
           {rangeLabel(option)}
         </Link>

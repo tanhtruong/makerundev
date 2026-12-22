@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,8 @@ import { ApiError } from "@/lib/api-client";
 const ACCEPT = ".fit,.gpx,.tcx,.gz,.zip";
 const OUTCOME = { imported: "Imported", already_imported: "Already imported" };
 
-export function ImportForm() {
+export function ImportForm({ empty, open }: { empty: boolean; open: boolean }) {
+  const navigate = useNavigate({ from: "/" });
   const queryClient = useQueryClient();
   const form = useRef<HTMLFormElement>(null);
   const [files, setFiles] = useState<File[]>([]);
@@ -32,63 +33,79 @@ export function ImportForm() {
     );
   }
 
+  if (!empty && !open && upload.isIdle) return null;
   return (
-    <section className={`mb-6 border-t border-border pt-5 ${upload.isSuccess ? "" : "border-b pb-5"}`}>
-      <form
-        ref={form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          send();
-        }}
-        className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3"
-      >
-        <div className="grid min-w-0 gap-1">
-          <label htmlFor="import-files" className="font-semibold">
-            Import activities
-          </label>
-          <span id="import-hint" className="text-sm text-muted-foreground">
-            FIT, GPX or TCX, optionally gzipped or zipped. Choose several at once.
-          </span>
-          <div className="mt-2 flex min-w-0 items-center gap-3">
-            <input
-              id="import-files"
-              type="file"
-              name="files"
-              multiple
-              accept={ACCEPT}
-              aria-describedby="import-hint"
-              onChange={(event) => {
-                setFiles(Array.from(event.currentTarget.files ?? []));
-              }}
-              className="peer sr-only"
-            />
-            <Button
-              asChild
-              className="cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"
-            >
-              <label htmlFor="import-files">Choose files</label>
-            </Button>
-            <span className="min-w-0 truncate text-sm text-muted-foreground">{chosen(files)}</span>
+    <section className="border-b bg-muted">
+      <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-10">
+        {!empty && (
+          <Button
+            className="float-right ml-3"
+            disabled={upload.isPending}
+            onClick={() => {
+              upload.reset();
+              setFiles([]);
+              void navigate({ search: (previous) => ({ ...previous, upload: undefined }), replace: true });
+            }}
+          >
+            Close
+          </Button>
+        )}
+        <form
+          ref={form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            send();
+          }}
+          className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3"
+        >
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="import-files" className="font-semibold">
+              Import activities
+            </label>
+            <span id="import-hint" className="text-sm text-muted-foreground">
+              FIT, GPX or TCX, optionally gzipped or zipped. Choose several at once.
+            </span>
+            <div className="mt-2 flex min-w-0 items-center gap-3">
+              <input
+                id="import-files"
+                type="file"
+                name="files"
+                multiple
+                accept={ACCEPT}
+                aria-describedby="import-hint"
+                onChange={(event) => {
+                  setFiles(Array.from(event.currentTarget.files ?? []));
+                }}
+                className="peer sr-only"
+              />
+              <Button
+                asChild
+                className="cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"
+              >
+                <label htmlFor="import-files">Choose files</label>
+              </Button>
+              <span className="min-w-0 truncate text-sm text-muted-foreground">{chosen(files)}</span>
+            </div>
           </div>
-        </div>
-        <Button type="submit" disabled={files.length === 0 || upload.isPending}>
-          {upload.isPending ? "Importing" : "Import"}
-        </Button>
-      </form>
-      {upload.isError && (
-        <div role="alert" className="mt-5 flex flex-wrap items-center gap-4 border-t border-border pt-5">
-          <span>The files could not be imported: {failure(upload.error)}</span>
-          <Button onClick={send}>Try again</Button>
-        </div>
-      )}
-      {upload.data && <ImportResults results={upload.data.results} />}
+          <Button type="submit" disabled={files.length === 0 || upload.isPending}>
+            {upload.isPending ? "Importing" : "Import"}
+          </Button>
+        </form>
+        {upload.isError && (
+          <div role="alert" className="mt-5 flex flex-wrap items-center gap-4 border-t border-border pt-5">
+            <span>The files could not be imported: {failure(upload.error)}</span>
+            <Button onClick={send}>Try again</Button>
+          </div>
+        )}
+        {upload.data && <ImportResults results={upload.data.results} />}
+      </div>
     </section>
   );
 }
 
 function ImportResults({ results }: { results: FileImport[] }) {
   return (
-    <ul aria-label="Import results" className="mt-4 border-t border-rule">
+    <ul aria-label="Import results" className="mt-4 max-h-52 overflow-auto border-t border-rule">
       {results.map((result, index) => (
         <li
           key={index}

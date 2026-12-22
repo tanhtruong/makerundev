@@ -24,11 +24,11 @@ import {
 import type { Term } from "@/lib/glossary";
 
 const FROM_MD = "hidden md:table-cell";
-const NUMBER = "text-right font-semi-condensed font-medium";
+const NUMBER = "text-right font-medium";
 const COMPACT_TOP = "max-md:align-top";
 const FOLD = "text-sm font-normal text-muted-foreground md:hidden";
 const FOLD_HEADER = "font-normal whitespace-nowrap md:hidden";
-const START_LINE = "relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-rule";
+const START_LINE = "relative before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-border";
 
 type Rate = "pace" | "speed" | "mixed";
 
@@ -148,12 +148,12 @@ export function ActivityTable({
             <TableCell className={`${START_LINE} ${COMPACT_TOP}`}>
               <div className="flex flex-col md:flex-row md:items-center md:gap-3">
                 <span className={`${NUMBER} md:w-20`}>{distance(activity.distance_m)}</span>
-                <div className={`${FOLD} text-right font-semi-condensed`}>{duration(activity.moving_s)}</div>
-                <div className={`${FOLD} text-right font-semi-condensed`}>{metres(activity.elevation_gain_m)}</div>
+                <div className={`${FOLD} text-right`}>{duration(activity.moving_s)}</div>
+                <div className={`${FOLD} text-right`}>{metres(activity.elevation_gain_m)}</div>
                 <div className="mt-2 h-2 w-full md:order-first md:mt-0 md:min-w-6 md:flex-1" aria-hidden>
                   <div
                     data-testid="lane"
-                    className="h-full bg-lane"
+                    className="h-full bg-primary"
                     style={{ width: `${longest > 0 ? (activity.distance_m / longest) * 100 : 0}%` }}
                   />
                 </div>

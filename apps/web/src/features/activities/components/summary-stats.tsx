@@ -213,10 +213,7 @@ function StatGroup({ name, missing, children }: { name: string; missing?: string
   const id = useId();
   return (
     <section aria-labelledby={id} className="min-w-0 basis-full sm:basis-auto">
-      <h2
-        id={id}
-        className="border-b border-rule pb-2 font-semi-condensed text-xs font-semibold tracking-[0.08em] uppercase"
-      >
+      <h2 id={id} className="border-b border-rule pb-2 type-label">
         {name}
       </h2>
       {missing === undefined ? (
@@ -231,10 +228,8 @@ function StatGroup({ name, missing, children }: { name: string; missing?: string
 function Tile({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="row-span-2 grid grid-rows-subgrid py-3.5 pr-4 sm:block sm:max-w-60 sm:min-w-44">
-      <dt className="font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-        {label}
-      </dt>
-      <dd className="mt-1 font-semi-condensed text-2xl font-semibold whitespace-nowrap">{children}</dd>
+      <dt className="type-label">{label}</dt>
+      <dd className="mt-1 text-2xl font-semibold whitespace-nowrap">{children}</dd>
     </div>
   );
 }

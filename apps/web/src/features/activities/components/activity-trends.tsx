@@ -50,7 +50,7 @@ export function ActivityTrends({ figure, search }: { figure: ActivityTrendFigure
         <select
           id="trend-figure"
           value={figure}
-          className="h-9 min-w-0 border border-rule bg-background px-2 font-medium sm:w-80"
+          className="h-9 min-w-0 border border-input bg-background px-2 font-medium sm:w-80"
           onChange={(event) => {
             const next = parseFigure(event.target.value);
             void navigate({ search: (previous) => ({ ...previous, figure: next }), resetScroll: false });

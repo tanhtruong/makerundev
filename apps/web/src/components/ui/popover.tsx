@@ -24,7 +24,7 @@ export function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={12}
         className={cn(
-          "z-50 w-80 max-w-[calc(100vw-1.5rem)] border border-rule bg-background px-4 py-3 text-sm text-foreground outline-hidden",
+          "z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border border-rule bg-background px-4 py-3 text-sm text-foreground shadow-lg outline-hidden",
           className,
         )}
         {...props}

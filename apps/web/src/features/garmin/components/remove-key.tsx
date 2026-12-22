@@ -6,7 +6,7 @@ export function RemoveKey({ onRemoved }: { onRemoved: (status: GarminStatus) => 
   const remove = useRemoveGarminKey({ mutation: { onSuccess: onRemoved } });
 
   return (
-    <details className="mt-10 max-w-[65ch]">
+    <details className="mt-[var(--section)] max-w-[65ch]">
       <summary className="cursor-pointer text-muted-foreground">Remove key</summary>
       <p className="mt-3">
         Removing the key deletes it and the sync progress from this instance. Imported activities, daily readings and

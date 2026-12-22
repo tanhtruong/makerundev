@@ -87,20 +87,17 @@ function HealthChart({
   return (
     <figure className="border-t border-rule pt-3">
       <figcaption className="mb-2 flex flex-col gap-y-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-x-4">
-        <span className="font-semi-condensed text-xl font-semibold">
+        <span className="text-xl font-semibold">
           <MetricTerm term={term} />
           {UNITS[metric] && <span className="ml-1 text-base font-normal text-muted-foreground">({UNITS[metric]})</span>}
         </span>
         <span className="flex flex-wrap items-baseline gap-x-5 text-sm text-muted-foreground">
           <span>
-            Today{" "}
-            <strong className="ml-1 font-semi-condensed text-lg font-semibold text-foreground">
-              {show(line.today)}
-            </strong>
+            Today <strong className="ml-1 text-lg font-semibold text-foreground">{show(line.today)}</strong>
           </span>
           <span>
             <MetricTerm term="Recent baseline">Baseline</MetricTerm>{" "}
-            <span className="ml-1 font-semi-condensed text-base font-medium text-foreground">{show(baseline)}</span>
+            <span className="ml-1 text-base font-medium text-foreground">{show(baseline)}</span>
           </span>
         </span>
       </figcaption>
@@ -151,7 +148,7 @@ function HealthChart({
             style={fraction > 0.5 ? { right: width - x + 8 } : { left: x + 8 }}
           >
             <p className="font-semibold">{calendarDay(active)}</p>
-            <p className="flex items-center gap-1.5 font-semi-condensed font-semibold">
+            <p className="flex items-center gap-1.5 font-semibold">
               <span className="h-0.5 w-3" style={{ background: COLOR }} />
               {focusValue}
             </p>

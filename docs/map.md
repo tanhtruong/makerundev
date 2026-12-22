@@ -8,7 +8,7 @@ The activity page can draw the route over an interactive map. It is off until yo
 | --- | --- |
 | No map | The default. The route shape, nothing sent anywhere. |
 | OpenStreetMap | The standard raster tiles from `tile.openstreetmap.org`, under the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/). |
-| OpenFreeMap | Vector tiles and styles from `tiles.openfreemap.org`, with a dark style when your system is in dark mode. |
+| OpenFreeMap | Vector tiles and styles from `tiles.openfreemap.org`, with a dark style when the app uses its dark theme. |
 | Custom raster tiles | Any XYZ tile template with `{z}`, `{x}` and `{y}`, such as a keyed provider or your own tile server. Tiles are 256 px, up to zoom 19. |
 | Custom map style | The address of a MapLibre `style.json`. |
 | Local tile file | A `.pmtiles` file of the Protomaps basemap in the data directory, served by this instance. Nothing is sent to another host. |
@@ -27,7 +27,7 @@ For a custom source, `{provider}` is the host in the address and the terms sente
 
 ## A local tile file
 
-The fully private source: tiles come from one [PMTiles](https://docs.protomaps.com/pmtiles/) file in the data directory, which this instance serves as it is, and your browser reads with range requests. The app ships the [Protomaps basemap](https://docs.protomaps.com/basemaps/maplibre) style with its icons and the Noto Sans font, so nothing else is needed and no request leaves the instance. It draws the light style, or the dark one when your system is in dark mode, with English labels where the map data has them.
+The fully private source: tiles come from one [PMTiles](https://docs.protomaps.com/pmtiles/) file in the data directory, which this instance serves as it is, and your browser reads with range requests. The app ships the [Protomaps basemap](https://docs.protomaps.com/basemaps/maplibre) style with its icons and the Noto Sans font, so nothing else is needed and no request leaves the instance. It follows the app’s light or dark theme, with English labels where the map data has them. Choose **System** under **Customize** to follow the device.
 
 Put a file whose name ends in `.pmtiles` in the top level of the data directory (`/data` in the Docker image), then pick it under **Settings → Map → Local tile file**. The list is read each time the settings page opens, so no restart is needed. If the file is later removed or renamed, the choice is kept, and the activity page shows the route shape with a line saying the file is missing until it is back or you pick another.
 

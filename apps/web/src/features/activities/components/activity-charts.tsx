@@ -10,20 +10,14 @@ import { ChartSelection } from "@/features/activities/components/chart-selection
 import { CHARTS, type Metric } from "@/features/activities/utils/chart-metrics";
 import { useChartCursor } from "@/hooks/use-chart-cursor";
 import { useElementWidth } from "@/hooks/use-element-width";
-import type { Bounds } from "@/lib/api/model/bounds.gen";
+import { AXES, axisTicks, domain, offScale } from "@/features/activities/utils/plot";
 import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
 import type { ChartAxis } from "@/lib/api/model/chart-axis.gen";
 import type { SeriesRow } from "@/lib/api/model/series-row.gen";
 import { distance, duration, withUnit } from "@/lib/format";
-import { clockTicks, type Tick, tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS, valueTicks } from "@/lib/ticks";
+import { tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS } from "@/lib/ticks";
 
-const AXES = {
-  distance: { key: "distance_m", label: "Distance (km)", description: "distance" },
-  time: { key: "moving_s", label: "Moving time", description: "moving time" },
-  elapsed: { key: "elapsed_s", label: "Elapsed time", description: "elapsed time" },
-} as const;
 const OPTIONS: ChartAxis[] = ["distance", "time", "elapsed"];
-type Coordinate = (typeof AXES)[ChartAxis]["key"];
 
 function AxisNav({ activity }: { activity: ActivityDetail }) {
   const options = OPTIONS.filter((axis) =>
@@ -44,7 +38,7 @@ function AxisNav({ activity }: { activity: ActivityDetail }) {
           search={(previous) => ({ ...previous, axis: axis === "distance" ? undefined : axis })}
           activeOptions={{ exact: true }}
           aria-current={activity.series_axis === axis ? "page" : undefined}
-          className="border-b-2 border-transparent py-1 whitespace-nowrap hover:border-rule/40 hover:text-foreground aria-[current=page]:border-rule aria-[current=page]:text-foreground"
+          className="border-b-2 border-transparent py-1 whitespace-nowrap hover:border-rule/40 hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-primary"
         >
           {AXES[axis].label}
         </Link>
@@ -54,72 +48,6 @@ function AxisNav({ activity }: { activity: ActivityDetail }) {
 }
 
 const CHART_MARGIN = { top: 8, right: 0, bottom: 8, left: 0 };
-
-function axisTicks(series: SeriesRow[], key: Coordinate, plotWidth: number): Tick[] {
-  const first = series[0]?.[key];
-  const last = series.at(-1)?.[key];
-  if (first === undefined || last === undefined) {
-    return [];
-  }
-  const most = Math.max(2, Math.floor(plotWidth / (key === "distance_m" ? 48 : 68)));
-  if (key !== "distance_m") return clockTicks(first, last, most);
-  return valueTicks(first / 1000, last / 1000, most).map((tick) => ({ ...tick, value: tick.value * 1000 }));
-}
-
-function domain(bounds: Bounds, minSpan = 2): [number, number] {
-  const span = bounds.high - bounds.low;
-  if (span > 0 && span >= minSpan) return [bounds.low, bounds.high];
-  const middle = (bounds.low + bounds.high) / 2;
-  const half = Math.max(span, minSpan) / 2;
-  return [middle - half, middle + half];
-}
-
-type Side = "below" | "above";
-
-function sideOf(value: number | null, [bottom, top]: [number, number]): Side | null {
-  if (value === null) return null;
-  if (value < bottom) return "below";
-  if (value > top) return "above";
-  return null;
-}
-
-type Mark = { row: SeriesRow; side: Side; value: number };
-
-function offScale(series: SeriesRow[], metric: Metric, [bottom, top]: [number, number]) {
-  const marks: Mark[] = [];
-  let run: Mark | undefined;
-  for (const row of series) {
-    const value = row[metric];
-    const side = sideOf(value, [bottom, top]);
-    if (value === null || side === null) {
-      run = undefined;
-      continue;
-    }
-    if (run?.side !== side) {
-      run = { row, side, value };
-      marks.push(run);
-    } else if (side === "below" ? value < run.value : value > run.value) {
-      Object.assign(run, { row, value });
-    }
-  }
-  const lows = marks.filter((mark) => mark.side === "below").map((mark) => mark.value);
-  const highs = marks.filter((mark) => mark.side === "above").map((mark) => mark.value);
-  const extremes = [...(lows.length ? [Math.min(...lows)] : []), ...(highs.length ? [Math.max(...highs)] : [])];
-  const isolated = series.filter(
-    (row, index) =>
-      row[metric] !== null &&
-      (series[index - 1]?.[metric] ?? null) === null &&
-      (series[index + 1]?.[metric] ?? null) === null,
-  );
-  const pinned =
-    marks.length === 0
-      ? series
-      : series.map((row) => {
-          const value = row[metric];
-          return value === null ? row : { ...row, [metric]: Math.min(Math.max(value, bottom), top) };
-        });
-  return { pinned, marks, extremes, isolated };
-}
 
 function Arrow({ cx, cy, fill, up }: { cx?: number; cy?: number; fill?: string; up: boolean }) {
   if (cx === undefined || cy === undefined) return <g />;
@@ -235,7 +163,7 @@ function Plots({ activity, selection }: { activity: ActivityDetail; selection: R
           ? `Start at ${duration(anchor.row.elapsed_s)}. Move to the end and press Enter. Escape cancels.`
           : "Drag across a chart to zoom, or use the arrow keys and press Enter at each end."}
       </p>
-      <div className="sticky top-0 z-10 flex flex-wrap items-baseline justify-between gap-2 bg-background py-1 font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+      <div className="sticky top-0 z-10 flex flex-wrap items-baseline justify-between gap-2 bg-background py-1 type-label">
         <AxisNav activity={activity} />
         {pauses.length > 0 && (
           <span className="inline-flex items-center gap-1">
@@ -267,7 +195,7 @@ function Plots({ activity, selection }: { activity: ActivityDetail; selection: R
                 )}
                 {chart.reversed && <span className="ml-2 text-sm text-muted-foreground">↑ faster</span>}
               </span>
-              <span data-testid={`${chart.metric}-readout`} className="font-semi-condensed font-medium">
+              <span data-testid={`${chart.metric}-readout`} className="font-medium">
                 {point === undefined ? (
                   <span className="text-muted-foreground">
                     {chart.format(chart.bounds.low)} - {chart.format(chart.bounds.high)}
@@ -281,7 +209,7 @@ function Plots({ activity, selection }: { activity: ActivityDetail; selection: R
               </span>
             </figcaption>
             <ChartContainer
-              config={{ [chart.metric]: { label: chart.label, color: "var(--foreground)" } }}
+              config={{ [chart.metric]: { label: chart.label, color: "var(--primary)" } }}
               className="h-32 w-full cursor-crosshair touch-pan-y scroll-mt-24 select-none"
               {...cursor.focus}
               onPointerDown={(event) => {
@@ -368,7 +296,7 @@ function Plots({ activity, selection }: { activity: ActivityDetail; selection: R
                     y={row[chart.metric] ?? undefined}
                     r={2.5}
                     stroke="none"
-                    fill="var(--foreground)"
+                    fill="var(--primary)"
                   />
                 ))}
                 {marks.map((mark) => (

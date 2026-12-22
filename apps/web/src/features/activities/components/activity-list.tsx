@@ -1,9 +1,10 @@
 import { keepPreviousData, type UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
-import { Page, PageHeading } from "@/components/layouts/page";
+import { Page } from "@/components/layouts/page";
 import { LoadError } from "@/components/load-error";
+import { ActivityPreview } from "@/features/activities/components/activity-preview";
 import { ActivityTable } from "@/features/activities/components/activity-table";
 import { FilterBar } from "@/features/activities/components/filter-bar";
 import { ImportForm } from "@/features/activities/components/import-form";
@@ -15,13 +16,18 @@ import {
   type ListSearch,
   withoutFilters,
 } from "@/features/activities/utils/list-search";
+import { useMedia, usePreferences } from "@/hooks/use-preferences";
 import { useTimeZone } from "@/hooks/use-time-zone";
 import { useListActivities } from "@/lib/api/endpoints/activities/activities.gen";
 import type { ActivityPage } from "@/lib/api/model/activity-page.gen";
-import { activityCount } from "@/lib/format";
+import { activityCount, distance, duration, localDay, localTime, sport } from "@/lib/format";
 
 export function ActivityList({ search }: { search: ListSearch }) {
   const timeZone = useTimeZone();
+  const rail = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (rail.current) rail.current.scrollTop = 0;
+  }, [search.page]);
   const params = apiParams(search, timeZone.data ?? "UTC", new Date());
   const query = useListActivities(params, {
     query: { placeholderData: keepPreviousData, enabled: !search.period || timeZone.isSuccess },
@@ -29,15 +35,76 @@ export function ActivityList({ search }: { search: ListSearch }) {
   const total = query.data?.total ?? 0;
   const empty = query.isSuccess && total === 0 && !isFiltered(search);
 
+  const {
+    preferences: { layout },
+  } = usePreferences();
+  const wide = useMedia("(min-width: 900px)");
+  const split = wide && layout !== "focus";
+  const items = query.data?.items;
+  const selected = items?.find((a) => a.id === search.activity) ?? (split ? items?.[0] : undefined);
+  const table = layout === "table";
+  const hideList = !split && selected && !table;
+  const heading = (
+    <div className="mb-5 flex items-baseline gap-3">
+      <h1 className="text-2xl font-semibold tracking-tight">Activities</h1>
+      {total > 0 && <span className="text-sm text-muted-foreground">{activityCount(total)}</span>}
+    </div>
+  );
+  const list = (
+    <>
+      {heading}
+      {!empty && <FilterBar search={search} compact={!table} />}
+      <ListBody query={query} timeZone={timeZone} search={search} table={table} selected={selected?.id} />
+    </>
+  );
   return (
-    <Page>
-      <PageHeading aside={total > 0 && <span className="text-muted-foreground">{activityCount(total)}</span>}>
-        Activities
-      </PageHeading>
-      <ImportForm />
-      {!empty && <FilterBar search={search} />}
-      <ListBody query={query} timeZone={timeZone} search={search} />
-    </Page>
+    <>
+      <ImportForm empty={empty} open={Boolean(search.upload)} />
+      {empty || table || query.isError || timeZone.isError ? (
+        <Page>{list}</Page>
+      ) : (
+        <div
+          className={
+            split
+              ? `mx-auto flex max-w-[1640px] items-start ${layout === "right" ? "flex-row-reverse" : ""}`
+              : "mx-auto max-w-[1080px]"
+          }
+        >
+          <aside
+            data-scroll-restoration-id="activity-log"
+            ref={rail}
+            hidden={Boolean(hideList)}
+            className={
+              split
+                ? `sticky top-0 max-h-dvh min-h-[calc(100dvh-4.25rem)] w-[27.25%] max-w-[410px] min-w-[310px] shrink-0 overflow-y-auto bg-muted px-5 py-[var(--section)] ${layout === "right" ? "border-l" : "border-r"}`
+                : "px-4 py-6"
+            }
+          >
+            {list}
+          </aside>
+          {selected && (
+            <div className="relative mx-4 my-[var(--section)] min-w-0 flex-1 sm:mx-8 xl:mx-14">
+              {!split && (
+                <Link
+                  className="mb-4 inline-flex min-h-11 items-center text-sm font-medium text-primary"
+                  to="/"
+                  search={(previous) => ({ ...previous, activity: undefined })}
+                >
+                  All activities
+                </Link>
+              )}
+              <ActivityPreview
+                standalone={!split}
+                key={selected.id}
+                activity={selected}
+                timeZone={timeZone.data ?? null}
+              />
+            </div>
+          )}
+          {split && !selected && <div className="flex-1 px-10 py-8">{query.isPending ? <LoadingRows /> : null}</div>}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -45,10 +112,14 @@ function ListBody({
   query,
   timeZone,
   search,
+  table,
+  selected,
 }: {
   query: UseQueryResult<ActivityPage, unknown>;
   timeZone: UseQueryResult<string | null, unknown>;
   search: ListSearch;
+  table: boolean;
+  selected?: number;
 }): ReactNode {
   if (query.isError || timeZone.isError) {
     return (
@@ -83,7 +154,45 @@ function ListBody({
   }
   return (
     <div aria-busy={query.isPlaceholderData} className="transition-opacity duration-150 aria-busy:opacity-60">
-      <ActivityTable activities={items} timeZone={timeZone.data} sort={search.sort ?? DEFAULT_SORT} />
+      {table ? (
+        <ActivityTable activities={items} timeZone={timeZone.data} sort={search.sort ?? DEFAULT_SORT} />
+      ) : (
+        <nav aria-label="Activity list" className="grid">
+          {items.map((item) => (
+            <Link
+              key={item.id}
+              to="/"
+              preload={false}
+              search={(previous) => ({ ...previous, activity: item.id })}
+              aria-current={item.id === selected ? "true" : undefined}
+              activeOptions={{ exact: true }}
+              className="group flex items-start justify-between gap-3 border-b px-3 py-[var(--row)] text-sm transition-colors hover:bg-accent aria-[current=true]:rounded-md aria-[current=true]:border-transparent aria-[current=true]:bg-selected aria-[current=true]:text-primary"
+            >
+              <span className="min-w-0">
+                <span className="flex items-center gap-2">
+                  <span className="line-clamp-2 text-[15px] font-medium wrap-anywhere">
+                    {item.name ?? item.filename}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="invisible size-1.5 shrink-0 rounded-full bg-primary group-aria-[current=true]:visible"
+                  />
+                </span>
+                <span className="mt-1 block text-[13px] text-muted-foreground">
+                  {sport(item.sport)} · {localDay(item.start_time, timeZone.data)} ·{" "}
+                  {localTime(item.start_time, timeZone.data)}
+                </span>
+              </span>
+              <span className="shrink-0 text-right text-[15px] font-medium">
+                {distance(item.distance_m)} km
+                <span className="mt-1 block text-[13px] font-normal text-muted-foreground">
+                  {duration(item.moving_s)}
+                </span>
+              </span>
+            </Link>
+          ))}
+        </nav>
+      )}
       <Paging page={page} shown={items.length} total={total} loading={query.isPlaceholderData} />
     </div>
   );

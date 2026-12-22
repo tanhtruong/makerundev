@@ -28,7 +28,7 @@ export function ChartSelection({
   return (
     <section ref={ref} aria-label="Selection" className="mb-5 scroll-mt-4 border-y border-rule py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semi-condensed text-lg font-semibold">
+        <h2 className="text-lg font-semibold">
           Selection
           {first && last && (
             <span className="ml-3 text-base font-medium text-muted-foreground">
@@ -56,10 +56,10 @@ export function ChartSelection({
             if (value === null) return null;
             return (
               <div key={field} className="row-span-2 grid grid-rows-subgrid gap-1">
-                <dt className="font-semi-condensed text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                <dt className="type-label">
                   <MetricTerm term={term}>{label}</MetricTerm>
                 </dt>
-                <dd className="font-semi-condensed text-xl font-semibold">{withUnit(metric, format(value))}</dd>
+                <dd className="text-xl font-semibold">{withUnit(metric, format(value))}</dd>
               </div>
             );
           })}

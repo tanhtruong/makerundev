@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export function SectionHeading({ children }: { children: ReactNode }) {
-  return <h2 className="font-condensed text-2xl leading-none font-bold">{children}</h2>;
+  return <h2 className="section-title">{children}</h2>;
 }
 
 export function InlineCode({ children }: { children: ReactNode }) {

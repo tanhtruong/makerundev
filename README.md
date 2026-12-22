@@ -16,7 +16,7 @@ makerundev reads the activity files that Garmin, Coros, Suunto, Polar and Wahoo 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/activity-dark.jpg">
-  <img alt="makerundev activity page for an interval session: distance, moving time, pace, power, heart rate and climb, with the route shape and pace, heart-rate and elevation charts" src="docs/images/activity-light.jpg">
+  <img alt="Activity log beside a generated interval run with six hard efforts on the pace chart and a breakdown of the kilometre splits" src="docs/images/activity-light.jpg">
 </picture>
 
 ## Why makerundev
@@ -142,13 +142,17 @@ From a clone, the app's pages say how to build them until you run `make sync-web
 
 Then open http://127.0.0.1:8000 and:
 
-1. **Import** your files at the top of the activity list. Select as many as you like, gzipped ones from a Strava export included; files already imported are skipped. Or sync from [Strava](#sync-from-strava) or [Garmin Connect](#sync-from-garmin-connect). Find a run again by searching its name, filtering by date, sport and distance, or sorting by any column; the address bar keeps the view, so you can bookmark it.
+1. Choose **Import** to add files, including gzipped files from a Strava export. Select as many as you like. The app skips files already imported. You can also sync from [Strava](#sync-from-strava) or [Garmin Connect](#sync-from-garmin-connect) under **Connections**.
 2. **Set your heart rate** under Settings: max and resting heart rate, TRIMP coefficients, zones and timezone. makerundev works out TRIMP for every activity and keeps it up to date when you change them. Add your body mass too, and every run shows its estimated power next to any power your watch recorded.
 3. **Open Training load** to see fitness, fatigue and form built from your daily TRIMP.
 
+In **Activities**, search by name or open **Filters** to sort and filter by date, sport and distance. Select a run to see its chart, splits, laps and best efforts. The address keeps your selection and filters. Choose **Full activity** for maps, sensors and chart zoom.
+
+Open **Customize** to move the log to either side, use **Focus** for one pane at a time or choose **Table** for sortable columns. On a phone the log and preview always open separately. Choose the preview metrics, theme, accent and spacing here too. This browser remembers your choices.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/load-dark.jpg">
-  <img alt="makerundev training load page: fitness rising steadily over six months of training, fatigue above it, and form dipping during hard blocks and rising for a race" src="docs/images/load-light.jpg">
+  <img alt="Training load for six months of generated runs, with fitness and fatigue above the daily form chart" src="docs/images/load-light.jpg">
 </picture>
 
 The app has no login, so keep it on `127.0.0.1` or behind a reverse proxy that adds authentication. It refuses form posts and API writes that another website makes your browser send. Configuration, data layout, backups and the JSON API are in the [server README](apps/server/README.md).
@@ -164,7 +168,7 @@ Sync uses a Strava API application that you create yourself, so your activities 
    MAKERUNDEV_STRAVA_CLIENT_ID=12345 MAKERUNDEV_STRAVA_CLIENT_SECRET=... uvx makerundev-server
    ```
 
-3. Open **Strava** in the app, choose **Connect with Strava**, then **Sync now**.
+3. Open **Connections → Strava** in the app, choose **Connect with Strava**, then **Sync now**.
 
 Each sync brings in what is new and then works back through your history, newest first. Strava allows a new application 100 requests per 15 minutes and 1,000 per day, and each activity takes two (its streams and its laps), so a long history takes a few syncs; the page says when to come back. An activity you already imported from a file is recognised and not duplicated. The [server README](apps/server/README.md#strava-sync) has the details.
 
@@ -173,7 +177,7 @@ Each sync brings in what is new and then works back through your history, newest
 Garmin sync uses a Personal API key that you create for your own account, so your activities move only between Garmin and your machine.
 
 1. In Garmin Connect on the web, open **Settings → Personal API Key** and create a key. Garmin shows it once.
-2. Open **Garmin** in the app, paste the key, then choose **Sync now**.
+2. Open **Connections → Garmin** in the app, paste the key, then choose **Sync now**.
 
 Each activity comes in as the original file your watch recorded, as if you had uploaded it, with laps and running dynamics. A sync takes about a second per activity, so a long history takes a few minutes, and the next sync picks up where the last one stopped. Activities you already have, from a file or a Garmin export, are not downloaded again. When the key expires, the page says so; create a new one and paste it in. The [server README](apps/server/README.md#garmin-sync) has the details.
 

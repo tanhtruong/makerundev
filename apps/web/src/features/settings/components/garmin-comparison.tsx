@@ -85,7 +85,7 @@ export function GarminComparison({
   }
   return (
     <section aria-label="Import from Garmin" className="max-w-2xl">
-      <h2 className="font-condensed text-2xl font-bold">Import from Garmin</h2>
+      <h2 className="section-title">Import from Garmin</h2>
       <p className="mt-2 max-w-[65ch]">Choose values to copy into the form. Review them there before saving.</p>
       <p className="mt-2 mb-4 text-sm text-muted-foreground">
         {sport ? `${sport[0]}${sport.slice(1).toLowerCase()} zones` : "No configured zones"}
@@ -108,12 +108,10 @@ export function GarminComparison({
                 <th scope="row" className="pr-1 text-left text-sm font-medium sm:text-base">
                   <MetricTerm term={row.term}>{row.label}</MetricTerm>
                 </th>
-                <TableCell className="text-right font-semi-condensed text-[15px] font-medium text-muted-foreground">
+                <TableCell className="text-right text-[15px] font-medium text-muted-foreground">
                   {display(row, row.current)}
                 </TableCell>
-                <TableCell className="text-right font-semi-condensed text-[15px] font-medium">
-                  {display(row, row.value)}
-                </TableCell>
+                <TableCell className="text-right text-[15px] font-medium">{display(row, row.value)}</TableCell>
                 <TableCell className="py-0 pr-0">
                   {row.value !== null && (
                     <label className="flex size-10 cursor-pointer items-center justify-center">

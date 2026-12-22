@@ -38,7 +38,7 @@ The layout follows Bulletproof React, and ESLint enforces it:
 
 - `src/app` holds the providers, the router and the routes (TanStack Router, file-based, in `src/app/routes`).
 - `src/features/<feature>` holds one feature's components and helpers. The features are `activities`, `training-load`, `settings`, `strava`, `garmin` and `map`, matching the API tags.
-- `src/components`, `src/lib` and `src/testing` are shared code, and so are `src/hooks`, `src/types` and `src/utils` once something needs them. `src/components/layouts/page.tsx` gives every page its width, padding and heading.
+- `src/components`, `src/lib` and `src/testing` are shared code, and so are `src/hooks`, `src/types` and `src/utils` once something needs them. `src/components/layouts/page.tsx` sets the usual width, padding and headings. The split activity log uses its own width and independently scrolling list.
 
 Imports flow from shared code to features to the app. A feature never imports another feature, and shared code never imports a feature or the app. Where a page joins two features, its route file composes them: the settings route puts `map`'s section under the settings form, and the activity route passes `map`'s `RouteMap` to `ActivityDetail` through its `route` prop. File and folder names are kebab-case, imports use `@/` rather than `../`, and there are no `index.ts` barrel files.
 
@@ -52,7 +52,11 @@ Every metric label opens its definition in a popover: `MetricTerm` from `src/com
 
 ## Components and theme
 
-shadcn components live in `src/components/ui` as our own code. Add one only when a page uses it, and strip its comments. The theme's tokens are in `src/styles/globals.css`, and `DESIGN.md` at the repository root describes the visual system. Light and dark follow the system setting. Fonts are bundled from `@fontsource`. The map's glyphs and icons for a local tile file are committed under `public/assets/map`, pinned to commit `028c18f713baecad011301ff7a69acc39bcc2ae7` of [`protomaps/basemaps-assets`](https://github.com/protomaps/basemaps-assets), and Vite copies them into the build as they are. The app makes no request to any other host, except for map tiles from the source the owner picks in Settings ([docs/map.md](map.md)).
+shadcn components live in `src/components/ui` as our own code. Add one only when a page uses it, and strip its comments. The theme's tokens are in `src/styles/globals.css`, and `DESIGN.md` at the repository root describes the visual system. Relay uses system fonts and tabular figures. Light and dark follow the system unless the owner chooses a theme in **Customize**. `src/hooks/use-preferences.ts` validates the layout, theme, accent, spacing and preview metrics stored in this browser under `makerundev.display.v1`. `AppProvider` applies the resolved scheme, accent and spacing to the document. Settings for the athlete stay on the server.
+
+The activity log keeps its filters, sort, page and selected activity in the URL. Its SVG preview and the full charts share the same series, bounds, ticks and off-scale markers. Only the full activity loads the map and its interactive charts.
+
+The map's glyphs and icons for a local tile file are committed under `public/assets/map`, pinned to commit `028c18f713baecad011301ff7a69acc39bcc2ae7` of [`protomaps/basemaps-assets`](https://github.com/protomaps/basemaps-assets), and Vite copies them into the build as they are. The app makes no request to any other host, except for map tiles from the source the owner picks in Settings ([docs/map.md](map.md)).
 
 ## Tests
 

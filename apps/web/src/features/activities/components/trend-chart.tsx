@@ -44,7 +44,7 @@ export function TrendChart({ trend, timeZone }: { trend: ActivityTrend; timeZone
   return (
     <section aria-label="Activity trend" ref={measure}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
-        <h2 className="font-condensed text-2xl font-bold">
+        <h2 className="section-title">
           <MetricTerm term={FIGURES[figure].term}>{label}</MetricTerm>
           {unit ? ` (${unit})` : ""}{" "}
           {invert && <span className="font-sans text-sm font-normal text-muted-foreground">↑ faster</span>}
@@ -52,17 +52,16 @@ export function TrendChart({ trend, timeZone }: { trend: ActivityTrend; timeZone
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
           <span className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-foreground" />
-            Activity <strong className="font-semi-condensed text-lg">{display(point.value)}</strong>
+            Activity <strong className="text-lg">{display(point.value)}</strong>
           </span>
           <span className="flex items-center gap-2">
             <span className="w-5 border-t-2 border-[var(--series-fitness)]" />
-            {trend.window}-activity average{" "}
-            <strong className="font-semi-condensed text-lg">{display(point.rolling_average)}</strong>
+            {trend.window}-activity average <strong className="text-lg">{display(point.rolling_average)}</strong>
           </span>
         </div>
       </div>
       <div
-        className="relative my-3 h-[350px] font-semi-condensed text-sm"
+        className="relative my-3 h-[350px] text-sm"
         onPointerLeave={() => {
           setChosen(null);
         }}

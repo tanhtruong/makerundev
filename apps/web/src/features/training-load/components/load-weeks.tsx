@@ -6,7 +6,7 @@ import { shownForm } from "@/features/training-load/utils/form";
 import type { LoadWeek } from "@/lib/api/model/load-week.gen";
 import { calendarDay, trainingLoad, trimp } from "@/lib/format";
 
-const NUMBER = "text-right font-semi-condensed font-medium";
+const NUMBER = "text-right font-medium";
 const OVER_TWO_ROWS = "align-bottom pb-3";
 
 export function LoadWeeks({ weeks }: { weeks: LoadWeek[] }) {
