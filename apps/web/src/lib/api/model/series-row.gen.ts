@@ -8,6 +8,7 @@
 export interface SeriesRow {
   distance_m: number;
   elapsed_s: number;
+  moving_s: number;
   pace_s_per_km: number | null;
   speed_mps: number | null;
   heart_rate_bpm: number | null;

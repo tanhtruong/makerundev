@@ -8,5 +8,6 @@
 export interface PauseMarker {
   distance_m: number;
   elapsed_s: number;
+  moving_s: number;
   duration_s: number;
 }

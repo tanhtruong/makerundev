@@ -8,6 +8,7 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ### Added
 
+- Switch all activity charts between distance, moving time and elapsed time. The URL keeps the choice. Elapsed time shows standing rests and is the default when no distance was recorded. `GET /api/activities/{id}` accepts `axis=distance|time|elapsed` and returns `series_axis` and `moving_s` for each chart point and pause marker. The library exposes `makerundev.metrics.cumulative_moving_time` in seconds.
 - The activity charts now include cadence, power, ground contact time, vertical oscillation, step length, vertical ratio, left ground contact balance, respiration rate and temperature when recorded. A dashed line marks each watch pause. `GET /api/activities/{id}` includes these series and bounds plus `pause_markers`. The library and web app show temperature in °C to one decimal.
 - The activity page groups the device's aerobic and anaerobic training effects, exercise load and calories when the FIT session reports them. The same values appear in `Activity.device_figures` and `GET /api/activities/{id}`. Exercise load leaves TRIMP and daily training load unchanged. Back up the data directory before upgrading to migration `0020`.
 - A structured workout in a FIT recording appears above the laps, with the steps, repeats, time or distance and target ranges the device supplied. `Activity.workout` and `GET /api/activities/{id}` carry the plan. Unsupported end conditions and targets stay blank. Back up the data directory before upgrading to migration `0019`.

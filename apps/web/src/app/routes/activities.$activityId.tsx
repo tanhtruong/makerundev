@@ -2,8 +2,14 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { ActivityDetail } from "@/features/activities/components/activity-detail";
 import { RouteMap } from "@/features/map/components/route-map";
+import type { ChartAxis } from "@/lib/api/model/chart-axis.gen";
+
+type ActivitySearch = { axis?: ChartAxis };
 
 export const Route = createFileRoute("/activities/$activityId")({
+  validateSearch: (search: Record<string, unknown>): ActivitySearch => ({
+    axis: search.axis === "time" || search.axis === "elapsed" ? search.axis : undefined,
+  }),
   params: {
     parse: ({ activityId }) => {
       if (!/^[1-9]\d{0,15}$/.test(activityId)) {
@@ -19,6 +25,10 @@ export const Route = createFileRoute("/activities/$activityId")({
 function ActivityPage() {
   const { activityId } = Route.useParams();
   return (
-    <ActivityDetail activityId={activityId} route={(points, shape) => <RouteMap points={points} fallback={shape} />} />
+    <ActivityDetail
+      activityId={activityId}
+      axis={Route.useSearch().axis}
+      route={(points, shape) => <RouteMap points={points} fallback={shape} />}
+    />
   );
 }

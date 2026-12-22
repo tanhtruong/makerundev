@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 import polars as pl
 import pytest
-from makerundev.model import STREAM_SCHEMA, Sport
+from makerundev.model import STREAM_SCHEMA, Activity, Sport
 from makerundev_server import charts
 
 
@@ -76,7 +76,7 @@ def stream(
         ],
         schema=STREAM_SCHEMA,
     )
-    return charts.chart_frame(records, Sport.RUNNING)
+    return charts.chart_frame(Activity(sport=Sport.RUNNING, records=records, start_time=START))
 
 
 def test_a_short_activity_returns_every_sample_even_where_it_stood_still():
@@ -97,6 +97,7 @@ def test_a_short_activity_returns_every_sample_even_where_it_stood_still():
     assert rows[999] == charts.SeriesRow(
         distance_m=2796.0,
         elapsed_s=999.0,
+        moving_s=699.0,
         pace_s_per_km=250.0,
         speed_mps=4.0,
         heart_rate_bpm=100.0 + 999 % 7,
@@ -155,10 +156,11 @@ def test_a_stretch_without_heart_rate_is_null_while_pace_goes_on():
     assert {row.pace_s_per_km for row in gap} == {250.0}
 
 
-def test_an_activity_without_distance_has_no_series():
+def test_without_distance_the_series_still_has_the_readings_over_time():
     records = stream(50, distance=lambda i: None)
 
-    assert charts.chart_series(records) == []
+    rows = charts.chart_series(records, charts.ChartAxis.ELAPSED)
+    assert [(r.elapsed_s, r.heart_rate_bpm) for r in rows] == [(i, 140.0) for i in range(50)]
 
 
 def test_pace_is_the_mean_speed_over_30_s_so_second_to_second_noise_reads_as_its_average():

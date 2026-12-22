@@ -196,6 +196,7 @@ class ActivityDetail(ActivitySummary):
     best_efforts: list[BestEffort]
     zones: list[Zone]
     pause_markers: list[PauseMarker]
+    series_axis: charts.ChartAxis
     series: list[SeriesRow]
     series_bounds: SeriesBounds
     pace_window_s: int
@@ -278,10 +279,12 @@ def router(store: Store) -> APIRouter:
         return ImportReport(results=[_import_upload(store, upload) for upload in files])
 
     @api.get("/activities/{activity_id}", tags=["activities"], responses=not_found)
-    def get_activity(activity_id: int) -> ActivityDetail:
+    def get_activity(
+        activity_id: int, axis: charts.ChartAxis = charts.ChartAxis.DISTANCE
+    ) -> ActivityDetail:
         row = activity_or_404(store, activity_id)
         activity = store.facts.read(row)
-        return _detail(row, activity, activity.laps, store.athlete_settings())
+        return _detail(row, activity, activity.laps, store.athlete_settings(), axis)
 
     @api.put(
         "/activities/{activity_id}/exclusion",
@@ -394,6 +397,7 @@ def _detail(
     activity: Activity,
     laps: Sequence[RecordedLap],
     settings: AthleteSettings | None,
+    axis: charts.ChartAxis,
 ) -> ActivityDetail:
     body_mass_kg = settings.body_mass_kg if settings else None
     boundaries = settings.zone_boundaries_bpm() if settings else []
@@ -402,7 +406,8 @@ def _detail(
     estimated = analysis.estimated_power_w
     records = activity.records
     route = charts.route_points(records)
-    frame = charts.chart_frame(records, activity.sport)
+    frame = charts.chart_frame(activity)
+    axis = axis.available(summary)
     return ActivityDetail(
         **_summary(row).model_dump(),
         strava_url=ACTIVITY_URL.format(row.external_id)
@@ -446,7 +451,8 @@ def _detail(
         ],
         best_efforts=[_best_effort(distance, seconds) for distance, seconds in effort_times(row)],
         zones=_zones(analysis.zones, boundaries),
-        series=charts.chart_series(frame),
+        series_axis=axis,
+        series=charts.chart_series(frame, axis),
         series_bounds=charts.series_bounds(frame),
         pause_markers=charts.pause_markers(frame, activity.pauses),
         pace_window_s=charts.PACE_WINDOW_S,

@@ -10,6 +10,7 @@ from makerundev.metrics import (
     aerobic_decoupling,
     best_efforts,
     critical_speed,
+    cumulative_moving_time,
     elevation_change,
     estimated_power,
     grade_adjusted_pace,
@@ -43,7 +44,15 @@ def test_summary_counts_only_moving_time():
     rows += [{"t": 600.0 + i, "distance": 1800.0} for i in range(1, 61)]
     rows += steady(300, 3.0, start_t=720.0, start_d=1800.0)[0:]
 
-    summary = summarize(run(rows))
+    activity = run(rows)
+    summary = summarize(activity)
+    assert cumulative_moving_time(activity)[[0, 600, 660, 661, -1]].tolist() == [
+        0,
+        600,
+        600,
+        600,
+        900,
+    ]
 
     assert summary.distance_m == 2700.0
     assert summary.elapsed_s == 1020.0

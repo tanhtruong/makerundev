@@ -93,6 +93,21 @@ test("an activity page draws the run, links its charts on hover and excludes it 
   await expect(heartRateChart).toBeFocused();
   await expect(heartRateChart).toHaveCSS("outline-style", "none");
 
+  const axis = page.getByRole("navigation", { name: "Chart axis" });
+  const count = await page.getByRole("slider").count();
+  await axis.getByRole("link", { name: "Moving time" }).click();
+  await expect(page).toHaveURL(/\?axis=time$/);
+  await expect(page.getByRole("slider", { name: /over moving time/ })).toHaveCount(count);
+  await page.reload();
+  await expect(axis.getByRole("link", { name: "Moving time" })).toHaveAttribute("aria-current", "page");
+  await expect(axis.locator('[aria-current="page"]')).toHaveCount(1);
+  const byTime = page.getByRole("slider", { name: "Heart rate over moving time" });
+  await expect(byTime.getByText("10:00", { exact: true })).toBeVisible();
+  await byTime.press("End");
+  await expect(byTime).toHaveAttribute("aria-valuetext", /15:00, Heart rate 155 bpm$/);
+  await axis.getByRole("link", { name: "Distance (km)" }).click();
+  await expect(heartRateChart).toBeVisible();
+  await expect(page).not.toHaveURL(/axis=/);
   await page.getByRole("button", { name: "Exclude from VDOT and critical speed" }).click();
   await expect(page.getByText("Excluded from VDOT and critical speed on the training load page.")).toBeVisible();
   await page.reload();

@@ -207,10 +207,12 @@ def test_activity_detail_returns_what_the_activity_page_shows(tmp_path, make_fit
         ("Zone 5", 171, None, 0.0),
     ]
     series = detail["series"]
+    assert detail["series_axis"] == "distance"
     assert len(series) == 1000
     assert series[0] == {
         "distance_m": 0.0,
         "elapsed_s": 0.0,
+        "moving_s": 0.0,
         "pace_s_per_km": 250.0,
         "speed_mps": 4.0,
         "heart_rate_bpm": 150.0,

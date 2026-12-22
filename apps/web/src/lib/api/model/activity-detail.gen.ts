@@ -6,6 +6,7 @@
  */
 import type { ActivityDetailSourceFormat } from "./activity-detail-source-format.gen";
 import type { BestEffort } from "./best-effort.gen";
+import type { ChartAxis } from "./chart-axis.gen";
 import type { DeviceFigures } from "./device-figures.gen";
 import type { Lap } from "./lap.gen";
 import type { PauseMarker } from "./pause-marker.gen";
@@ -64,6 +65,7 @@ export interface ActivityDetail {
   best_efforts: BestEffort[];
   zones: Zone[];
   pause_markers: PauseMarker[];
+  series_axis: ChartAxis;
   series: SeriesRow[];
   series_bounds: SeriesBounds;
   pace_window_s: number;

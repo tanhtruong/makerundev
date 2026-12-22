@@ -3,9 +3,12 @@ import datetime as dt
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 
+import numpy as np
 import polars as pl
-from makerundev.model import STREAM_SCHEMA, Pause, Sport
+from makerundev.metrics import Summary, cumulative_moving_time
+from makerundev.model import STREAM_SCHEMA, Activity, Pause, Sport
 
 MAX_POINTS = 600
 
@@ -55,6 +58,7 @@ OUTLIER_FENCE = 3.0
 class SeriesRow:
     distance_m: float
     elapsed_s: float
+    moving_s: float
     pace_s_per_km: float | None
     speed_mps: float | None
     heart_rate_bpm: float | None
@@ -102,6 +106,7 @@ SERIES_VALUES = tuple(field.name for field in dataclasses.fields(SeriesBounds))
 class PauseMarker:
     distance_m: float
     elapsed_s: float
+    moving_s: float
     duration_s: float
 
 
@@ -110,19 +115,41 @@ def pause_markers(frame: pl.DataFrame, pauses: Sequence[Pause]) -> list[PauseMar
         return []
     markers = []
     times = frame["timestamp"]
-    for pause in pauses:
+    elapsed = [(pause.start_time - times[0]).total_seconds() for pause in pauses]
+    moving = np.interp(elapsed, frame["elapsed_s"].to_numpy(), frame["moving_s"].to_numpy())
+    for pause, elapsed_s, moving_s in zip(pauses, elapsed, moving, strict=True):
         index = max(0, int(times.search_sorted(pause.start_time, side="right")) - 1)
         markers.append(
             PauseMarker(
                 distance_m=frame["distance_m"][index],
-                elapsed_s=(pause.start_time - times[0]).total_seconds(),
+                moving_s=float(moving_s),
+                elapsed_s=elapsed_s,
                 duration_s=(pause.end_time - pause.start_time).total_seconds(),
             )
         )
     return markers
 
 
-def chart_frame(records: pl.DataFrame, sport: Sport) -> pl.DataFrame:
+class ChartAxis(StrEnum):
+    DISTANCE = "distance"
+    TIME = "time"
+    ELAPSED = "elapsed"
+
+    @property
+    def column(self) -> str:
+        return {self.DISTANCE: "distance_m", self.TIME: "moving_s", self.ELAPSED: "elapsed_s"}[self]
+
+    def available(self, summary: Summary) -> "ChartAxis":
+        if self is ChartAxis.DISTANCE and summary.distance_m > 0:
+            return self
+        if self is not ChartAxis.ELAPSED and summary.moving_s > 0:
+            return ChartAxis.TIME
+        return ChartAxis.ELAPSED
+
+
+def chart_frame(activity: Activity) -> pl.DataFrame:
+    sport = activity.sport
+    records = activity.records
     records = records.with_columns(
         pl.lit(None, dtype).alias(name)
         for name, dtype in STREAM_SCHEMA.items()
@@ -136,51 +163,49 @@ def chart_frame(records: pl.DataFrame, sport: Sport) -> pl.DataFrame:
         offset=-dt.timedelta(seconds=PACE_WINDOW_S / 2),
         closed="left",
     ).agg(moving.mean().alias("smoothed_speed"))["smoothed_speed"]
-    return (
-        records.with_columns(
-            elapsed_s=(pl.col("timestamp") - pl.col("timestamp").first()).dt.total_microseconds()
-            / 1e6,
-            smoothed_speed=smoothed,
-        )
-        .filter(pl.col("distance").is_not_null())
-        .select(
-            timestamp=pl.col("timestamp"),
-            distance_m=pl.col("distance"),
-            elapsed_s=pl.col("elapsed_s"),
-            pace_s_per_km=pl.when(moving_speed).then(1000 / pl.col("smoothed_speed")),
-            speed_mps=pl.when(moving_speed).then(pl.col("smoothed_speed")),
-            heart_rate_bpm=pl.col("heart_rate"),
-            altitude_m=pl.col("altitude"),
-            cadence_spm=pl.col("cadence") if sport != Sport.CYCLING else pl.lit(None, pl.Float64),
-            cadence_rpm=pl.col("cadence") if sport == Sport.CYCLING else pl.lit(None, pl.Float64),
-            power_w=pl.col("power"),
-            ground_contact_time_ms=pl.col("ground_contact_time"),
-            vertical_oscillation_mm=pl.col("vertical_oscillation"),
-            step_length_m=pl.col("step_length"),
-            vertical_ratio_percent=pl.col("vertical_ratio"),
-            ground_contact_balance_percent=pl.col("ground_contact_balance"),
-            respiration_rate_breaths_per_min=pl.col("respiration_rate"),
-            temperature_c=pl.col("temperature"),
-        )
+    return records.with_columns(
+        elapsed_s=(pl.col("timestamp") - pl.col("timestamp").first()).dt.total_microseconds() / 1e6,
+        smoothed_speed=smoothed,
+        moving_s=pl.Series(cumulative_moving_time(activity)),
+    ).select(
+        timestamp=pl.col("timestamp"),
+        distance_m=pl.col("distance").forward_fill().fill_null(0.0),
+        moving_s=pl.col("moving_s"),
+        elapsed_s=pl.col("elapsed_s"),
+        pace_s_per_km=pl.when(moving_speed).then(1000 / pl.col("smoothed_speed")),
+        speed_mps=pl.when(moving_speed).then(pl.col("smoothed_speed")),
+        heart_rate_bpm=pl.col("heart_rate"),
+        altitude_m=pl.col("altitude"),
+        cadence_spm=pl.col("cadence") if sport != Sport.CYCLING else pl.lit(None, pl.Float64),
+        cadence_rpm=pl.col("cadence") if sport == Sport.CYCLING else pl.lit(None, pl.Float64),
+        power_w=pl.col("power"),
+        ground_contact_time_ms=pl.col("ground_contact_time"),
+        vertical_oscillation_mm=pl.col("vertical_oscillation"),
+        step_length_m=pl.col("step_length"),
+        vertical_ratio_percent=pl.col("vertical_ratio"),
+        ground_contact_balance_percent=pl.col("ground_contact_balance"),
+        respiration_rate_breaths_per_min=pl.col("respiration_rate"),
+        temperature_c=pl.col("temperature"),
     )
 
 
-def chart_series(frame: pl.DataFrame) -> list[SeriesRow]:
+def chart_series(frame: pl.DataFrame, axis: ChartAxis = ChartAxis.DISTANCE) -> list[SeriesRow]:
     frame = frame.drop("timestamp")
     if frame.height < 2:
         return []
     if frame.height <= 2 * SERIES_BUCKETS:
         return [SeriesRow(**row) for row in frame.iter_rows(named=True)]
-    low, high = frame.select(low=pl.col("distance_m").min(), high=pl.col("distance_m").max()).row(0)
+    column = pl.col(axis.column)
+    low, high = frame.select(low=column.min(), high=column.max()).row(0)
     span = (high - low) or 1.0
-    bucket = ((pl.col("distance_m") - low) / span * SERIES_BUCKETS).floor()
+    bucket = ((column - low) / span * SERIES_BUCKETS).floor()
     buckets = (
         frame.with_columns(bucket=bucket.clip(upper_bound=SERIES_BUCKETS - 1))
         .group_by("bucket", maintain_order=True)
         .agg(
             pl.len().alias("samples"),
-            pl.col("distance_m", "elapsed_s").first().name.suffix("_first"),
-            pl.col("distance_m", "elapsed_s").last().name.suffix("_last"),
+            pl.col("distance_m", "elapsed_s", "moving_s").first().name.suffix("_first"),
+            pl.col("distance_m", "elapsed_s", "moving_s").last().name.suffix("_last"),
             pl.col(SERIES_VALUES).count().name.suffix("_count"),
             pl.col(SERIES_VALUES).min().name.suffix("_min"),
             pl.col(SERIES_VALUES).max().name.suffix("_max"),
@@ -200,9 +225,23 @@ def chart_series(frame: pl.DataFrame) -> list[SeriesRow]:
                 continue
             rising = lowest is None or group[f"{name}_at_min"] <= group[f"{name}_at_max"]
             first[name], last[name] = (lowest, highest) if rising else (highest, lowest)
-        rows.append(SeriesRow(group["distance_m_first"], group["elapsed_s_first"], **first))
+        rows.append(
+            SeriesRow(
+                group["distance_m_first"],
+                group["elapsed_s_first"],
+                group["moving_s_first"],
+                **first,
+            )
+        )
         if group["samples"] > 1:
-            rows.append(SeriesRow(group["distance_m_last"], group["elapsed_s_last"], **last))
+            rows.append(
+                SeriesRow(
+                    group["distance_m_last"],
+                    group["elapsed_s_last"],
+                    group["moving_s_last"],
+                    **last,
+                )
+            )
     return rows
 
 
