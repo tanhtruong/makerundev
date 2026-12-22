@@ -15,6 +15,7 @@ export type ListActivitiesParams = {
   limit?: number;
   /** @minimum 0 */
   offset?: number;
+  sort?: ListActivitiesSort;
   /** @maxLength 100 */
   q?: string;
   sport?: Sport[] | null;
@@ -22,5 +23,4 @@ export type ListActivitiesParams = {
   max_distance_m?: number | null;
   from?: string | null;
   to?: string | null;
-  sort?: ListActivitiesSort;
 };

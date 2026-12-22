@@ -26,6 +26,8 @@ import type { ActivityPage } from "../../model/activity-page.gen";
 
 import type { ActivitySelection } from "../../model/activity-selection.gen";
 
+import type { ActivityTrend } from "../../model/activity-trend.gen";
+
 import type { BodyImportActivities } from "../../model/body-import-activities.gen";
 
 import type { Exclusion } from "../../model/exclusion.gen";
@@ -33,6 +35,8 @@ import type { Exclusion } from "../../model/exclusion.gen";
 import type { GetActivityParams } from "../../model/get-activity-params.gen";
 
 import type { GetActivitySelectionParams } from "../../model/get-activity-selection-params.gen";
+
+import type { GetActivityTrendParams } from "../../model/get-activity-trend-params.gen";
 
 import type { HTTPValidationError } from "../../model/httpvalidation-error.gen";
 
@@ -83,6 +87,134 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetActivityTrendUrl = (params: GetActivityTrendParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["sport"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? "null" : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/trends?${stringifiedParams}` : `/api/trends`;
+};
+
+/**
+ * @summary Get Activity Trend
+ */
+export const getActivityTrend = async (
+  params: GetActivityTrendParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ActivityTrend> => {
+  return apiFetch<ActivityTrend>(getGetActivityTrendUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetActivityTrendQueryKey = (params?: GetActivityTrendParams) => {
+  return [`/api/trends`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetActivityTrendQueryOptions = <
+  TData = Awaited<ReturnType<typeof getActivityTrend>>,
+  TError = HTTPValidationError,
+>(
+  params: GetActivityTrendParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivityTrend>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetActivityTrendQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getActivityTrend>>> = ({ signal }) =>
+    getActivityTrend(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getActivityTrend>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetActivityTrendQueryResult = NonNullable<Awaited<ReturnType<typeof getActivityTrend>>>;
+export type GetActivityTrendQueryError = HTTPValidationError;
+
+/** @summary Get Activity Trend */
+export function useGetActivityTrend<TData = Awaited<ReturnType<typeof getActivityTrend>>, TError = HTTPValidationError>(
+  params: GetActivityTrendParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivityTrend>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getActivityTrend>>,
+          TError,
+          Awaited<ReturnType<typeof getActivityTrend>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Activity Trend */
+export function useGetActivityTrend<TData = Awaited<ReturnType<typeof getActivityTrend>>, TError = HTTPValidationError>(
+  params: GetActivityTrendParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivityTrend>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getActivityTrend>>,
+          TError,
+          Awaited<ReturnType<typeof getActivityTrend>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Activity Trend */
+export function useGetActivityTrend<TData = Awaited<ReturnType<typeof getActivityTrend>>, TError = HTTPValidationError>(
+  params: GetActivityTrendParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivityTrend>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Activity Trend */
+export function useGetActivityTrend<TData = Awaited<ReturnType<typeof getActivityTrend>>, TError = HTTPValidationError>(
+  params: GetActivityTrendParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivityTrend>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetActivityTrendQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getListActivitiesUrl = (params?: ListActivitiesParams) => {
   const normalizedParams = new URLSearchParams();

@@ -100,12 +100,18 @@ export function apiParams(search: ListSearch, timeZone: string, now: Date): List
   return {
     limit: PAGE_SIZE,
     offset: ((search.page ?? 1) - 1) * PAGE_SIZE,
+    ...filterParams(search, timeZone, now),
+    sort: search.sort,
+  };
+}
+
+export function filterParams(search: ListSearch, timeZone: string, now: Date) {
+  return {
     q: search.q,
     sport: search.sport,
     min_distance_m: metres(search.min_km),
     max_distance_m: metres(search.max_km),
     from: search.period ? periodStart(search.period, timeZone, now) : search.from,
     to: search.period ? undefined : search.to,
-    sort: search.sort,
   };
 }

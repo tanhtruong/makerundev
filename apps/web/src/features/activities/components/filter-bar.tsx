@@ -22,7 +22,7 @@ const SELECT = "h-8 border border-rule bg-background px-2 text-[15px]";
 const LABEL = "w-20 shrink-0 type-label text-muted-foreground";
 const SEARCH_WAIT_MS = 300;
 
-type Change = (update: (previous: ListSearch) => ListSearch, replace?: boolean) => void;
+export type Change = (update: (previous: ListSearch) => ListSearch, replace?: boolean) => void;
 
 function useChange(): Change {
   const navigate = useNavigate({ from: "/" });
@@ -36,6 +36,18 @@ function useChange(): Change {
 
 export function FilterBar({ search }: { search: ListSearch }) {
   const change = useChange();
+  return <ActivityFilters change={change} search={search} sortable />;
+}
+
+export function ActivityFilters({
+  search,
+  change,
+  sortable = false,
+}: {
+  search: ListSearch;
+  change: Change;
+  sortable?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [clears, setClears] = useState(0);
   const panel = useId();
@@ -55,7 +67,7 @@ export function FilterBar({ search }: { search: ListSearch }) {
         >
           {count > 0 ? `Filters · ${count}` : "Filters"}
         </Button>
-        <SortSelect sort={search.sort ?? DEFAULT_SORT} change={change} />
+        {sortable && <SortSelect sort={search.sort ?? DEFAULT_SORT} change={change} />}
       </div>
       <div id={panel} className={`space-y-2 ${open ? "" : "hidden sm:block"}`}>
         <DateChoices key={clears} search={search} change={change} />

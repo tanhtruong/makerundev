@@ -18,6 +18,8 @@ Every route under `/api` follows these rules, so that the React app's client can
 - A value that can be missing is required and nullable (`float | None` with no default), so the client always gets the key.
 - The client formats pace, duration, distance and local time for display. Every other derived number, including chart series thinned to about 1,000 points, is computed in Python, where it is tested, and returned ready to draw. Activity overviews use that limit. An explicit request to `/api/activities/{id}/selection` returns every recorded sample within the inclusive elapsed-time range.
 
+`GET /api/trends` returns one chart for the filtered history. As with training load, its `series` covers the chart's entire time span without paging. The selected `figure` names the field and its canonical unit for both `value` and `rolling_average`. Each point links to an activity by `activity_id`. The mean includes the current value and up to six earlier readings in time and id order. `total` includes the `missing` activities left out of the series.
+
 ## Errors
 
 - A 4xx error is FastAPI's `{"detail": "activity not found"}`, lower case with no full stop.

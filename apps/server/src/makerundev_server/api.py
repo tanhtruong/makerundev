@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 from makerundev import ActivityFileError, Sport, format
@@ -34,6 +34,7 @@ from makerundev_server.selection import ActivityRange, ActivitySelection, select
 from makerundev_server.settings import AthleteSettings
 from makerundev_server.store import Store
 from makerundev_server.strava import ACTIVITY_URL
+from makerundev_server.trends import ActivityTrend, TrendFigure, trend
 
 DEFAULT_PAGE_LIMIT = 50
 MAX_PAGE_LIMIT = 200
@@ -257,25 +258,21 @@ def router(store: Store) -> APIRouter:
         404: {"model": Problem, "description": "No activity has this id"}
     }
 
-    @api.get("/activities", tags=["activities"])
-    def list_activities(
-        limit: Annotated[int, Query(ge=1, le=MAX_PAGE_LIMIT)] = DEFAULT_PAGE_LIMIT,
-        offset: Annotated[int, Query(ge=0)] = 0,
+    def activity_filters(
         q: Annotated[str, Query(max_length=MAX_QUERY_LENGTH)] = "",
         sport: Annotated[list[Sport] | None, Query()] = None,
         min_distance_m: Annotated[float | None, Query(ge=0)] = None,
         max_distance_m: Annotated[float | None, Query(ge=0)] = None,
         from_: Annotated[dt.date | None, Query(alias="from")] = None,
         to: Annotated[dt.date | None, Query()] = None,
-        sort: ActivitySort = "-start_time",
-    ) -> ActivityPage:
+    ) -> ActivityFilter:
         _refuse_reversed("from", from_, to, "must be on or before to")
         _refuse_reversed(
             "min_distance_m", min_distance_m, max_distance_m, "must not be above max_distance_m"
         )
         settings = store.athlete_settings()
         zone = ZoneInfo(settings.timezone if settings else "UTC")
-        wanted = ActivityFilter(
+        return ActivityFilter(
             text=q.strip(),
             sports=sport or (),
             min_distance_m=min_distance_m,
@@ -283,6 +280,20 @@ def router(store: Store) -> APIRouter:
             starts_from=_local_midnight(from_, zone),
             starts_before=_local_midnight(_day_after(to), zone),
         )
+
+    @api.get("/trends", tags=["activities"])
+    def get_activity_trend(
+        figure: TrendFigure, wanted: Annotated[ActivityFilter, Depends(activity_filters)]
+    ) -> ActivityTrend:
+        return trend(store.engine, wanted, figure)
+
+    @api.get("/activities", tags=["activities"])
+    def list_activities(
+        wanted: Annotated[ActivityFilter, Depends(activity_filters)],
+        limit: Annotated[int, Query(ge=1, le=MAX_PAGE_LIMIT)] = DEFAULT_PAGE_LIMIT,
+        offset: Annotated[int, Query(ge=0)] = 0,
+        sort: ActivitySort = "-start_time",
+    ) -> ActivityPage:
         rows, total = store.page(limit, offset, wanted, sort)
         return ActivityPage(items=[_summary(row) for row in rows], total=total)
 
