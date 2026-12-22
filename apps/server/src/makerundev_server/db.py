@@ -180,8 +180,23 @@ class GarminConnectionRow(SyncState, Base):
     api_key: Mapped[str] = mapped_column(Text)
     token: Mapped[str | None] = mapped_column(Text)
     token_expires_at: Mapped[dt.datetime | None] = mapped_column(UtcDateTime)
+    health_progress: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
     ids_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     ids_before: Mapped[dt.datetime | None] = mapped_column(UtcDateTime)
+
+
+class HealthDayRow(Base):
+    __tablename__ = "health_days"
+
+    day: Mapped[dt.date] = mapped_column(primary_key=True)
+    sleep_s: Mapped[int | None]
+    hrv_ms: Mapped[int | None]
+    resting_heart_rate_bpm: Mapped[int | None]
+    body_battery_high: Mapped[int | None]
+    body_battery_low: Mapped[int | None]
+    average_stress: Mapped[int | None]
+    weight_kg: Mapped[float | None] = mapped_column(Float)
+    vo2_max_ml_per_kg_min: Mapped[float | None] = mapped_column(Float)
 
 
 class MapSourceRow(Base):

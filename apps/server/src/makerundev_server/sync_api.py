@@ -29,16 +29,20 @@ class SyncStatus(BaseModel):
     skipped: list[SkippedActivity]
 
 
+_worker_lock = threading.Lock()
+
+
 def run_in_background(
     app: FastAPI, name: str, start: Callable[[], bool], run: Callable[[], None]
-) -> None:
-    running = getattr(app.state, name, None)
-    if running is not None and running.is_alive():
-        return
-    if start():
+) -> bool:
+    with _worker_lock:
+        running = getattr(app.state, name, None)
+        if (running is not None and running.is_alive()) or not start():
+            return False
         worker = threading.Thread(target=run, daemon=True)
         setattr(app.state, name, worker)
         worker.start()
+        return True
 
 
 def sync_status(row: SyncState, activity_url: str) -> SyncStatus:

@@ -27,10 +27,12 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 
 export function SyncPanel({
   sync,
+  healthSyncing,
   timeZone,
   onStarted,
 }: {
   sync: SyncStatus;
+  healthSyncing: boolean;
   timeZone: string | null;
   onStarted: (status: GarminStatus) => void;
 }) {
@@ -54,7 +56,7 @@ export function SyncPanel({
       </p>
       <Button
         className="mt-4"
-        disabled={sync.syncing || start.isPending}
+        disabled={sync.syncing || healthSyncing || start.isPending}
         onClick={() => {
           start.mutate();
         }}

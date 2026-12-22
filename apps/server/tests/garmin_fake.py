@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 import httpx2
 from fastapi.testclient import TestClient
+from garmin_health_fake import FakeHealth
 from makerundev_server import create_app
 from makerundev_server.db import connect
 from makerundev_server.garmin import GarminClient
@@ -39,6 +40,7 @@ def jwt(issued_at: dt.datetime, expires_at: dt.datetime) -> str:
 
 class FakeGarmin:
     def __init__(self, make_fit, make_zip):
+        self.health = FakeHealth()
         self.make_fit = make_fit
         self.make_zip = make_zip
         self.key = KEY
@@ -92,6 +94,8 @@ class FakeGarmin:
             return httpx2.Response(429, headers={"Retry-After": "120"})
         if path == "/activitylist-service/activities/search/activities":
             return self.search(request.url.params)
+        if not path.startswith("/download-service/"):
+            return self.health(request)
         activity_id = path.rsplit("/", 1)[1]
         assert path == f"/download-service/files/activity/{activity_id}"
         self.downloads.append(activity_id)

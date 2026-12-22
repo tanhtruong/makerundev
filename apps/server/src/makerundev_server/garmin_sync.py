@@ -43,7 +43,7 @@ class GarminProvider:
 
     def renew(self, row: GarminConnectionRow) -> str:
         token = self.client.token(row.api_key)
-        self.store.garmin.save_token(token)
+        self.store.garmin.save_token(token, expected_key=row.api_key)
         return token.value
 
     def listed(

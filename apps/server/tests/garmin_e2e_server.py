@@ -1,3 +1,4 @@
+import datetime as dt
 import importlib.util
 import threading
 from pathlib import Path
@@ -23,6 +24,8 @@ def fit_fixtures() -> ModuleType:
 def create() -> FastAPI:
     fixtures = fit_fixtures()
     fake = FakeGarmin(fixtures.build_fit, fixtures.build_zip)
+    now = dt.datetime.now(dt.UTC)
+    fake.health.report((now.date() - dt.timedelta(days=1)).isoformat())
     fake.run(1, 1)
     intervals = fixtures.build_fit(
         [
@@ -63,7 +66,9 @@ def create() -> FastAPI:
     fake.listed.append(listing(3, 3, manualActivity=True, startTimeGMT="2026-03-04 03:00:00"))
     released = threading.Event()
     fake.after_download = {"2": lambda: released.wait(timeout=60)}
-    app = create_app(garmin_transport=httpx2.MockTransport(fake), garmin_pause=0.0)
+    app = create_app(
+        garmin_transport=httpx2.MockTransport(fake), garmin_pause=0.0, clock=lambda: now
+    )
 
     @app.post("/e2e/garmin/release", include_in_schema=False)
     def release() -> None:

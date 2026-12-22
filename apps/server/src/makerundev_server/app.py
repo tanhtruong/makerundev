@@ -11,6 +11,8 @@ from makerundev_server import (
     config,
     garmin,
     garmin_api,
+    health_api,
+    health_sync,
     map_source_api,
     settings_api,
     strava_api,
@@ -39,6 +41,7 @@ def create_app(
     root.mkdir(parents=True, exist_ok=True)
     store = Store(root, connect(root))
     store.reset_syncs()
+    health_sync.interrupt(store)
     store.catch_up()
 
     app = FastAPI(title="makerundev", version="pre-1.0")
@@ -87,6 +90,7 @@ def create_app(
     app.include_router(settings_api.router(store))
     app.include_router(training_api.router(TrainingLoad(store, clock)))
     app.include_router(strava_api.router(store, strava_transport))
+    app.include_router(health_api.router(store, garmin_transport, garmin_pause, clock))
     app.include_router(garmin_api.router(store, garmin_transport, garmin_pause))
     app.include_router(map_source_api.router(store, root))
     app.include_router(map_source_api.tiles(root))
