@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from makerundev_server.db import ActivityRow
 from makerundev_server.settings import AthleteSettings
 
-FACTS_VERSION = 4
+FACTS_VERSION = 5
 PARSER_VERSION = 6
 PROGRESS_EVERY = 100
 
@@ -219,6 +219,24 @@ def _derive(row: ActivityRow, activity: Activity, settings: AthleteSettings | No
     row.avg_heart_rate = summary.avg_heart_rate
     row.max_heart_rate = summary.max_heart_rate
     row.elevation_gain_m = summary.elevation_gain_m
+    row.elevation_loss_m = summary.elevation_loss_m
+    row.avg_power_w = summary.avg_power
+    row.max_power_w = summary.max_power
+    row.avg_temperature_c = summary.avg_temperature
+    row.avg_ground_contact_time_ms = summary.avg_ground_contact_time
+    row.avg_vertical_oscillation_mm = summary.avg_vertical_oscillation
+    row.avg_step_length_m = summary.avg_step_length
+    row.avg_vertical_ratio_percent = summary.avg_vertical_ratio
+    row.avg_ground_contact_balance_percent = summary.avg_ground_contact_balance
+    row.avg_respiration_rate_breaths_per_min = summary.avg_respiration_rate
+    row.avg_cadence_spm = (
+        summary.avg_cadence if activity.sport.cadence_unit == "steps/min" else None
+    )
+    row.avg_cadence_rpm = summary.avg_cadence if activity.sport.cadence_unit == "rpm" else None
+    row.max_cadence_spm = (
+        summary.max_cadence if activity.sport.cadence_unit == "steps/min" else None
+    )
+    row.max_cadence_rpm = summary.max_cadence if activity.sport.cadence_unit == "rpm" else None
     row.trimp = _trimp(activity, settings) if settings else None
     row.best_efforts = [
         {"distance_m": distance, "elapsed_s": seconds}

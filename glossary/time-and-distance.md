@@ -21,3 +21,5 @@
 **Elevation** - Height above sea level in metres as recorded by the device.
 
 **Climb** (elevation gain) - Ascent with altitude noise filtered out: a rise or fall counts only once it reaches 3 m from the last turning point.
+
+**Descent** - Total metres lost in elevation. Like climb, a fall counts once it reaches 3 m from the last turning point.

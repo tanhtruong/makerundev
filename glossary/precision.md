@@ -11,22 +11,22 @@ Chart axis ticks are scale marks, not figures, and go through none of these form
 | `pace` | pace, grade-adjusted pace, critical speed, split, lap and best effort pace | min/km | 5:45 /km | whole seconds per km, as `duration`; per mile in the CLI with `--units mi` | none |
 | `speed` | speed, split speed, elapsed speed | km/h | 29.5 km/h | 1 decimal of the decimal speed in m/s times 3.6 exactly, so 7.125 m/s is 25.65 km/h and shows as 25.6 km/h; mph in the CLI with `--units mi` | none |
 | `heart_rate` | heart rate, zone starts | bpm | 152 bpm | whole bpm | none |
-| `metres` | climb, elevation, D′ | m | 151 m | whole metres | none |
+| `metres` | climb, descent, elevation, D′ | m | 151 m | whole metres | none |
 | `trimp` | TRIMP of an activity, a day or a week | none | 87 | whole number | none |
 | `training_load` | fitness, fatigue | TRIMP/day | 42 | whole number | none |
 | `form` | form | TRIMP/day | +11 | the shown fitness minus the shown fatigue | + above zero, - below, none at zero |
 | `decoupling` | aerobic decoupling | % | +4.8% | 1 decimal | + above zero, - below, none at zero ("0.0%") |
-| `power` | power, estimated power | W | 250 W | whole watts | none |
+| `power` | average power, maximum power, estimated power | W | 250 W | whole watts | none |
 | `power_per_kg` | power and estimated power per kilogram of body mass | W/kg | 3.57 W/kg | 2 decimals | none |
 | `ground_contact` | ground contact time | ms | 245 ms | whole milliseconds | none |
 | `vertical_oscillation` | vertical oscillation | cm | 8.5 cm | 1 decimal, from millimetres | none |
 | `step_length` | step length | m | 1.12 m | 2 decimals | none |
-| `vertical_ratio` | vertical ratio | % | 8.2% | 1 decimal | none |
-| `ground_contact_balance` | ground contact balance on the left | % | 49.8% | 1 decimal | none |
-| `respiration_rate` | respiration rate | breaths/min | 27.5 breaths/min | 1 decimal | none |
-| `temperature` | temperature | °C | 18.5 °C | 1 decimal | none |
-| `cadence` | running and walking cadence | steps/min | 172 steps/min | whole steps per minute | none |
-| `cycling_cadence` | cycling cadence | rpm | 84 rpm | whole revolutions per minute | none |
+| `vertical_ratio` | vertical ratio and its average | % | 8.2% | 1 decimal | none |
+| `ground_contact_balance` | ground contact balance on the left and its average | % | 49.8% | 1 decimal | none |
+| `respiration_rate` | respiration rate and its average | breaths/min | 27.5 breaths/min | 1 decimal | none |
+| `temperature` | temperature and average temperature | °C | 18.5 °C | 1 decimal | none |
+| `cadence` | running and walking cadence, average and maximum | steps/min | 172 steps/min | whole steps per minute | none |
+| `cycling_cadence` | cycling cadence, average and maximum | rpm | 84 rpm | whole revolutions per minute | none |
 | `training_effect` | device aerobic and anaerobic training effects | none | 3.7 | 1 decimal | none |
 | `exercise_load` | device exercise load | none | 84 | whole number | none |
 | `calories` | device calories | kcal | 317 kcal | whole kilocalories | none |

@@ -8,7 +8,7 @@ from enum import StrEnum
 import numpy as np
 import polars as pl
 from makerundev.metrics import Summary, cumulative_moving_time
-from makerundev.model import STREAM_SCHEMA, Activity, Pause, Sport
+from makerundev.model import STREAM_SCHEMA, Activity, Pause
 
 MAX_POINTS = 600
 
@@ -176,8 +176,10 @@ def chart_frame(activity: Activity) -> pl.DataFrame:
         speed_mps=pl.when(moving_speed).then(pl.col("smoothed_speed")),
         heart_rate_bpm=pl.col("heart_rate"),
         altitude_m=pl.col("altitude"),
-        cadence_spm=pl.col("cadence") if sport != Sport.CYCLING else pl.lit(None, pl.Float64),
-        cadence_rpm=pl.col("cadence") if sport == Sport.CYCLING else pl.lit(None, pl.Float64),
+        cadence_spm=pl.col("cadence")
+        if sport.cadence_unit == "steps/min"
+        else pl.lit(None, pl.Float64),
+        cadence_rpm=pl.col("cadence") if sport.cadence_unit == "rpm" else pl.lit(None, pl.Float64),
         power_w=pl.col("power"),
         ground_contact_time_ms=pl.col("ground_contact_time"),
         vertical_oscillation_mm=pl.col("vertical_oscillation"),

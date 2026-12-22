@@ -1024,6 +1024,17 @@
             ],
             "title": "Aerobic Decoupling Percent"
           },
+          "elevation_loss_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Loss M"
+          },
           "avg_power_w": {
             "anyOf": [
               {
@@ -1034,6 +1045,83 @@
               }
             ],
             "title": "Avg Power W"
+          },
+          "max_power_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Power W"
+          },
+          "avg_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Temperature C"
+          },
+          "avg_respiration_rate_breaths_per_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Respiration Rate Breaths Per Min"
+          },
+          "avg_cadence_spm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Cadence Spm"
+          },
+          "avg_cadence_rpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Cadence Rpm"
+          },
+          "max_cadence_spm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cadence Spm"
+          },
+          "max_cadence_rpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cadence Rpm"
           },
           "avg_power_w_per_kg": {
             "anyOf": [
@@ -1212,7 +1300,15 @@
           "excluded_from_performance",
           "grade_adjusted_pace_s_per_km",
           "aerobic_decoupling_percent",
+          "elevation_loss_m",
           "avg_power_w",
+          "max_power_w",
+          "avg_temperature_c",
+          "avg_respiration_rate_breaths_per_min",
+          "avg_cadence_spm",
+          "avg_cadence_rpm",
+          "max_cadence_spm",
+          "max_cadence_rpm",
           "avg_power_w_per_kg",
           "estimated_power_w",
           "estimated_power_w_per_kg",
@@ -2517,6 +2613,28 @@
       },
       "RunningDynamics": {
         "properties": {
+          "vertical_ratio_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vertical Ratio Percent"
+          },
+          "ground_contact_balance_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ground Contact Balance Percent"
+          },
           "ground_contact_time_ms": {
             "anyOf": [
               {
@@ -2553,6 +2671,8 @@
         },
         "type": "object",
         "required": [
+          "vertical_ratio_percent",
+          "ground_contact_balance_percent",
           "ground_contact_time_ms",
           "vertical_oscillation_mm",
           "step_length_m"

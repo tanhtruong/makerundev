@@ -175,6 +175,8 @@ DYNAMICS = {
     "ground_contact_time_ms": 250.0,
     "vertical_oscillation_mm": 85.0,
     "step_length_m": pytest.approx(1.1),
+    "vertical_ratio_percent": None,
+    "ground_contact_balance_percent": None,
 }
 NO_DYNAMICS = dict.fromkeys(DYNAMICS)
 
@@ -218,7 +220,10 @@ def test_activity_detail_gives_grade_adjusted_pace_and_decoupling_and_marks_a_ri
 
 def test_a_ride_gives_speed_beside_pace_and_splits_every_5_km(tmp_path, make_fit):
     client = TestClient(create_app(data_dir=tmp_path))
-    rows = [{"t": float(i), "distance": i * 8.0, "speed": 8.0, "cadence": 86} for i in range(1301)]
+    rows = [
+        {"t": float(i), "distance": i * 8.0, "speed": 8.0, "cadence": 86 if i < 1300 else 91}
+        for i in range(1301)
+    ]
     laps = [
         {"t": 0.0, "elapsed": 625.0, "distance": 5000.0},
         {"t": 625.0, "elapsed": 700.0, "distance": 5400.0},
@@ -236,7 +241,9 @@ def test_a_ride_gives_speed_beside_pace_and_splits_every_5_km(tmp_path, make_fit
         (pytest.approx(400.0), pytest.approx(8.0)),
     ]
     assert [lap["speed_mps"] for lap in ride["laps"]] == [8.0, pytest.approx(5400 / 700)]
-    assert ride["series_bounds"]["cadence_rpm"] == {"low": 86.0, "high": 86.0}
+    assert (ride["avg_cadence_rpm"], ride["max_cadence_rpm"]) == (86, 91)
+    assert ride["max_cadence_spm"] is ride["avg_cadence_spm"] is None
+    assert ride["series_bounds"]["cadence_rpm"] == {"low": 86.0, "high": 91.0}
     assert ride["series_bounds"]["cadence_spm"] is None
     assert {round(row["speed_mps"], 6) for row in ride["series"]} == {8.0}
     assert ride["series_bounds"]["speed_mps"] == {
@@ -390,7 +397,7 @@ def test_reading_an_activity_writes_nothing_even_when_a_stored_fact_is_missing(t
 
     assert stored(tmp_path) == before
     assert (shown["laps"], shown["best_efforts"]) == ([], [])
-    assert shown["running_dynamics"] == NO_DYNAMICS
+    assert shown["running_dynamics"] == DYNAMICS
 
 
 def test_activity_detail_serves_the_stored_best_efforts(tmp_path, steady_run_fit):

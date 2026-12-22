@@ -56,6 +56,14 @@ class Sport(StrEnum):
         return self in {Sport.RUNNING, Sport.TRAIL_RUNNING, Sport.TREADMILL_RUNNING}
 
     @property
+    def cadence_unit(self) -> Literal["steps/min", "rpm"] | None:
+        if self.is_running or self in (Sport.HIKING, Sport.WALKING):
+            return "steps/min"
+        if self is Sport.CYCLING:
+            return "rpm"
+        return None
+
+    @property
     def shows_speed(self) -> bool:
         return self is Sport.CYCLING
 

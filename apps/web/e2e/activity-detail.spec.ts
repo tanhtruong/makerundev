@@ -67,6 +67,7 @@ test("an activity page draws the run, links its charts on hover and excludes it 
   await expect(zones.getByTestId("zone-bar")).toHaveCount(2);
 
   const paceChart = page.getByRole("slider", { name: "Pace over distance, faster is up" });
+  await paceChart.scrollIntoViewIfNeeded();
   const pace = await paceChart.boundingBox();
   if (!pace) throw new Error("the pace chart is not on screen");
   const heartRate = page.getByTestId("heart_rate_bpm-readout");

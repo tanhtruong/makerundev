@@ -40,3 +40,5 @@ ECOR(i) = 0.98 + (i / 100) · 9.81 · (45.6 + 1.16 i) / 100   (J/kg/m)
 **Power** - Watts reported by the recording device or a connected power meter at the time of a sample.
 
 **Average power** - Power from a power meter, averaged over the moving intervals like average heart rate. A run without a meter has none, and estimated power is never part of it.
+
+**Maximum power** - The highest single recorded power reading in watts, including readings during stops and at the finish.

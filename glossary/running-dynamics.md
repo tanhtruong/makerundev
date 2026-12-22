@@ -19,3 +19,15 @@
 **Respiration rate** - Breaths per minute as reported by the recording device.
 
 **Temperature** - Degrees Celsius at the recording sensor. A watch worn on the wrist can read warmer than the surrounding air.
+
+**Average cadence** - Cadence averaged over moving intervals, weighted by duration. A zero counts. Runs use steps per minute for both feet and rides use revolutions per minute.
+
+**Maximum cadence** - The highest recorded cadence in steps per minute or, on a ride, revolutions per minute. All samples count, including stops and the finish.
+
+**Average vertical ratio** - The duration-weighted mean of the recorded vertical ratios over moving intervals. A zero or missing reading contributes no time.
+
+**Average ground contact balance** - The left foot's average share of contact time over moving intervals, weighted by their duration. Zero and missing samples are left out.
+
+**Average respiration rate** - Breaths per minute averaged over moving intervals, weighted by duration. Zero and missing samples are left out.
+
+**Average temperature** - Temperature in degrees Celsius averaged over moving intervals, weighted by duration. Zero and negative temperatures count.

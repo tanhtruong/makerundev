@@ -53,11 +53,25 @@ function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
     excluded_from_performance: false,
     grade_adjusted_pace_s_per_km: 175,
     aerobic_decoupling_percent: 3.2,
+    elevation_loss_m: null,
+    avg_cadence_spm: null,
+    max_cadence_spm: null,
+    avg_cadence_rpm: null,
+    max_cadence_rpm: null,
+    max_power_w: null,
+    avg_temperature_c: null,
+    avg_respiration_rate_breaths_per_min: null,
     avg_power_w: 210,
     avg_power_w_per_kg: 3,
     estimated_power_w: 190,
     estimated_power_w_per_kg: 2.71,
-    running_dynamics: { ground_contact_time_ms: null, vertical_oscillation_mm: null, step_length_m: null },
+    running_dynamics: {
+      vertical_ratio_percent: null,
+      ground_contact_balance_percent: null,
+      ground_contact_time_ms: null,
+      vertical_oscillation_mm: null,
+      step_length_m: null,
+    },
     splits: [],
     laps: [],
     workout: null,
@@ -140,6 +154,11 @@ describe("the activity page", () => {
   it("links an activity to Garmin Connect and Strava only when it holds their ids", async () => {
     renderActivity(
       detail({
+        sensors: [
+          { kind: "heart_rate", name: "Garmin", battery: "good" },
+          { kind: "footpod", name: "Garmin", battery: null },
+          { kind: "footpod", name: null, battery: null },
+        ],
         garmin_url: "https://connect.garmin.com/modern/activity/21",
         strava_url: "https://www.strava.com/activities/8",
       }),
@@ -149,6 +168,7 @@ describe("the activity page", () => {
     expect((await screen.findByRole("link", { name: "View on Garmin Connect" })).getAttribute("href")).toBe(
       "https://connect.garmin.com/modern/activity/21",
     );
+    expect(screen.getByText(/Garmin \(heart rate\) · Garmin \(footpod\) · footpod/)).toBeVisible();
     expect(screen.getByRole("link", { name: "View on Strava" }).getAttribute("href")).toBe(
       "https://www.strava.com/activities/8",
     );
@@ -184,7 +204,19 @@ describe("the activity page", () => {
         sport: "running",
         is_running: true,
         shows_speed: false,
-        running_dynamics: { ground_contact_time_ms: 245, vertical_oscillation_mm: 82, step_length_m: 1.12 },
+        avg_cadence_spm: 170,
+        max_cadence_spm: 182,
+        max_power_w: 345,
+        elevation_loss_m: 0,
+        avg_temperature_c: 0,
+        avg_respiration_rate_breaths_per_min: 21.5,
+        running_dynamics: {
+          vertical_ratio_percent: 8.2,
+          ground_contact_balance_percent: 49.9,
+          ground_contact_time_ms: 245,
+          vertical_oscillation_mm: 82,
+          step_length_m: 1.12,
+        },
         device_figures: {
           aerobic_training_effect: 3.5,
           anaerobic_training_effect: 0,
@@ -193,11 +225,20 @@ describe("the activity page", () => {
         },
       }),
       [
-        ["Time and distance", ["Distance", "Moving time", "Elapsed time", "Pace", "Grade-adjusted pace est.", "Climb"]],
+        [
+          "Time and distance",
+          ["Distance", "Moving time", "Elapsed time", "Pace", "Grade-adjusted pace est.", "Climb", "Descent"],
+        ],
         ["Heart rate", ["Avg heart rate", "Aerobic decoupling", "TRIMP"]],
         ["Device figures", ["Aerobic training effect", "Anaerobic training effect", "Exercise load"]],
-        ["Power", ["Avg power", "Estimated power"]],
-        ["Running dynamics", ["Ground contact", "Vertical oscillation", "Step length"]],
+        ["Breathing", ["Avg respiration rate"]],
+        ["Cadence", ["Avg cadence", "Max cadence"]],
+        ["Power", ["Avg power", "Max power", "Estimated power"]],
+        [
+          "Running dynamics",
+          ["Ground contact", "Vertical oscillation", "Step length", "Vertical ratio", "Ground contact balance, left"],
+        ],
+        ["Conditions", ["Avg temperature"]],
       ],
     ],
     [
@@ -237,6 +278,10 @@ describe("the activity page", () => {
           ];
         }),
     ).toEqual(groups);
+    if (activity.avg_cadence_spm !== null) {
+      expect(screen.getByText("170 steps/min")).toBeVisible();
+      expect(screen.getByText("182 steps/min")).toBeVisible();
+    }
   });
 
   it.each([
