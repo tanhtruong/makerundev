@@ -852,6 +852,55 @@
         }
       }
     },
+    "/api/health/trends": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Get Health Trends",
+        "operationId": "getHealthTrends",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "90",
+                "180",
+                "365",
+                "all"
+              ],
+              "type": "string",
+              "default": "180",
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthTrends"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "tags": [
@@ -2478,6 +2527,20 @@
         ],
         "title": "HealthDay"
       },
+      "HealthField": {
+        "type": "string",
+        "enum": [
+          "sleep_s",
+          "hrv_ms",
+          "resting_heart_rate_bpm",
+          "body_battery_high",
+          "body_battery_low",
+          "average_stress",
+          "vo2_max_ml_per_kg_min",
+          "weight_kg"
+        ],
+        "title": "HealthField"
+      },
       "HealthPage": {
         "properties": {
           "items": {
@@ -2499,8 +2562,55 @@
         ],
         "title": "HealthPage"
       },
+      "HealthSeries": {
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/HealthField"
+          },
+          "bounds": {
+            "$ref": "#/components/schemas/Bounds"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "bounds",
+          "baseline",
+          "values"
+        ],
+        "title": "HealthSeries"
+      },
       "HealthStatus": {
         "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
           "syncing": {
             "type": "boolean",
             "title": "Syncing"
@@ -2560,6 +2670,7 @@
         },
         "type": "object",
         "required": [
+          "available",
           "syncing",
           "requests",
           "remaining",
@@ -2568,6 +2679,31 @@
           "resume_at"
         ],
         "title": "HealthStatus"
+      },
+      "HealthTrends": {
+        "properties": {
+          "dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Dates"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/HealthSeries"
+            },
+            "type": "array",
+            "title": "Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dates",
+          "series"
+        ],
+        "title": "HealthTrends"
       },
       "ImportReport": {
         "properties": {

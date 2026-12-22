@@ -1,12 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { TrainingLoad } from "@/features/training-load/components/training-load";
-import { DEFAULT_RANGE, type LoadRange, parseRange } from "@/features/training-load/utils/ranges";
-
-type LoadSearch = { days?: LoadRange };
+import { DEFAULT_RANGE, daySearch } from "@/lib/day-ranges";
 
 export const Route = createFileRoute("/load")({
-  validateSearch: (search: Record<string, unknown>): LoadSearch => ({ days: parseRange(search.days) }),
+  validateSearch: daySearch,
   component: TrainingLoadPage,
 });
 

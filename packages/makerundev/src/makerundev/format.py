@@ -160,6 +160,22 @@ def calories(value: float | None) -> str:
     return "-" if value is None else f"{_fixed(value)} kcal"
 
 
+def hrv(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value)} ms"
+
+
+def health_score(value: float | None) -> str:
+    return "-" if value is None else _fixed(value)
+
+
+def vo2_max(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value, 1)} mL/kg/min"
+
+
+def weight(value: float | None) -> str:
+    return "-" if value is None else f"{_fixed(value, 1)} kg"
+
+
 def vdot(value: float | None) -> str:
     return "-" if value is None else _fixed(value, 1)
 

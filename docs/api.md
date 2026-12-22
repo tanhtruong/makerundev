@@ -22,6 +22,8 @@ Every route under `/api` follows these rules, so that the React app's client can
 
 `GET /api/health` pages stored readings by descending calendar date. Each day follows [ADR 14](adr/0014-garmin-daily-health.md). `POST /api/garmin/health/sync` starts a batch and `GET /api/garmin/health` returns progress. A partial outcome leaves more history to request. Starting health sync during activity sync or vice versa answers 409. Neither activity sync nor saving credentials starts health sync.
 
+The `available` field on Garmin health status tells navigation whether any readings exist, without returning the readings. `GET /api/health/trends` accepts the same `days` ranges as training load. Each series has axis bounds, a value or null for each calendar date in order and a baseline over the 28 days before today, ignoring gaps.
+
 ## Errors
 
 - A 4xx error is FastAPI's `{"detail": "activity not found"}`, lower case with no full stop.

@@ -17,7 +17,11 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
+import type { GetHealthTrendsParams } from "../../model/get-health-trends-params.gen";
+
 import type { HealthPage } from "../../model/health-page.gen";
+
+import type { HealthTrends } from "../../model/health-trends.gen";
 
 import type { HTTPValidationError } from "../../model/httpvalidation-error.gen";
 
@@ -41,6 +45,125 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetHealthTrendsUrl = (params?: GetHealthTrendsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/health/trends?${stringifiedParams}` : `/api/health/trends`;
+};
+
+/**
+ * @summary Get Health Trends
+ */
+export const getHealthTrends = async (
+  params?: GetHealthTrendsParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<HealthTrends> => {
+  return apiFetch<HealthTrends>(getGetHealthTrendsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetHealthTrendsQueryKey = (params?: GetHealthTrendsParams) => {
+  return [`/api/health/trends`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetHealthTrendsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHealthTrends>>,
+  TError = HTTPValidationError,
+>(
+  params?: GetHealthTrendsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealthTrends>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetHealthTrendsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getHealthTrends>>> = ({ signal }) =>
+    getHealthTrends(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getHealthTrends>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetHealthTrendsQueryResult = NonNullable<Awaited<ReturnType<typeof getHealthTrends>>>;
+export type GetHealthTrendsQueryError = HTTPValidationError;
+
+/** @summary Get Health Trends */
+export function useGetHealthTrends<TData = Awaited<ReturnType<typeof getHealthTrends>>, TError = HTTPValidationError>(
+  params: undefined | GetHealthTrendsParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealthTrends>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHealthTrends>>,
+          TError,
+          Awaited<ReturnType<typeof getHealthTrends>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Health Trends */
+export function useGetHealthTrends<TData = Awaited<ReturnType<typeof getHealthTrends>>, TError = HTTPValidationError>(
+  params?: GetHealthTrendsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealthTrends>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHealthTrends>>,
+          TError,
+          Awaited<ReturnType<typeof getHealthTrends>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Health Trends */
+export function useGetHealthTrends<TData = Awaited<ReturnType<typeof getHealthTrends>>, TError = HTTPValidationError>(
+  params?: GetHealthTrendsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealthTrends>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Health Trends */
+export function useGetHealthTrends<TData = Awaited<ReturnType<typeof getHealthTrends>>, TError = HTTPValidationError>(
+  params?: GetHealthTrendsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealthTrends>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetHealthTrendsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getListHealthUrl = (params?: ListHealthParams) => {
   const normalizedParams = new URLSearchParams();

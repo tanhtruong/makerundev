@@ -27,18 +27,12 @@ export function GarminPage() {
   const status = useGarminStatus({
     query: { refetchInterval: (query) => (query.state.data?.sync?.syncing ? POLL_MS : false) },
   });
-  const health = useGarminHealthStatus({
-    query: {
-      enabled: status.data?.key_saved === true,
-      refetchInterval: (query) => (query.state.data?.syncing ? POLL_MS : false),
-    },
-  });
+  const health = useGarminHealthStatus();
   const timeZone = useTimeZone();
 
   function showStatus(next: GarminStatus, message: string | null) {
     queryClient.setQueryData(getGarminStatusQueryKey(), next);
-    if (next.key_saved) void queryClient.invalidateQueries({ queryKey: getGarminHealthStatusQueryKey() });
-    else queryClient.removeQueries({ queryKey: getGarminHealthStatusQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getGarminHealthStatusQueryKey() });
     setNotice(message);
   }
 

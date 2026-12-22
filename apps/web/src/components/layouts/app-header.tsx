@@ -1,18 +1,34 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 
+import { useGarminHealthStatus } from "@/lib/api/endpoints/garmin/garmin.gen";
+import { getGetHealthTrendsQueryKey } from "@/lib/api/endpoints/health/health.gen";
 import { PAGE_WIDTH } from "@/components/layouts/page-width";
 
 const FOCUS = "focus-visible:outline-tartan-foreground";
-const ITEM = `relative border-b-2 border-transparent py-1 font-medium whitespace-nowrap hover:border-tartan-foreground/60 data-[status=active]:border-tartan-foreground before:absolute before:inset-x-0 before:-top-1 before:-bottom-2 ${FOCUS}`;
+const ITEM = `relative border-b-2 border-transparent py-1 font-medium max-md:font-semibold whitespace-nowrap hover:border-tartan-foreground/60 data-[status=active]:border-tartan-foreground before:absolute before:inset-x-0 before:-top-1.5 before:-bottom-2 ${FOCUS}`;
 
 export function AppHeader() {
+  const cache = useQueryClient();
+  const health = useGarminHealthStatus({
+    query: { refetchInterval: (query) => (query.state.data?.syncing ? 2000 : false) },
+  });
+  useEffect(() => {
+    if (health.data?.requests) void cache.invalidateQueries({ queryKey: getGetHealthTrendsQueryKey() });
+  }, [health.data?.requests, health.data?.last_sync_at, cache]);
   return (
     <header className="bg-tartan text-tartan-foreground">
-      <div className={`${PAGE_WIDTH} flex flex-col gap-x-8 gap-y-1 py-2.5 sm:h-14 sm:flex-row sm:items-center sm:py-0`}>
+      <div
+        className={`${PAGE_WIDTH} flex flex-col gap-x-4 gap-y-1 py-2.5 sm:h-14 sm:flex-row sm:items-center sm:py-0 md:gap-x-8`}
+      >
         <Link to="/" className={`shrink-0 font-condensed text-xl font-bold tracking-wide ${FOCUS}`}>
           makerundev
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4 lg:gap-x-6">
+        <nav
+          aria-label="Main"
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semi-condensed text-sm sm:gap-x-3 md:gap-x-5 md:font-sans md:text-base lg:gap-x-6"
+        >
           <Link
             to="/"
             className={ITEM}
@@ -40,6 +56,16 @@ export function AppHeader() {
           >
             Trends
           </Link>
+          {health.data?.available && (
+            <Link
+              to="/health"
+              className={ITEM}
+              activeOptions={{ includeSearch: false }}
+              activeProps={{ "aria-current": "page" }}
+            >
+              Health
+            </Link>
+          )}
           <Link to="/strava" className={ITEM} activeProps={{ "aria-current": "page" }}>
             Strava
           </Link>

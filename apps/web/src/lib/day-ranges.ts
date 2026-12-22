@@ -6,8 +6,9 @@ export type LoadRange = (typeof LOAD_RANGES)[number];
 
 export const DEFAULT_RANGE: LoadRange = 180;
 
-export function parseRange(value: unknown): LoadRange | undefined {
-  return LOAD_RANGES.find((range) => range === value || String(range) === value);
+export function daySearch(search: Record<string, unknown>): { days?: LoadRange } {
+  const value = search.days;
+  return { days: LOAD_RANGES.find((range) => range === value || String(range) === value) };
 }
 
 export function rangeLabel(range: LoadRange): string {
