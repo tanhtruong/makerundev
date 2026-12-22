@@ -263,6 +263,15 @@ The record stream has the same columns and units whatever the source file:
 | `vertical_ratio` | percent |
 | `ground_contact_balance` | percent on the left foot |
 | `respiration_rate` | breaths/min |
+| `stryd_power`, `stryd_form_power`, `stryd_air_power` | watts |
+| `stryd_leg_spring_stiffness` | kN/m |
+| `stryd_cadence` | steps/min for runs, walks and hikes |
+| `stryd_ground_contact_time` | ms |
+| `stryd_vertical_oscillation` | mm |
+| `stryd_temperature` | °C |
+| `stryd_humidity` | percent |
+
+Stryd Connect IQ recordings keep the foot pod's readings in their own columns. When the FIT record lacks power, cadence, ground contact time, vertical oscillation or temperature, the corresponding Stryd reading fills the gap.
 
 ## Getting your data out of your watch
 

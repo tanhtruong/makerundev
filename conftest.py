@@ -5,9 +5,13 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 import pytest
+from fit_tool.base_type import BaseType
+from fit_tool.developer_field import DeveloperField
 from fit_tool.fit_file_builder import FitFileBuilder
+from fit_tool.profile.messages.developer_data_id_message import DeveloperDataIdMessage
 from fit_tool.profile.messages.device_info_message import DeviceInfoMessage
 from fit_tool.profile.messages.event_message import EventMessage
+from fit_tool.profile.messages.field_description_message import FieldDescriptionMessage
 from fit_tool.profile.messages.file_id_message import FileIdMessage
 from fit_tool.profile.messages.lap_message import LapMessage
 from fit_tool.profile.messages.record_message import RecordMessage
@@ -41,6 +45,38 @@ def _millis(seconds: float, start: dt.datetime = FIT_START) -> int:
     return round((start.timestamp() + seconds) * 1000)
 
 
+STRYD_ID = bytes.fromhex("18fb2cf01a4b430dad66988c847421f4")
+STRYD_FIELDS = (
+    ("stryd_power", 0, "Power", "Watts", BaseType.UINT16, 7),
+    ("stryd_form_power", 8, "Form Power", "Watts", BaseType.UINT16, None),
+    ("stryd_leg_spring_stiffness", 9, "Leg Spring Stiffness", "kN/m", BaseType.FLOAT32, None),
+    ("stryd_cadence", 2, "Cadence", "RPM", BaseType.UINT8, 4),
+    ("stryd_ground_contact_time", 3, "Ground Time", "Milliseconds", BaseType.UINT16, 41),
+    ("stryd_vertical_oscillation", 4, "Vertical Oscillation", "Centimeters", BaseType.FLOAT32, 39),
+    ("stryd_air_power", 11, "Air Power", "Watts", BaseType.UINT8, None),
+    ("stryd_humidity", 15, "Stryd Humidity", "%", BaseType.UINT8, None),
+    ("stryd_temperature", 16, "Stryd Temperature", "c", BaseType.SINT8, 13),
+)
+
+
+def define_stryd(builder: FitFileBuilder, app_id: bytes) -> None:
+    developer = DeveloperDataIdMessage()
+    developer.application_id = app_id
+    developer.developer_data_index = 2
+    builder.add(developer)
+    for _, number, name, units, base, native in STRYD_FIELDS:
+        desc = FieldDescriptionMessage()
+        desc.developer_data_index = 2
+        desc.field_definition_number = number
+        desc.fit_base_type_id = base.value
+        desc.field_name = name
+        desc.units = units
+        desc.native_mesg_num = 20
+        if native is not None:
+            desc.native_field_num = native
+        builder.add(desc)
+
+
 def build_fit(
     rows: Sequence[FitRow],
     sport: Any = Sport.RUNNING,
@@ -54,6 +90,7 @@ def build_fit(
     manufacturer: int = Manufacturer.GARMIN.value,
     product: int | None = 4315,
     product_name: str | None = None,
+    stryd_app: bytes | None = None,
 ) -> bytes:
     builder = FitFileBuilder(auto_define=True, min_string_size=50)
     file_id = FileIdMessage()
@@ -93,8 +130,23 @@ def build_fit(
             for key, value in fields_for_step.items():
                 setattr(step, key, value)
             builder.add(step)
+    if stryd_app is not None:
+        define_stryd(builder, stryd_app)
     for row in rows:
         record = RecordMessage()
+        if stryd_app is not None:
+            for field, number, name, units, base, _ in STRYD_FIELDS:
+                if field in row:
+                    dev = DeveloperField(
+                        field_id=number,
+                        name=name,
+                        base_type=base,
+                        units=units,
+                        developer_data_index=2,
+                        growable=True,
+                    )
+                    dev.set_value(0, row[field])
+                    record.developer_fields.append(dev)
         record.timestamp = _millis(row["t"], start)
         for key, attribute in fields.items():
             if key in row:

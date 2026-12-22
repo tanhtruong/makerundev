@@ -8,88 +8,8 @@ import { AppProvider } from "@/app/provider";
 import { createAppRouter } from "@/app/router";
 import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
 import type { SettingsView } from "@/lib/api/model/settings-view.gen";
+import { detail, noSensors } from "@/testing/activity-detail";
 import { server } from "@/testing/server";
-
-const noSensors = {
-  cadence_spm: null,
-  cadence_rpm: null,
-  power_w: null,
-  ground_contact_time_ms: null,
-  vertical_oscillation_mm: null,
-  step_length_m: null,
-  vertical_ratio_percent: null,
-  ground_contact_balance_percent: null,
-  respiration_rate_breaths_per_min: null,
-  temperature_c: null,
-};
-
-function detail(overrides: Partial<ActivityDetail>): ActivityDetail {
-  return {
-    id: 7,
-    name: null,
-    filename: "ride.fit",
-    sport: "cycling",
-    device: null,
-    source_format: "fit",
-    start_time: "2026-03-01T07:00:00Z",
-    distance_m: 20000,
-    elapsed_s: 3600,
-    moving_s: 3600,
-    pace_s_per_km: 180,
-    speed_mps: 1000 / 180,
-    shows_speed: true,
-    avg_heart_rate_bpm: 140,
-    max_heart_rate_bpm: 160,
-    elevation_gain_m: 100,
-    trimp: 50,
-    external_source: null,
-    external_id: null,
-    strava_url: null,
-    garmin_url: null,
-    is_running: false,
-    settings_set: true,
-    body_mass_kg: 70,
-    counts_for_performance: false,
-    excluded_from_performance: false,
-    grade_adjusted_pace_s_per_km: 175,
-    aerobic_decoupling_percent: 3.2,
-    elevation_loss_m: null,
-    avg_cadence_spm: null,
-    max_cadence_spm: null,
-    avg_cadence_rpm: null,
-    max_cadence_rpm: null,
-    max_power_w: null,
-    avg_temperature_c: null,
-    avg_respiration_rate_breaths_per_min: null,
-    avg_power_w: 210,
-    avg_power_w_per_kg: 3,
-    estimated_power_w: 190,
-    estimated_power_w_per_kg: 2.71,
-    running_dynamics: {
-      vertical_ratio_percent: null,
-      ground_contact_balance_percent: null,
-      ground_contact_time_ms: null,
-      vertical_oscillation_mm: null,
-      step_length_m: null,
-    },
-    splits: [],
-    laps: [],
-    workout: null,
-    device_figures: null,
-    sensors: [],
-    pauses: [],
-    pause_markers: [],
-    best_efforts: [],
-    zones: [],
-    series_axis: "distance",
-    series: [],
-    series_bounds: { ...noSensors, pace_s_per_km: null, speed_mps: null, heart_rate_bpm: null, altitude_m: null },
-    pace_window_s: 30,
-    route: null,
-    route_shape: null,
-    ...overrides,
-  };
-}
 
 function settingsIn(timezone: string | null) {
   const view: SettingsView = {
@@ -447,6 +367,12 @@ describe("the activity page", () => {
           moving_s: index * 30,
           elapsed_s: index * 30,
           cadence_spm: 168 + index,
+          stryd_cadence_spm: 172 + index,
+          power_w: 220 + index,
+          stryd_power_w: 220 + index,
+          stryd_leg_spring_stiffness_kn_per_m: 10.25,
+          stryd_humidity_percent: 66,
+
           vertical_oscillation_mm: 80 + index,
           temperature_c: -2,
           pace_s_per_km: 240 + index * 3,
@@ -460,6 +386,11 @@ describe("the activity page", () => {
           speed_mps: { low: 1000 / 300, high: 1000 / 240 },
           heart_rate_bpm: { low: 130, high: 150 },
           cadence_spm: { low: 168, high: 188 },
+          stryd_cadence_spm: { low: 172, high: 192 },
+          power_w: { low: 220, high: 240 },
+          stryd_power_w: { low: 220, high: 240 },
+          stryd_leg_spring_stiffness_kn_per_m: { low: 10.25, high: 10.25 },
+          stryd_humidity_percent: { low: 66, high: 66 },
           vertical_oscillation_mm: { low: 80, high: 100 },
           temperature_c: { low: -2, high: -2 },
           altitude_m: null,
@@ -496,8 +427,15 @@ describe("the activity page", () => {
     expect(screen.getByTestId("cadence_spm-readout")).toHaveTextContent("171 steps/min");
     expect(screen.getByTestId("vertical_oscillation_mm-readout")).toHaveTextContent("8.3 cm");
     expect(screen.getByTestId("temperature_c-readout")).toHaveTextContent("-2.0 °C");
-    expect(screen.queryByRole("slider", { name: "Power over distance" })).toBeNull();
-    expect(screen.getAllByRole("slider")).toHaveLength(5);
+    expect(screen.getByRole("slider", { name: "Power over distance" })).toBeVisible();
+    expect(screen.getByRole("slider", { name: "Stryd power over distance" })).toHaveAttribute(
+      "aria-valuetext",
+      expect.stringContaining("223 W"),
+    );
+    expect(screen.getByTestId("stryd_cadence_spm-readout")).toHaveTextContent("175 steps/min");
+    expect(screen.getByTestId("stryd_leg_spring_stiffness_kn_per_m-readout")).toHaveTextContent("10.2 kN/m");
+    expect(screen.getByTestId("stryd_humidity_percent-readout")).toHaveTextContent("66%");
+    expect(screen.getAllByRole("slider")).toHaveLength(10);
     expect(screen.getByText("1 pause")).toBeVisible();
     expect(screen.getByRole("button", { name: "Temperature" })).toBeVisible();
 

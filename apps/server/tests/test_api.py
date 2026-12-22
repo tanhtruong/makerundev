@@ -235,6 +235,15 @@ def test_activity_detail_returns_what_the_activity_page_shows(tmp_path, make_fit
         "ground_contact_balance_percent": 49.8,
         "respiration_rate_breaths_per_min": 27.5,
         "temperature_c": -2.0,
+        "stryd_power_w": None,
+        "stryd_form_power_w": None,
+        "stryd_leg_spring_stiffness_kn_per_m": None,
+        "stryd_cadence_spm": None,
+        "stryd_ground_contact_time_ms": None,
+        "stryd_vertical_oscillation_mm": None,
+        "stryd_air_power_w": None,
+        "stryd_humidity_percent": None,
+        "stryd_temperature_c": None,
     }
     assert (series[-1]["distance_m"], series[-1]["elapsed_s"]) == (6000.0, 1500.0)
     assert detail["series_bounds"] == {
@@ -252,6 +261,15 @@ def test_activity_detail_returns_what_the_activity_page_shows(tmp_path, make_fit
         "ground_contact_balance_percent": {"low": 49.8, "high": 49.8},
         "respiration_rate_breaths_per_min": {"low": 27.5, "high": 27.5},
         "temperature_c": {"low": -2.0, "high": -2.0},
+        "stryd_power_w": None,
+        "stryd_form_power_w": None,
+        "stryd_leg_spring_stiffness_kn_per_m": None,
+        "stryd_cadence_spm": None,
+        "stryd_ground_contact_time_ms": None,
+        "stryd_vertical_oscillation_mm": None,
+        "stryd_air_power_w": None,
+        "stryd_humidity_percent": None,
+        "stryd_temperature_c": None,
     }
     shape = detail["route_shape"]
     assert (shape["width"], shape["height"]) == (0.0, pytest.approx(1000.0))

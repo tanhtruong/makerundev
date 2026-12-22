@@ -73,6 +73,15 @@ class SeriesRow:
     ground_contact_balance_percent: float | None
     respiration_rate_breaths_per_min: float | None
     temperature_c: float | None
+    stryd_power_w: float | None
+    stryd_form_power_w: float | None
+    stryd_leg_spring_stiffness_kn_per_m: float | None
+    stryd_cadence_spm: float | None
+    stryd_ground_contact_time_ms: float | None
+    stryd_vertical_oscillation_mm: float | None
+    stryd_air_power_w: float | None
+    stryd_humidity_percent: float | None
+    stryd_temperature_c: float | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +106,15 @@ class SeriesBounds:
     ground_contact_balance_percent: Bounds | None
     respiration_rate_breaths_per_min: Bounds | None
     temperature_c: Bounds | None
+    stryd_power_w: Bounds | None
+    stryd_form_power_w: Bounds | None
+    stryd_leg_spring_stiffness_kn_per_m: Bounds | None
+    stryd_cadence_spm: Bounds | None
+    stryd_ground_contact_time_ms: Bounds | None
+    stryd_vertical_oscillation_mm: Bounds | None
+    stryd_air_power_w: Bounds | None
+    stryd_humidity_percent: Bounds | None
+    stryd_temperature_c: Bounds | None
 
 
 SERIES_VALUES = tuple(field.name for field in dataclasses.fields(SeriesBounds))
@@ -188,6 +206,15 @@ def chart_frame(activity: Activity) -> pl.DataFrame:
         ground_contact_balance_percent=pl.col("ground_contact_balance"),
         respiration_rate_breaths_per_min=pl.col("respiration_rate"),
         temperature_c=pl.col("temperature"),
+        stryd_power_w=pl.col("stryd_power"),
+        stryd_form_power_w=pl.col("stryd_form_power"),
+        stryd_leg_spring_stiffness_kn_per_m=pl.col("stryd_leg_spring_stiffness"),
+        stryd_cadence_spm=pl.col("stryd_cadence"),
+        stryd_ground_contact_time_ms=pl.col("stryd_ground_contact_time"),
+        stryd_vertical_oscillation_mm=pl.col("stryd_vertical_oscillation"),
+        stryd_air_power_w=pl.col("stryd_air_power"),
+        stryd_humidity_percent=pl.col("stryd_humidity"),
+        stryd_temperature_c=pl.col("stryd_temperature"),
     )
 
 
@@ -265,7 +292,9 @@ def _fenced(name: str) -> pl.Expr:
 def series_bounds(frame: pl.DataFrame) -> SeriesBounds:
     return SeriesBounds(
         **{
-            name: _bounds(
+            name: None
+            if f"stryd_{name}" in frame and frame[name].equals(frame[f"stryd_{name}"])
+            else _bounds(
                 frame, _fenced(name) if name in {"speed_mps", "pace_s_per_km"} else pl.col(name)
             )
             for name in SERIES_VALUES

@@ -45,6 +45,8 @@ export type Metric =
   | "vertical_ratio"
   | "ground_contact_balance"
   | "respiration_rate"
+  | "leg_spring_stiffness"
+  | "humidity"
   | "temperature"
   | "cadence"
   | "cycling_cadence"
@@ -76,6 +78,8 @@ export const UNITS: Record<Metric, string | null> = {
   vertical_ratio: "%",
   ground_contact_balance: "%",
   respiration_rate: "breaths/min",
+  leg_spring_stiffness: "kN/m",
+  humidity: "%",
   temperature: "°C",
   cadence: "steps/min",
   cycling_cadence: "rpm",
@@ -108,6 +112,8 @@ const SUFFIXES: Record<Metric, string> = {
   vertical_ratio: "%",
   ground_contact_balance: "%",
   respiration_rate: " breaths/min",
+  leg_spring_stiffness: " kN/m",
+  humidity: "%",
   temperature: " °C",
   cadence: " steps/min",
   cycling_cadence: " rpm",
@@ -210,6 +216,8 @@ export const verticalRatio = oneDecimal;
 export const groundContactBalance = oneDecimal;
 export const respirationRate = oneDecimal;
 export const vdot = oneDecimal;
+export const legSpringStiffness = oneDecimal;
+export const humidity = wholeNumber;
 export const temperature = oneDecimal;
 export const trainingEffect = oneDecimal;
 
