@@ -1,4 +1,5 @@
 import itertools
+from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, NoReturn
@@ -7,6 +8,7 @@ import typer
 
 from makerundev import format
 from makerundev.analysis import analyse
+from makerundev.breakdown import RecordedRange, lap_ranges
 from makerundev.errors import ActivityFileError
 from makerundev.io import anonymize, load
 from makerundev.metrics import (
@@ -14,6 +16,7 @@ from makerundev.metrics import (
     BANISTER_MALE,
     BODY_MASS_RANGE_KG,
     DEFAULT_ZONE_THRESHOLDS,
+    Summary,
     ZoneModel,
     best_efforts,
     split_length_m,
@@ -21,7 +24,7 @@ from makerundev.metrics import (
     trimp,
     zone_boundaries_bpm,
 )
-from makerundev.model import Activity, Sport, seconds_per_km, speed_mps
+from makerundev.model import Activity, DeviceFigures, Lap, Sport, seconds_per_km, speed_mps
 
 app = typer.Typer(no_args_is_help=True, help="Analyse FIT, GPX and TCX activity files.")
 
@@ -53,7 +56,8 @@ Long = Annotated[
     typer.Option(
         "--long",
         "-l",
-        help="Also print grade-adjusted pace (est., Minetti et al. 2002), aerobic decoupling and, "
+        help="Also print recorded figures, grade-adjusted pace (est., Minetti et al. 2002), "
+        "aerobic decoupling and, "
         "with --body-mass, estimated power (est., van Dijk & van Megen 2017).",
     ),
 ]
@@ -77,7 +81,8 @@ def _pace_or_speed(sport: Sport, pace_s_per_km: float | None, units: format.Unit
 
 @app.command(
     help="Print distance, time, pace (speed for a ride), heart rate and climb for each file, "
-    "and with --long grade-adjusted pace, aerobic decoupling and, given --body-mass, "
+    "and with --long sensor and device figures, grade-adjusted pace, decoupling and, "
+    "given --body-mass, "
     "estimated power."
 )
 def summary(
@@ -111,11 +116,71 @@ def summary(
                 f"{format.pace(result.grade_adjusted_pace_s_per_km, units)}"
                 f"  aerobic decoupling {format.decoupling(analysis.aerobic_decoupling_percent)}"
             )
+            line += _readings(activity.sport, result)
+            if activity.device_figures is not None:
+                line += _device(activity.device_figures)
             if body_mass is not None:
                 line += f"  estimated power {_power(analysis.estimated_power_w, body_mass)}"
         typer.echo(line)
     if failed:
         raise typer.Exit(1)
+
+
+def _shown(label: str, value: float | None, display: Callable[[float], str]) -> str:
+    return "" if value is None else f"  {label} {display(value)}"
+
+
+def _readings(sport: Sport, summary: Summary) -> str:
+    line = _shown("descent", summary.elevation_loss_m, format.metres)
+    if sport.cadence_unit:
+        cadence = format.cycling_cadence if sport.cadence_unit == "rpm" else format.cadence
+        line += _shown("cadence", summary.avg_cadence, cadence)
+        line += _shown("max cadence", summary.max_cadence, cadence)
+    line += _shown("power", summary.avg_power, format.power)
+    line += _shown("max power", summary.max_power, format.power)
+    line += _shown("ground contact", summary.avg_ground_contact_time, format.ground_contact)
+    line += _shown(
+        "vertical oscillation", summary.avg_vertical_oscillation, format.vertical_oscillation
+    )
+    line += _shown("step length", summary.avg_step_length, format.step_length)
+    line += _shown("vertical ratio", summary.avg_vertical_ratio, format.vertical_ratio)
+    line += _shown(
+        "left contact balance", summary.avg_ground_contact_balance, format.ground_contact_balance
+    )
+    line += _shown("respiration", summary.avg_respiration_rate, format.respiration_rate)
+    line += _shown("temperature", summary.avg_temperature, format.temperature)
+    return line
+
+
+def _device(device: DeviceFigures) -> str:
+    readings = (
+        _shown("aerobic training effect", device.aerobic_training_effect, format.training_effect)
+        + _shown(
+            "anaerobic training effect", device.anaerobic_training_effect, format.training_effect
+        )
+        + _shown("exercise load", device.exercise_load, format.exercise_load)
+        + _shown("calories", device.calories_kcal, format.calories)
+    )
+    return f"  device {readings.lstrip()}" if readings else ""
+
+
+def _lap_readings(
+    sport: Sport, lap: Lap, recording: RecordedRange | None, units: format.Unit
+) -> str:
+    line = ""
+    if lap.intensity:
+        line += f"  intensity {lap.intensity}"
+    if lap.trigger:
+        line += f"  trigger {lap.trigger}"
+    if recording:
+        summary = recording.summary
+        line += _shown("heart rate", summary.avg_heart_rate, format.heart_rate)
+        line += _shown("climb", summary.elevation_gain_m, format.metres)
+        line += _readings(sport, summary)
+        if summary.grade_adjusted_pace_s_per_km is not None:
+            adjusted = format.pace(summary.grade_adjusted_pace_s_per_km, units)
+            line += f"  grade-adjusted pace est. {adjusted}"
+    return line
 
 
 def _power(watts: float | None, body_mass_kg: float) -> str:
@@ -165,7 +230,7 @@ def splits_command(file: File, units: Units = format.Unit.KM) -> None:
 
 @app.command(
     help="Print the distance, elapsed time and pace (speed for a ride) "
-    "of each lap the watch recorded."
+    "of each lap, with recorded intensity, trigger and readings."
 )
 def laps(file: File, units: Units = format.Unit.KM) -> None:
     activity = _load(file)
@@ -174,15 +239,17 @@ def laps(file: File, units: Units = format.Unit.KM) -> None:
             format.distance(lap.distance_m, units),
             format.duration(lap.elapsed_s),
             _pace_or_speed(activity.sport, lap.pace_s_per_km, units),
+            _lap_readings(activity.sport, lap, recording, units),
         )
-        for lap in activity.laps
+        for lap, recording in lap_ranges(activity)
     ]
-    distance_width = max((len(distance) for distance, _, _ in rows), default=0)
-    time_width = max((len(time) for _, time, _ in rows), default=0)
+    distance_width = max((len(distance) for distance, _, _, _ in rows), default=0)
+    time_width = max((len(time) for _, time, _, _ in rows), default=0)
     digits = max(2, len(str(len(rows))))
-    for number, (distance, time, pace) in enumerate(rows, start=1):
+    for number, (distance, time, pace, readings) in enumerate(rows, start=1):
         typer.echo(
-            f"{number:>{digits}}  {distance:>{distance_width}}  {time:>{time_width}}  {pace}"
+            f"{number:>{digits}}  {distance:>{distance_width}}  {time:>{time_width}}  "
+            f"{pace}{readings}"
         )
 
 

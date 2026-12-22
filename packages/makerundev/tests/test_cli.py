@@ -3,7 +3,7 @@ from pathlib import Path
 
 import polars as pl
 import pytest
-from fit_tool.profile.profile_type import Sport
+from fit_tool.profile.profile_type import Intensity, LapTrigger, Sport
 from makerundev.cli import app
 from makerundev.io import load
 from makerundev.model import STREAM_SCHEMA
@@ -266,7 +266,7 @@ def test_summary_prints_each_readable_file_and_long_adds_gap_decoupling_and_esti
     assert long.exit_code == 0
     assert long.output.splitlines() == [
         "hill.fit  2026-03-01 07:00 UTC  Run  3.00 km  15:00  5:00 /km  144 bpm  300 m"
-        "  grade-adjusted pace est. 3:01 /km  aerobic decoupling +4.8%",
+        "  grade-adjusted pace est. 3:01 /km  aerobic decoupling +4.8%  descent 0 m",
         "bare.fit  2026-03-01 07:00 UTC  Run  2.50 km  10:25  4:10 /km  -  -"
         "  grade-adjusted pace est. -  aerobic decoupling -",
     ]
@@ -277,12 +277,12 @@ def test_summary_prints_each_readable_file_and_long_adds_gap_decoupling_and_esti
     assert default.stderr == f"{broken}: unsupported file: expected FIT, GPX or TCX\n"
     assert miles.output.splitlines() == [
         "hill.fit  2026-03-01 07:00 UTC  Run  1.86 mi  15:00  8:03 /mi  144 bpm  300 m"
-        "  grade-adjusted pace est. 4:51 /mi  aerobic decoupling +4.8%",
+        "  grade-adjusted pace est. 4:51 /mi  aerobic decoupling +4.8%  descent 0 m",
     ]
     assert power.exit_code == 0
     assert power.output.splitlines() == [
         "hill.fit  2026-03-01 07:00 UTC  Run  3.00 km  15:00  5:00 /km  144 bpm  300 m"
-        "  grade-adjusted pace est. 3:01 /km  aerobic decoupling +4.8%"
+        "  grade-adjusted pace est. 3:01 /km  aerobic decoupling +4.8%  descent 0 m"
         "  estimated power 365 W 5.21 W/kg",
         "bare.fit  2026-03-01 07:00 UTC  Run  2.50 km  10:25  4:10 /km  -  -"
         "  grade-adjusted pace est. -  aerobic decoupling -"
@@ -361,3 +361,107 @@ def test_anonymize_writes_a_shifted_copy_and_never_overwrites_a_file(tmp_path):
     assert written != source.read_bytes()
     assert onto_itself.exit_code != 0
     assert output.read_bytes() == written
+
+
+def test_summary_and_each_lap_print_recorded_figures_at_glossary_precision(tmp_path, make_fit):
+    path = tmp_path / "track.fit"
+    rows = [
+        dict(
+            t=i,
+            distance=4 * i,
+            hr=160 if i < 100 else 125,
+            altitude=20 - i * 0.1,
+            cadence=90 if i < 100 else 80,
+            power=300 if i < 100 else 200,
+            temperature=0,
+            stance_time=212,
+            vertical_oscillation=84,
+            step_length=1240,
+            vertical_ratio=6.78,
+            stance_time_balance=49.32,
+            enhanced_respiration_rate=24.36,
+        )
+        for i in range(201)
+    ]
+    path.write_bytes(
+        make_fit(
+            rows,
+            laps=[
+                dict(
+                    t=0,
+                    elapsed=100,
+                    distance=400,
+                    trigger=LapTrigger.DISTANCE,
+                    intensity=Intensity.ACTIVE,
+                ),
+                dict(
+                    t=100,
+                    elapsed=100,
+                    distance=400,
+                    trigger=LapTrigger.TIME,
+                    intensity=Intensity.RECOVERY,
+                ),
+            ],
+            session_fields={
+                "total_training_effect": 2.5,
+                "total_anaerobic_training_effect": 0,
+                "total_calories": 180,
+                "training_load_peak": 67.24,
+            },
+        )
+    )
+    summary = CliRunner().invoke(app, ["summary", "--long", str(path)])
+    laps = CliRunner().invoke(app, ["laps", str(path)])
+    assert summary.exit_code == laps.exit_code == 0
+    assert "descent 20 m  cadence 170 steps/min  max cadence 180 steps/min" in summary.output
+    assert "power 250 W  max power 300 W" in summary.output
+    assert "device aerobic training effect 2.5  anaerobic training effect 0.0" in summary.output
+    assert "exercise load 67  calories 180 kcal" in summary.output
+    work, recovery = laps.output.splitlines()
+    assert "grade-adjusted pace est. 4:47 /km" in work
+    miles = CliRunner().invoke(app, ["laps", "--units", "mi", str(path)])
+    assert miles.exit_code == 0
+    assert miles.output.count("grade-adjusted pace est. 7:42 /mi") == 2
+    assert "intensity active  trigger distance  heart rate 160 bpm  climb 0 m  descent 10 m" in work
+    assert (
+        "intensity recovery  trigger time  heart rate 125 bpm  climb 0 m  descent 10 m" in recovery
+    )
+    assert "cadence 180 steps/min  max cadence 180 steps/min  power 300 W  max power 300 W" in work
+    assert (
+        "cadence 160 steps/min  max cadence 160 steps/min  power 200 W  max power 200 W" in recovery
+    )
+    for line in (summary.output, work, recovery):
+        assert "ground contact 212 ms  vertical oscillation 8.4 cm  step length 1.24 m" in line
+        assert "vertical ratio 6.8%  left contact balance 49.3%" in line
+        assert "respiration 24.4 breaths/min  temperature 0.0 °C" in line
+
+
+def test_a_ride_prints_pedal_cadence_and_leaves_out_unrecorded_figures(tmp_path, make_fit):
+    path = tmp_path / "bike.fit"
+    path.write_bytes(
+        make_fit(
+            [dict(t=i, distance=i * 7, cadence=82) for i in range(101)],
+            sport=Sport.CYCLING,
+            laps=[dict(t=0, elapsed=100, distance=700)],
+        )
+    )
+    for command in (["summary", "--long"], ["laps"]):
+        result = CliRunner().invoke(app, [*command, str(path)])
+        assert result.exit_code == 0
+        assert "cadence 82 rpm  max cadence 82 rpm" in result.output
+        assert "25.2 km/h" in result.output
+        assert "power" not in result.output
+        assert "trigger" not in result.output
+        assert "respiration" not in result.output
+
+
+def test_device_attribution_survives_when_only_calories_were_recorded(tmp_path, make_fit):
+    path = tmp_path / "short.fit"
+    path.write_bytes(
+        make_fit(
+            [dict(t=0, distance=0), dict(t=1, distance=4)], session_fields={"total_calories": 5}
+        )
+    )
+    long = CliRunner().invoke(app, ["summary", "--long", str(path)])
+    assert long.exit_code == 0
+    assert long.output.rstrip().endswith("device calories 5 kcal")
