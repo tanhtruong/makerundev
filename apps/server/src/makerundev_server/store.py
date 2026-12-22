@@ -3,12 +3,13 @@ import hashlib
 import json
 import threading
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from makerundev import Activity, Lap, load
-from makerundev.io import unzip
+from makerundev.io import ZipEntry, unzip
 from makerundev.metrics import ZoneModel, summarize
 from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
@@ -64,44 +65,52 @@ class Store:
         with self.writing:
             return self.facts.catch_up(self.engine, self.athlete_settings())
 
-    def import_file(
+    def import_file(self, filename: str, data: bytes) -> ImportResult:
+        entry = unzip(data)
+        return self.import_files([entry or ZipEntry(filename, data)])[0]
+
+    def import_files(
         self,
-        filename: str,
-        data: bytes,
+        files: Sequence[ZipEntry],
         name: str | None = None,
         check: Callable[[Session], object] | None = None,
-        tag: Callable[[ActivityRow], object] | None = None,
-    ) -> ImportResult:
-        entry = unzip(data)
-        if entry is not None:
-            filename, data = entry
-        digest = hashlib.sha256(data).hexdigest()
-        with self.writing, Session(self.engine) as session:
+        tag: Callable[[Sequence[ActivityRow]], object] | None = None,
+    ) -> list[ImportResult]:
+        with self.writing, Session(self.engine) as session, ExitStack() as rollback:
             if check is not None:
                 check(session)
-            existing = session.scalar(select(ActivityRow).where(ActivityRow.sha256 == digest))
-            if existing is not None:
-                if tag is not None:
-                    tag(existing)
-                    session.commit()
-                return ImportResult(existing.id, created=False)
-            activity = load(data)
-            basename = Path(filename).name[:255] or "upload"
-            distance_m = summarize(activity).distance_m
-            synced = synced_match(session, basename, activity.start_time, distance_m)
-            replaced = synced.storage_key if synced is not None else None
-            row = synced if synced is not None else ActivityRow()
-            row.sha256 = digest
-            row.storage_key = digest
-            row.filename = basename
-            row.name = row.name or activity_name(name) or activity_name(activity.name)
+            replaced = []
+            results = []
+            rows = []
+            for filename, data in files:
+                digest = hashlib.sha256(data).hexdigest()
+                existing = session.scalar(select(ActivityRow).where(ActivityRow.sha256 == digest))
+                if existing is not None:
+                    rows.append(existing)
+                    results.append(ImportResult(existing.id, created=False))
+                    continue
+                activity = load(data)
+                basename = Path(filename).name[:255] or "upload"
+                distance_m = summarize(activity).distance_m
+                synced = synced_match(session, basename, activity.start_time, distance_m)
+                if synced is not None:
+                    replaced.append(synced.storage_key)
+                row = synced if synced is not None else ActivityRow()
+                row.sha256 = digest
+                row.storage_key = digest
+                row.filename = basename
+                row.name = row.name or activity_name(name) or activity_name(activity.name)
+                rows.append(row)
+                rollback.callback(self.facts.remove, digest)
+                self.facts.write(session, row, activity, data, _settings(session))
+                results.append(ImportResult(row.id, created=True))
             if tag is not None:
-                tag(row)
-            self.facts.write(session, row, activity, data, _settings(session))
+                tag(rows)
             session.commit()
-            if replaced is not None:
-                self.facts.remove(replaced)
-            return ImportResult(row.id, created=True)
+            rollback.pop_all()
+            for key in replaced:
+                self.facts.remove(key)
+            return results
 
     def list(self) -> list[ActivityRow]:
         with Session(self.engine) as session:

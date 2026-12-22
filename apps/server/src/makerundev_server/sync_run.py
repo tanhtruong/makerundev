@@ -53,7 +53,10 @@ class Provider[Row: SyncState](Protocol):
 
 
 class SyncRun[Row: SyncState]:
-    def __init__(self, provider: Provider[Row]) -> None:
+    def __init__(
+        self, provider: Provider[Row], before: Callable[[Token], None] | None = None
+    ) -> None:
+        self.before = before
         self.provider = provider
         self.state = provider.state
 
@@ -61,6 +64,8 @@ class SyncRun[Row: SyncState]:
         outcome: Outcome = "failed"
         resume_at = None
         try:
+            if self.before is not None:
+                self.before(self.access_token)
             self._newer()
             self._backfill()
             self.provider.finish(self.access_token)

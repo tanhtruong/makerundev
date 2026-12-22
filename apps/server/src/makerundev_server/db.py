@@ -66,7 +66,6 @@ class ActivityRow(Base):
     __table_args__ = (
         UniqueConstraint("storage_key", name="uq_activities_storage_key"),
         UniqueConstraint("external_source", "external_id", name="uq_activities_external"),
-        UniqueConstraint("garmin_id", name="uq_activities_garmin_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -74,7 +73,7 @@ class ActivityRow(Base):
     storage_key: Mapped[str] = mapped_column(String(64))
     external_source: Mapped[str | None] = mapped_column(String(16))
     external_id: Mapped[str | None] = mapped_column(String(32))
-    garmin_id: Mapped[str | None] = mapped_column(String(32))
+    garmin_id: Mapped[str | None] = mapped_column(String(32), index=True)
     filename: Mapped[str] = mapped_column(String(255))
     name: Mapped[str | None] = mapped_column(String(NAME_LENGTH))
     source_format: Mapped[SourceFormat] = mapped_column(String(8))

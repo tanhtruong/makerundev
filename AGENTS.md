@@ -20,14 +20,14 @@ Open source running analytics: a Python library and CLI (`packages/makerundev`) 
 - Parsers map each format onto `STREAM_SCHEMA` in `makerundev/model.py`; metrics read only that stream and never branch on source format.
 - Canonical units: UTC timestamps, degrees, metres, m/s, bpm, steps/min (both feet), watts, °C; ground contact time in ms, vertical oscillation in mm.
 - FIT parsing uses `fitdecode`, never Garmin's SDK (licence, ADR 2).
-- Untrusted XML is parsed with `defusedxml` only. Gzip and ZIP input is size-capped, and a ZIP must hold exactly one activity file.
+- Untrusted XML is parsed with `defusedxml` only. Gzip and ZIP input is size-capped, and ordinary uploads and `load()` require one activity per ZIP. Garmin sync alone accepts several, under one shared size limit.
 - The web app is a React single-page app in `apps/web` (ADR 8): Bulletproof React structure enforced by ESLint, orval-generated client from `apps/server/openapi.json`, built into `apps/server/src/makerundev_server/web/` (`docs/frontend.md`). No CDN assets, and `make check` stays Python-only.
 - Every `/api` route follows `docs/api.md`: a Pydantic response model, a camelCase operation id, one tag per front-end feature, units in field names, `{items, total}` lists.
 - The library must not depend on the server's stack.
 - Stored facts (summary, TRIMP, laps, best efforts) and stored streams are written only by `makerundev_server/facts.py`; reads never write, and old rows catch up at start-up. A change to what a parser reads (a stream column, a model field, a unit, a mapping) bumps `PARSER_VERSION`, and each row behind it is re-read from its original (ADR 13); a change to how a fact is computed from the stream bumps `FACTS_VERSION` only (ADR 10). Neither ships a clearing migration.
 - Strava: the stream mapping is library code with no HTTP (`makerundev/io/strava.py`); OAuth, the HTTP client (`httpx2`) and the sync live in the server (ADR 6).
 - Map: off until the owner picks a tile source in settings; the browser fetches tiles straight from the provider, the app proxies nothing, and the route shape stays the fallback (ADR 9). A local `.pmtiles` file is served as-is from `/tiles/{name}`, only for a name in the data directory's listing, and drawn with the bundled Protomaps style, sprites and font.
-- Garmin: the owner pastes their own Personal API key; the token, search and download calls live in the server on `httpx2`. A downloaded ZIP is unwrapped and imported as an ordinary file row (ADR 7), which keeps its Garmin activity id in its own column, apart from Strava's `external_id`, and its listing entry on disk (ADR 11).
+- Garmin: the owner pastes their own Personal API key; the token, search and download calls live in the server on `httpx2`. Each distinct activity inside a downloaded ZIP is imported as an ordinary file row (ADR 7), which keeps its Garmin activity id in its own column, apart from Strava's `external_id`, and its listing entry on disk (ADR 11).
 
 ## Changelog
 

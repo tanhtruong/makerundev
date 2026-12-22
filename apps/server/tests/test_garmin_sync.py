@@ -6,6 +6,7 @@ import sqlite3
 
 import httpx2
 import pytest
+from fit_tool.profile.profile_type import Sport
 from garmin_fake import FakeGarmin, app_with, listing, run_start, save_key, sync
 from makerundev_server import garmin
 from makerundev_server.garmin import Token
@@ -330,7 +331,7 @@ def test_activities_that_cannot_be_imported_are_listed_and_not_downloaded_again(
     fake.listed.append({k: v for k, v in listing(2, 2).items() if k != "startTimeGMT"})
     fake.listed.append(listing(3, 3, manualActivity=True))
     fake.run(4, 4)
-    fake.files["4"] = make_zip(("swim.fit", fake.fit(4)), ("bike.fit", fake.fit(6)))
+    fake.files["4"] = make_zip(("notes.txt", b"no activity"))
     fake.run(5, 5)
     fake.files["5"] = fake.fit(5)
     fake.listed.append(listing(6, 6) | {"activityId": "../6"})
@@ -343,7 +344,7 @@ def test_activities_that_cannot_be_imported_are_listed_and_not_downloaded_again(
     assert fake.downloads == ["5", "4", "1"]
     assert [(item["id"], item["reason"]) for item in store.garmin.connection().skipped] == [
         ("3", "a manual entry, with no file"),
-        ("4", "ZIP holds more than one activity file; extract it and import the files"),
+        ("4", "ZIP holds no FIT, GPX or TCX file"),
         ("5", "Garmin did not send a ZIP"),
     ]
     assert [a["filename"] for a in client.get("/api/activities").json()["items"]] == [
@@ -382,3 +383,118 @@ def test_retry_after_is_read_as_seconds_or_as_a_date():
     assert garmin.retry_at("9" * 30, now) is None
     assert garmin.retry_at("soon", now) is None
     assert garmin.retry_at(None, now) is None
+
+
+def test_a_multisport_download_imports_each_distinct_leg_under_one_garmin_id(
+    tmp_path, make_fit, make_zip
+):
+    fake = FakeGarmin(make_fit, make_zip)
+    fake.run(7, 1, isParent=True, activityName="Brick")
+    ride = make_fit(
+        [dict(t=0, distance=0), dict(t=600, distance=3000)], sport=Sport.CYCLING, start=run_start(1)
+    )
+    run = fake.fit(1, minute=11)
+    archive = make_zip(
+        ("notes.txt", b"ignored"), ("ride.fit", ride), ("subdir/72.fit", run), ("copy.fit", run)
+    )
+    fake.files["7"] = archive
+    client, store = app_with(tmp_path, fake)
+    save_key(client)
+    upload(client, "first.fit", ride)
+    assert sync(store, fake) == "up_to_date"
+    assert fake.downloads == ["7"]
+    assert store.garmin.connection().skipped == []
+    assert store.garmin.connection().imported == 1
+    assert [(row.sport, row.filename, row.garmin_id) for row in store.list()] == [
+        ("running", "garmin-7.fit", "7"),
+        ("cycling", "first.fit", "7"),
+    ]
+    for row in store.list():
+        detail = client.get(f"/api/activities/{row.id}").json()
+        assert detail["garmin_url"] == "https://connect.garmin.com/modern/activity/7"
+    assert kept_entry(tmp_path, "7") == fake.listed[0]
+    assert {file.read_bytes() for file in (tmp_path / "originals").iterdir()} == {ride, run}
+    with sqlite3.connect(tmp_path / "makerundev.db") as db:
+        db.execute("UPDATE garmin_connection SET backfill_done=0, backfill_before=NULL")
+    assert sync(store, fake) == "up_to_date"
+    assert fake.downloads == ["7"]
+    assert len(store.list()) == 2
+    assert (
+        client.post("/api/activities", files=[("files", ("brick.zip", archive))])
+        .json()["results"][0]["error"]
+        .startswith("ZIP holds more than one")
+    )
+
+
+@pytest.mark.parametrize(
+    ("leg", "reason"),
+    [
+        (("run.gpx", b"<gpx><broken>"), "unreadable XML"),
+        (("run.FIT", b"truncated"), "unreadable activity"),
+    ],
+)
+def test_a_broken_second_leg_leaves_no_first_leg_or_link(tmp_path, make_fit, make_zip, leg, reason):
+    fake = FakeGarmin(make_fit, make_zip)
+    fake.run(8, 2)
+    fake.files["8"] = make_zip(("ride.fit", fake.fit(2)), leg)
+    client, store = app_with(tmp_path, fake)
+    save_key(client)
+    assert sync(store, fake) == "up_to_date"
+    assert store.list() == []
+    assert reason in store.garmin.connection().skipped[0]["reason"]
+    assert list((tmp_path / "originals").iterdir()) == []
+    assert list((tmp_path / "streams").iterdir()) == []
+    assert kept_entry(tmp_path, "8") is None
+
+
+def test_an_old_multisport_skip_retries_without_restarting_history(tmp_path, make_fit, make_zip):
+    fake = FakeGarmin(make_fit, make_zip)
+    fake.run(9, 3)
+    client, store = app_with(tmp_path, fake)
+    save_key(client)
+    assert sync(store, fake) == "up_to_date"
+    store.garmin_state.skip(
+        "7",
+        "Brick",
+        run_start(1),
+        "ZIP holds more than one activity file; extract it and import the files",
+        "newer",
+    )
+    fake.run(7, 1, isParent=True, activityName="Brick")
+    fake.files["7"] = make_zip(("leg1.fit", fake.fit(1)), ("leg2.fit", fake.fit(1, minute=25)))
+    fake.throttle_after = fake.data_requests + 1
+    assert sync(store, fake) == "paused"
+    assert store.garmin.connection().skipped[0]["id"] == "7"
+    fake.throttle_after = None
+    assert sync(store, fake) == "up_to_date"
+    assert store.garmin.connection().skipped == []
+    assert sync(store, fake) == "up_to_date"
+    assert fake.downloads == ["9", "7"]
+    assert [row.garmin_id for row in store.list()] == ["9", "7", "7"]
+    assert store.garmin.connection().newest_synced == run_start(3)
+
+
+@pytest.mark.parametrize("resume", [True, False])
+def test_a_multisport_retry_runs_once_before_new_skips_push_it_out(
+    tmp_path, make_fit, make_zip, resume
+):
+    fake = FakeGarmin(make_fit, make_zip)
+    fake.run(7, 1, isParent=True)
+    fake.files["7"] = make_zip(("first.fit", fake.fit(1)), ("second.fit", fake.fit(1, minute=25)))
+    client, store = app_with(tmp_path, fake)
+    save_key(client)
+    store.garmin_state.skip(
+        "7",
+        "Brick",
+        run_start(1),
+        "ZIP holds more than one activity file; extract it and import the files",
+        "backfill",
+    )
+    if not resume:
+        with sqlite3.connect(tmp_path / "makerundev.db") as db:
+            db.execute("UPDATE garmin_connection SET backfill_done=1")
+        fake.listed.extend(listing(100 + i, 2, minute=i, manualActivity=True) for i in range(50))
+    assert sync(store, fake) == "up_to_date"
+    assert fake.downloads == ["7"]
+    row = store.garmin.connection()
+    assert (row.imported, row.matched) == (1, 0)

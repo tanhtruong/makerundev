@@ -54,6 +54,7 @@ __all__ = [
     "anonymize",
     "load",
     "unzip",
+    "unzip_activities",
 ]
 
 
@@ -93,12 +94,23 @@ def _unwrap(data: bytes) -> bytes:
 
 
 def unzip(data: bytes) -> ZipEntry | None:
+    entries = unzip_activities(data, check_suffixes=False)
+    if entries is None:
+        return None
+    if len(entries) > 1:
+        raise ActivityFileError(
+            "ZIP holds more than one activity file; extract it and import the files"
+        )
+    return entries[0]
+
+
+def unzip_activities(data: bytes, *, check_suffixes: bool = True) -> list[ZipEntry] | None:
     if data[:4] != _ZIP_LOCAL_HEADER:
         return None
     _check_zip_directory(data)
     try:
         with zipfile.ZipFile(BytesIO(data)) as archive:
-            info, content = _only_activity(archive)
+            return _activities(archive, check_suffixes)
     except ActivityFileError:
         raise
     except (
@@ -110,7 +122,6 @@ def unzip(data: bytes) -> ZipEntry | None:
         OSError,
     ) as error:
         raise ActivityFileError(f"corrupt ZIP data: {error}") from error
-    return ZipEntry(PurePosixPath(info.filename.replace("\\", "/")).name, content)
 
 
 def _check_zip_directory(data: bytes) -> None:
@@ -128,7 +139,7 @@ def _check_zip_directory(data: bytes) -> None:
         )
 
 
-def _only_activity(archive: zipfile.ZipFile) -> tuple[zipfile.ZipInfo, bytes]:
+def _activities(archive: zipfile.ZipFile, check_suffixes: bool) -> list[ZipEntry]:
     files = [info for info in archive.infolist() if not info.is_dir()]
     if len(files) > MAX_ZIP_FILES:
         raise ActivityFileError(f"ZIP holds more than {MAX_ZIP_FILES} files")
@@ -145,14 +156,18 @@ def _only_activity(archive: zipfile.ZipFile) -> tuple[zipfile.ZipInfo, bytes]:
         content = _read_entry(archive, info, budget)
         budget -= len(content)
         if _is_activity(content):
-            activities.append((info, content))
+            activities.append(
+                ZipEntry(PurePosixPath(info.filename.replace("\\", "/")).name, content)
+            )
+        elif check_suffixes and PurePosixPath(info.filename).suffix.lower() in {
+            ".fit",
+            ".gpx",
+            ".tcx",
+        }:
+            raise ActivityFileError("ZIP contains an unreadable activity file")
     if not activities:
         raise ActivityFileError("ZIP holds no FIT, GPX or TCX file")
-    if len(activities) > 1:
-        raise ActivityFileError(
-            "ZIP holds more than one activity file; extract it and import the files"
-        )
-    return activities[0]
+    return activities
 
 
 def _read_entry(archive: zipfile.ZipFile, info: zipfile.ZipInfo, budget: int) -> bytes:
