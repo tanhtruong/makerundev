@@ -1,5 +1,11 @@
 from fastapi.testclient import TestClient
-from fit_tool.profile.profile_type import EventType, Intensity, LapTrigger
+from fit_tool.profile.profile_type import (
+    BatteryStatus,
+    EventType,
+    Intensity,
+    LapTrigger,
+    SourceType,
+)
 from makerundev_server import create_app
 
 
@@ -35,3 +41,42 @@ def test_timer_stops_and_lap_kinds_survive_import_without_changing_moving_time(t
         ("time", "rest"),
         ("distance", "active"),
     ]
+
+
+def test_external_sensor_keeps_its_last_battery_without_watch_or_identifiers(tmp_path, make_fit):
+    strap = {
+        "device_index": 3,
+        "source_type": SourceType.ANTPLUS,
+        "device_type": 120,
+        "manufacturer": 1,
+        "product_name": "HRM",
+        "product": 55555,
+        "serial_number": 12345,
+        "ant_device_number": 991,
+    }
+    devices = [
+        {"device_index": 0, "source_type": SourceType.LOCAL, "manufacturer": 1, "product": 4315},
+        {"device_index": 2, "source_type": SourceType.LOCAL, "manufacturer": 1, "product": 3107},
+        strap | {"battery_status": BatteryStatus.GOOD},
+        {"device_index": 3, "battery_status": BatteryStatus.LOW},
+        {"device_index": 3, "manufacturer": 1},
+        {"device_index": 3, "product_name": "HRM"},
+    ]
+    detail = recorded(tmp_path, make_fit([{"t": 0}, {"t": 1}], devices=devices))
+    assert detail["device"] == "Garmin FR965"
+    assert detail["sensors"] == [{"kind": "heart_rate", "name": "Garmin HRM", "battery": "low"}]
+
+
+def test_battery_reports_before_identification_belong_only_to_connected_sensors(tmp_path, make_fit):
+    devices = [
+        {"device_index": 1, "battery_status": BatteryStatus.GOOD},
+        {"device_index": 2, "battery_status": BatteryStatus.LOW},
+        {
+            "device_index": 2,
+            "source_type": SourceType.BLUETOOTH_LOW_ENERGY,
+            "device_type": 6,
+            "manufacturer": 1,
+        },
+    ]
+    detail = recorded(tmp_path, make_fit([{"t": 0}], devices=devices))
+    assert detail["sensors"] == [{"kind": "footpod", "name": "Garmin", "battery": "low"}]

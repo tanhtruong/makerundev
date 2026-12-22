@@ -47,6 +47,7 @@ def test_streams_are_mapped_onto_the_record_stream_in_canonical_units():
 
     assert activity.source_format == "strava"
     assert activity.pauses == ()
+    assert activity.sensors == ()
     assert activity.name == "Morning Run"
     assert activity.sport is Sport.RUNNING
     assert activity.start_time == START

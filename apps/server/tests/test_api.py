@@ -184,6 +184,7 @@ def test_activity_detail_returns_what_the_activity_page_shows(tmp_path, make_fit
         (pytest.approx(1000.0), pytest.approx(250.0))
     ] * 6
     assert detail["laps"] == []
+    assert detail["sensors"] == []
     efforts = {
         e["distance_m"]: (e["elapsed_s"], e["pace_s_per_km"], e["speed_mps"])
         for e in detail["best_efforts"]

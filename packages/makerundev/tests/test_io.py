@@ -106,6 +106,7 @@ def test_fit_device_is_named_in_its_usual_case(
     ("manufacturer", "product", "product_name", "device"),
     [
         (1, 65000, None, "Garmin 65000"),
+        (1, 65000, "Forerunner", "Garmin Forerunner"),
         (294, None, "PACE 3", "COROS PACE 3"),
         (87, 3, None, "nielsen_kellerman 3"),
         (5000, 7, None, "5000 7"),
@@ -195,6 +196,7 @@ def test_gpx_track_gets_distance_and_speed_from_positions():
 
     assert activity.source_format == "gpx"
     assert activity.pauses == ()
+    assert activity.sensors == ()
     assert activity.name == "Morning Run"
     assert activity.laps == ()
     assert activity.sport is Sport.RUNNING
@@ -228,6 +230,7 @@ def test_tcx_trackpoints_are_read_with_extensions():
     activity = load(FIXTURES / "run.tcx")
 
     assert activity.source_format == "tcx"
+    assert activity.sensors == ()
     assert activity.sport is Sport.RUNNING
     assert activity.start_time == START
     assert activity.records["distance"].to_list() == [0.0, 95.0, 190.0]

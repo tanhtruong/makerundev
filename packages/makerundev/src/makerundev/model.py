@@ -80,6 +80,13 @@ class LapIntensity(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class Sensor:
+    kind: str
+    name: str | None
+    battery: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class Pause:
     start_time: dt.datetime
     end_time: dt.datetime
@@ -114,6 +121,7 @@ class Activity:
     laps: tuple[Lap, ...] = ()
     name: str | None = None
     pauses: tuple[Pause, ...] = ()
+    sensors: tuple[Sensor, ...] = ()
 
     @classmethod
     def from_rows(
@@ -126,6 +134,7 @@ class Activity:
         laps: Iterable[Lap] = (),
         name: str | None = None,
         pauses: tuple[Pause, ...] = (),
+        sensors: tuple[Sensor, ...] = (),
     ) -> "Activity":
         records = normalize_records(rows)
         first: dt.datetime = records["timestamp"][0]
@@ -137,6 +146,7 @@ class Activity:
             device=device,
             laps=tuple(sorted(laps, key=lambda lap: lap.start_time)),
             name=name,
+            sensors=sensors,
             pauses=pauses,
         )
 

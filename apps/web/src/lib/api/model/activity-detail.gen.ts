@@ -11,6 +11,7 @@ import type { Pause } from "./pause.gen";
 import type { RoutePoint } from "./route-point.gen";
 import type { RouteShape } from "./route-shape.gen";
 import type { RunningDynamics } from "./running-dynamics.gen";
+import type { Sensor } from "./sensor.gen";
 import type { SeriesBounds } from "./series-bounds.gen";
 import type { SeriesRow } from "./series-row.gen";
 import type { Split } from "./split.gen";
@@ -53,6 +54,7 @@ export interface ActivityDetail {
   running_dynamics: RunningDynamics;
   splits: Split[];
   laps: Lap[];
+  sensors: Sensor[];
   pauses: Pause[];
   best_efforts: BestEffort[];
   zones: Zone[];
