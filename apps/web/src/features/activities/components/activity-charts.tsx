@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { useMemo } from "react";
-import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
+import { useMemo, useState, useEffect } from "react";
+import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { MetricTerm } from "@/components/metric-term";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import { useSelection } from "@/features/activities/hooks/use-selection";
+import { ChartSelection } from "@/features/activities/components/chart-selection";
 import { CHARTS, type Metric } from "@/features/activities/utils/chart-metrics";
 import { useChartCursor } from "@/hooks/use-chart-cursor";
 import { useElementWidth } from "@/hooks/use-element-width";
@@ -131,6 +133,24 @@ function Arrow({ cx, cy, fill, up }: { cx?: number; cy?: number; fill?: string; 
 }
 
 export function ActivityCharts({ activity, className }: { activity: ActivityDetail; className?: string | undefined }) {
+  const selection = useSelection(activity);
+  const { view, active } = selection;
+  const plotted = view
+    ? { ...activity, ...view, distance_m: view.figures.distance_m, moving_s: view.figures.moving_s }
+    : activity;
+  return (
+    <div className={cn("min-w-0", className)}>
+      {active && <ChartSelection activity={activity} selection={selection} />}
+      <Plots
+        key={`${activity.id}-${view?.series[0]?.elapsed_s}-${view?.series.at(-1)?.elapsed_s}-${plotted.series_axis}`}
+        activity={plotted}
+        selection={selection}
+      />
+    </div>
+  );
+}
+
+function Plots({ activity, selection }: { activity: ActivityDetail; selection: ReturnType<typeof useSelection> }) {
   const {
     series,
     series_bounds: bounds,
@@ -140,6 +160,27 @@ export function ActivityCharts({ activity, className }: { activity: ActivityDeta
   } = activity;
   const { key, description } = AXES[activity.series_axis];
   const cursor = useChartCursor(series.length);
+  const [anchor, setAnchor] = useState<{ row: SeriesRow; keyboard: boolean } | null>(null);
+  const { select, active } = selection;
+  function finish(end: SeriesRow | undefined) {
+    setAnchor(null);
+    if (!anchor || !end || anchor.row.elapsed_s === end.elapsed_s) return;
+    const start = anchor.row.elapsed_s;
+    select(Math.min(start, end.elapsed_s), Math.max(start, end.elapsed_s));
+  }
+  useEffect(() => {
+    if (!anchor && !active) return;
+    function clear(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (anchor) setAnchor(null);
+      else select();
+    }
+    window.addEventListener("keydown", clear);
+    return () => {
+      window.removeEventListener("keydown", clear);
+    };
+  }, [active, anchor, select]);
+
   const [measured, width] = useElementWidth();
   const xTicks = axisTicks(series, key, width - VALUE_AXIS_WIDTH);
   const point = cursor.index === null ? undefined : series[cursor.index];
@@ -159,10 +200,40 @@ export function ActivityCharts({ activity, className }: { activity: ActivityDeta
       }),
     [bounds, hidden, series],
   );
+  function nearest(event: React.PointerEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const fraction = (event.clientX - rect.left - VALUE_AXIS_WIDTH) / (rect.width - VALUE_AXIS_WIDTH);
+    const first = series[0]?.[key] ?? 0;
+    const last = series.at(-1)?.[key] ?? first;
+    if (fraction <= 0) return 0;
+    if (fraction >= 1) return series.length - 1;
+    const target = first + (last - first) * fraction;
+    let lo = 0;
+    let hi = series.length - 1;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if ((series[mid]?.[key] ?? first) < target) lo = mid + 1;
+      else hi = mid;
+    }
+    const a = series[lo - 1];
+    const b = series[lo];
+    return a && b && target - a[key] < b[key] - target ? lo - 1 : lo;
+  }
   if (!charts.length) return null;
 
   return (
-    <div ref={measured} className={cn("flex flex-col gap-4", className)} onMouseLeave={cursor.onMouseLeave}>
+    <div
+      ref={measured}
+      className="flex flex-col gap-4"
+      onMouseLeave={() => {
+        if (!anchor?.keyboard) cursor.onMouseLeave();
+      }}
+    >
+      <p className="text-sm text-muted-foreground" aria-live="polite">
+        {anchor?.keyboard
+          ? `Start at ${duration(anchor.row.elapsed_s)}. Move to the end and press Enter. Escape cancels.`
+          : "Drag across a chart to zoom, or use the arrow keys and press Enter at each end."}
+      </p>
       <div className="sticky top-0 z-10 flex flex-wrap items-baseline justify-between gap-2 bg-background py-1 font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
         <AxisNav activity={activity} />
         {pauses.length > 0 && (
@@ -210,8 +281,35 @@ export function ActivityCharts({ activity, className }: { activity: ActivityDeta
             </figcaption>
             <ChartContainer
               config={{ [chart.metric]: { label: chart.title, color: "var(--foreground)" } }}
-              className="h-32 w-full scroll-mt-20"
+              className="h-32 w-full cursor-crosshair touch-pan-y scroll-mt-24 select-none"
               {...cursor.focus}
+              onPointerDown={(event) => {
+                if (!event.isPrimary || event.button !== 0) return;
+                const index = nearest(event);
+                const row = series[index];
+                if (!row) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                cursor.setIndex(index);
+                setAnchor({ row, keyboard: false });
+              }}
+              onPointerMove={(event) => {
+                if (event.currentTarget.hasPointerCapture(event.pointerId)) cursor.setIndex(nearest(event));
+              }}
+              onPointerUp={(event) => {
+                if (anchor && !anchor.keyboard && event.currentTarget.hasPointerCapture(event.pointerId))
+                  finish(series[nearest(event)]);
+              }}
+              onPointerCancel={() => {
+                setAnchor(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && point) {
+                  event.preventDefault();
+                  if (anchor) finish(point);
+                  else setAnchor({ row: point, keyboard: true });
+                } else cursor.focus.onKeyDown(event);
+              }}
+
               aria-label={`${chart.title} over ${description}${chart.reversed ? ", faster is up" : ""}`}
               aria-valuetext={point && `${position(true)}, ${chart.title} ${shown}`}
             >
@@ -219,7 +317,7 @@ export function ActivityCharts({ activity, className }: { activity: ActivityDeta
                 data={pinned}
                 margin={CHART_MARGIN}
                 accessibilityLayer={false}
-                onMouseMove={cursor.onMouseMove}
+                onMouseMove={anchor ? undefined : cursor.onMouseMove}
               >
                 <CartesianGrid vertical={false} syncWithTicks />
                 <XAxis dataKey={key} type="number" domain={["dataMin", "dataMax"]} height={22} {...tickProps(xTicks)} />
@@ -230,6 +328,15 @@ export function ActivityCharts({ activity, className }: { activity: ActivityDeta
                   width={VALUE_AXIS_WIDTH}
                   {...tickProps(chart.ticks(yDomain[0], yDomain[1], VALUE_TICKS))}
                 />
+                {anchor && point && (
+                  <ReferenceArea
+                    x1={anchor.row[key]}
+                    x2={point[key]}
+                    fill="var(--foreground)"
+                    fillOpacity={0.12}
+                    stroke="var(--muted-foreground)"
+                  />
+                )}
                 <ChartTooltip content={() => null} cursor={false} isAnimationActive={false} />
                 {pauses.map((pause) => (
                   <ReferenceLine

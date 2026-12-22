@@ -24,11 +24,15 @@ import type { ActivityDetail } from "../../model/activity-detail.gen";
 
 import type { ActivityPage } from "../../model/activity-page.gen";
 
+import type { ActivitySelection } from "../../model/activity-selection.gen";
+
 import type { BodyImportActivities } from "../../model/body-import-activities.gen";
 
 import type { Exclusion } from "../../model/exclusion.gen";
 
 import type { GetActivityParams } from "../../model/get-activity-params.gen";
+
+import type { GetActivitySelectionParams } from "../../model/get-activity-selection-params.gen";
 
 import type { HTTPValidationError } from "../../model/httpvalidation-error.gen";
 
@@ -502,6 +506,148 @@ export const useSetActivityExclusion = <TError = Problem | HTTPValidationError, 
 > => {
   return useMutation(getSetActivityExclusionMutationOptions(options), queryClient);
 };
+export const getGetActivitySelectionUrl = (activityId: number, params: GetActivitySelectionParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/activities/${activityId}/selection?${stringifiedParams}`
+    : `/api/activities/${activityId}/selection`;
+};
+
+/**
+ * @summary Get Activity Selection
+ */
+export const getActivitySelection = async (
+  activityId: number,
+  params: GetActivitySelectionParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ActivitySelection> => {
+  return apiFetch<ActivitySelection>(getGetActivitySelectionUrl(activityId, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetActivitySelectionQueryKey = (activityId: number, params?: GetActivitySelectionParams) => {
+  return [`/api/activities/${activityId}/selection`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetActivitySelectionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getActivitySelection>>,
+  TError = Problem | HTTPValidationError,
+>(
+  activityId: number,
+  params: GetActivitySelectionParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivitySelection>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetActivitySelectionQueryKey(activityId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getActivitySelection>>> = ({ signal }) =>
+    getActivitySelection(activityId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: activityId !== null && activityId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getActivitySelection>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetActivitySelectionQueryResult = NonNullable<Awaited<ReturnType<typeof getActivitySelection>>>;
+export type GetActivitySelectionQueryError = Problem | HTTPValidationError;
+
+/** @summary Get Activity Selection */
+export function useGetActivitySelection<
+  TData = Awaited<ReturnType<typeof getActivitySelection>>,
+  TError = Problem | HTTPValidationError,
+>(
+  activityId: number,
+  params: GetActivitySelectionParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivitySelection>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getActivitySelection>>,
+          TError,
+          Awaited<ReturnType<typeof getActivitySelection>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Activity Selection */
+export function useGetActivitySelection<
+  TData = Awaited<ReturnType<typeof getActivitySelection>>,
+  TError = Problem | HTTPValidationError,
+>(
+  activityId: number,
+  params: GetActivitySelectionParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivitySelection>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getActivitySelection>>,
+          TError,
+          Awaited<ReturnType<typeof getActivitySelection>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Activity Selection */
+export function useGetActivitySelection<
+  TData = Awaited<ReturnType<typeof getActivitySelection>>,
+  TError = Problem | HTTPValidationError,
+>(
+  activityId: number,
+  params: GetActivitySelectionParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivitySelection>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Activity Selection */
+export function useGetActivitySelection<
+  TData = Awaited<ReturnType<typeof getActivitySelection>>,
+  TError = Problem | HTTPValidationError,
+>(
+  activityId: number,
+  params: GetActivitySelectionParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getActivitySelection>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetActivitySelectionQueryOptions(activityId, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getListActivityRecordsUrl = (activityId: number) => {
   return `/api/activities/${activityId}/records`;
 };

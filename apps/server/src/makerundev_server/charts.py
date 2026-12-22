@@ -191,12 +191,15 @@ def chart_frame(activity: Activity) -> pl.DataFrame:
     )
 
 
+def full_series(frame: pl.DataFrame) -> list[SeriesRow]:
+    return [SeriesRow(**row) for row in frame.drop("timestamp").iter_rows(named=True)]
+
+
 def chart_series(frame: pl.DataFrame, axis: ChartAxis = ChartAxis.DISTANCE) -> list[SeriesRow]:
-    frame = frame.drop("timestamp")
     if frame.height < 2:
         return []
     if frame.height <= 2 * SERIES_BUCKETS:
-        return [SeriesRow(**row) for row in frame.iter_rows(named=True)]
+        return full_series(frame)
     column = pl.col(axis.column)
     low, high = frame.select(low=column.min(), high=column.max()).row(0)
     span = (high - low) or 1.0

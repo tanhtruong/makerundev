@@ -1,31 +1,19 @@
 import { type ReactNode, useId } from "react";
 
 import { MetricTerm } from "@/components/metric-term";
+import { rangeColumns, type RangeColumn } from "@/features/activities/utils/range-figures";
 import type { ActivityDetail } from "@/lib/api/model/activity-detail.gen";
 import {
   cadence,
   cyclingCadence,
-  temperature,
-  verticalRatio,
-  groundContactBalance,
-  respirationRate,
   type Metric,
   calories,
   exerciseLoad,
   trainingEffect,
   decoupling,
-  distance,
-  duration,
-  groundContact,
-  heartRate,
-  metres,
-  pace,
   power,
   powerPerKg,
-  speed,
-  stepLength,
   trimp,
-  verticalOscillation,
   withUnit,
 } from "@/lib/format";
 import type { Term } from "@/lib/glossary";
@@ -58,56 +46,38 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missin
   const rpm = activity.avg_cadence_rpm !== null || activity.max_cadence_rpm !== null;
   const cadenceUnit = rpm ? "cycling_cadence" : "cadence";
   const cadenceFormat = rpm ? cyclingCadence : cadence;
+  const columns = rangeColumns(activity.shows_speed);
+  function figure(field: RangeColumn["field"], required = false): Stat | false {
+    const column = columns.find((c) => c.field === field);
+    if (!column) return false;
+    const value = {
+      ...activity,
+      ...dynamics,
+      respiration_rate_breaths_per_min: activity.avg_respiration_rate_breaths_per_min,
+    }[field];
+    if (!required && value === null) return false;
+    const { label, term, format, metric } = column;
+    const formatted = format(value);
+    return { label, term, measured: value, value: metric === "duration" ? formatted : withUnit(metric, formatted) };
+  }
   const all: Group[] = [
     {
       name: "Time and distance",
       stats: [
-        {
-          label: "Distance",
-          term: "Distance",
-          measured: activity.distance_m,
-          value: withUnit("distance", distance(activity.distance_m)),
-        },
-        { label: "Moving time", term: "Moving time", measured: activity.moving_s, value: duration(activity.moving_s) },
-        {
-          label: "Elapsed time",
-          term: "Elapsed time",
-          measured: activity.elapsed_s,
-          value: duration(activity.elapsed_s),
-        },
-        activity.shows_speed
-          ? {
-              label: "Speed",
-              term: "Speed",
-              measured: activity.speed_mps,
-              value: withUnit("speed", speed(activity.speed_mps)),
-            }
-          : {
-              label: "Pace",
-              term: "Pace",
-              measured: activity.pace_s_per_km,
-              value: withUnit("pace", pace(activity.pace_s_per_km)),
-            },
-        running && {
-          label: "Grade-adjusted pace",
-          term: "Grade-adjusted pace",
-          measured: activity.grade_adjusted_pace_s_per_km,
-          value: withUnit("pace", pace(activity.grade_adjusted_pace_s_per_km)),
-        },
-        measured("Climb", "Climb", activity.elevation_gain_m, "metres", metres),
-        measured("Descent", "Descent", activity.elevation_loss_m, "metres", metres),
+        figure("distance_m", true),
+        figure("moving_s", true),
+        figure("elapsed_s", true),
+        figure(activity.shows_speed ? "speed_mps" : "pace_s_per_km", true),
+        running && figure("grade_adjusted_pace_s_per_km", true),
+        figure("elevation_gain_m"),
+        figure("elevation_loss_m"),
       ],
     },
     {
       name: "Heart rate",
       missing: activity.avg_heart_rate_bpm === null ? "No heart rate was recorded." : undefined,
       stats: [
-        {
-          label: "Avg heart rate",
-          term: "Average heart rate",
-          measured: activity.avg_heart_rate_bpm,
-          value: withUnit("heart_rate", heartRate(activity.avg_heart_rate_bpm)),
-        },
+        figure("avg_heart_rate_bpm", true),
         running && {
           label: "Aerobic decoupling",
           term: "Aerobic decoupling",
@@ -157,26 +127,12 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missin
     },
     {
       name: "Breathing",
-      stats: [
-        measured(
-          "Avg respiration rate",
-          "Average respiration rate",
-          activity.avg_respiration_rate_breaths_per_min,
-          "respiration_rate",
-          respirationRate,
-        ),
-      ],
+      stats: [figure("respiration_rate_breaths_per_min")],
     },
     {
       name: "Cadence",
       stats: [
-        measured(
-          "Avg cadence",
-          "Average cadence",
-          activity.avg_cadence_spm ?? activity.avg_cadence_rpm,
-          cadenceUnit,
-          cadenceFormat,
-        ),
+        figure(rpm ? "avg_cadence_rpm" : "avg_cadence_spm"),
         measured(
           "Max cadence",
           "Maximum cadence",
@@ -206,42 +162,16 @@ function groups(activity: ActivityDetail): { name: string; stats: Stat[]; missin
     {
       name: "Running dynamics",
       stats: [
-        measured(
-          "Ground contact",
-          "Ground contact time",
-          dynamics.ground_contact_time_ms,
-          "ground_contact",
-          groundContact,
-        ),
-        measured(
-          "Vertical oscillation",
-          "Vertical oscillation",
-          dynamics.vertical_oscillation_mm,
-          "vertical_oscillation",
-          verticalOscillation,
-        ),
-        measured("Step length", "Step length", dynamics.step_length_m, "step_length", stepLength),
-        measured(
-          "Vertical ratio",
-          "Average vertical ratio",
-          dynamics.vertical_ratio_percent,
-          "vertical_ratio",
-          verticalRatio,
-        ),
-        measured(
-          "Ground contact balance, left",
-          "Average ground contact balance",
-          dynamics.ground_contact_balance_percent,
-          "ground_contact_balance",
-          groundContactBalance,
-        ),
+        figure("ground_contact_time_ms"),
+        figure("vertical_oscillation_mm"),
+        figure("step_length_m"),
+        figure("vertical_ratio_percent"),
+        figure("ground_contact_balance_percent"),
       ],
     },
     {
       name: "Conditions",
-      stats: [
-        measured("Avg temperature", "Average temperature", activity.avg_temperature_c, "temperature", temperature),
-      ],
+      stats: [figure("avg_temperature_c")],
     },
   ];
   return all

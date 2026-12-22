@@ -340,6 +340,23 @@ def split_length_m(sport: Sport, unit_m: float = 1000.0) -> float:
     return unit_m * RIDE_SPLIT_UNITS if sport.shows_speed else unit_m
 
 
+def select_range(activity: Activity, start_s: float, end_s: float) -> Activity:
+    times = activity.records["timestamp"]
+    origin = times[0]
+    duration = (times[-1] - origin).total_seconds()
+    if not 0 <= start_s < end_s <= duration:
+        raise ValueError("range must be inside the activity")
+    left = int(times.search_sorted(origin + dt.timedelta(seconds=start_s)))
+    right = int(times.search_sorted(origin + dt.timedelta(seconds=end_s), side="right"))
+    if right - left < 2:
+        raise ValueError("range must include two records")
+    return Activity(
+        sport=activity.sport,
+        start_time=times[left],
+        records=activity.records.slice(left, right - left),
+    )
+
+
 def cumulative_moving_time(activity: Activity) -> FloatArray:
     steps = _intervals(activity)
     moving: FloatArray = np.concatenate(

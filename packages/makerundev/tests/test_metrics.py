@@ -14,6 +14,7 @@ from makerundev.metrics import (
     elevation_change,
     estimated_power,
     grade_adjusted_pace,
+    select_range,
     splits,
     summarize,
     time_in_zones,
@@ -391,3 +392,12 @@ def test_summary_includes_peaks_at_the_finish_and_weights_temperature_including_
     assert (summary.max_cadence, summary.max_power, summary.avg_temperature) == (188, 450, -1)
     bare = summarize(run(steady(20, 3.0)))
     assert (bare.max_cadence, bare.max_power, bare.avg_temperature) == (None, None, None)
+
+
+def test_a_selection_includes_both_boundary_samples_but_no_outside_interval():
+    activity = run(steady(20, 3.0, heart_rate=145.0, power=275))
+    selected = select_range(activity, start_s=3.0, end_s=12.0)
+
+    assert selected.records.height == 10
+    assert selected.start_time == START + dt.timedelta(seconds=3)
+    assert summarize(selected) == summarize(run(steady(9, 3.0, heart_rate=145.0, power=275)))

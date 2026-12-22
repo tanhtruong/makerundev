@@ -357,6 +357,87 @@
         }
       }
     },
+    "/api/activities/{activity_id}/selection": {
+      "get": {
+        "tags": [
+          "activities"
+        ],
+        "summary": "Get Activity Selection",
+        "operationId": "getActivitySelection",
+        "parameters": [
+          {
+            "name": "activity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Activity Id"
+            }
+          },
+          {
+            "name": "start_s",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "title": "Start S"
+            }
+          },
+          {
+            "name": "end_s",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "title": "End S"
+            }
+          },
+          {
+            "name": "axis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ChartAxis",
+              "default": "distance"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivitySelection"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No activity has this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/activities/{activity_id}/records": {
       "get": {
         "tags": [
@@ -1351,6 +1432,42 @@
           "total"
         ],
         "title": "ActivityPage"
+      },
+      "ActivitySelection": {
+        "properties": {
+          "figures": {
+            "$ref": "#/components/schemas/RangeFigures"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesRow"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "series_bounds": {
+            "$ref": "#/components/schemas/SeriesBounds"
+          },
+          "series_axis": {
+            "$ref": "#/components/schemas/ChartAxis"
+          },
+          "pause_markers": {
+            "items": {
+              "$ref": "#/components/schemas/PauseMarker"
+            },
+            "type": "array",
+            "title": "Pause Markers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "figures",
+          "series",
+          "series_bounds",
+          "series_axis",
+          "pause_markers"
+        ],
+        "title": "ActivitySelection"
       },
       "ActivitySummary": {
         "properties": {
@@ -2566,6 +2683,221 @@
           "detail"
         ],
         "title": "Problem"
+      },
+      "RangeFigures": {
+        "properties": {
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "elapsed_s": {
+            "type": "number",
+            "title": "Elapsed S"
+          },
+          "moving_s": {
+            "type": "number",
+            "title": "Moving S"
+          },
+          "pace_s_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace S Per Km"
+          },
+          "speed_mps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Mps"
+          },
+          "grade_adjusted_pace_s_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Adjusted Pace S Per Km"
+          },
+          "avg_heart_rate_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Heart Rate Bpm"
+          },
+          "avg_cadence_spm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Cadence Spm"
+          },
+          "avg_cadence_rpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Cadence Rpm"
+          },
+          "avg_power_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Power W"
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Gain M"
+          },
+          "elevation_loss_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Loss M"
+          },
+          "ground_contact_time_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ground Contact Time Ms"
+          },
+          "vertical_oscillation_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vertical Oscillation Mm"
+          },
+          "step_length_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Length M"
+          },
+          "vertical_ratio_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vertical Ratio Percent"
+          },
+          "ground_contact_balance_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ground Contact Balance Percent"
+          },
+          "respiration_rate_breaths_per_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respiration Rate Breaths Per Min"
+          },
+          "avg_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Temperature C"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_m",
+          "elapsed_s",
+          "moving_s",
+          "pace_s_per_km",
+          "speed_mps",
+          "grade_adjusted_pace_s_per_km",
+          "avg_heart_rate_bpm",
+          "avg_cadence_spm",
+          "avg_cadence_rpm",
+          "avg_power_w",
+          "elevation_gain_m",
+          "elevation_loss_m",
+          "ground_contact_time_ms",
+          "vertical_oscillation_mm",
+          "step_length_m",
+          "vertical_ratio_percent",
+          "ground_contact_balance_percent",
+          "respiration_rate_breaths_per_min",
+          "avg_temperature_c"
+        ],
+        "title": "RangeFigures"
       },
       "RoutePoint": {
         "properties": {
