@@ -49,7 +49,7 @@ export function WidgetBoard({
     focus.current = null;
     node?.focus({ preventScroll: true });
     node?.scrollIntoView({ block: "nearest" });
-  }, [dashboard]);
+  }, [dashboard, grid]);
 
   function update(patch: Partial<DashboardPreferences>, message: string) {
     setHistory((items) => [...items.slice(-29), dashboard]);
