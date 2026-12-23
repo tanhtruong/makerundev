@@ -3,52 +3,82 @@ import { Link } from "@tanstack/react-router";
 import { MetricTerm } from "@/components/metric-term";
 import type { Dashboard } from "@/lib/api/model/dashboard.gen";
 import type { Sport } from "@/lib/api/model/sport.gen";
+import type { TrainingTotals } from "@/lib/api/model/training-totals.gen";
+import { WEEKLY_METRICS, type WeeklyMetric } from "@/lib/dashboard-preferences";
 import { activityCount, calendarDay, distance, duration, metres, withUnit } from "@/lib/format";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const shortDate = (date: string) => calendarDay(date).split(" ").slice(0, 2).join(" ");
 const scale = (value: number, max: number) => (max ? `${(100 * value) / max}%` : "0%");
 
-export function WeekOverview({ data, sport }: { data: Dashboard; sport?: Sport[] }) {
+const UNITS = { distance_m: "km", elevation_gain_m: "m", moving_s: "", elapsed_s: "", activities: "", active_days: "" };
+
+function show(totals: TrainingTotals, metric: WeeklyMetric) {
+  switch (metric) {
+    case "distance_m":
+      return distance(totals.distance_m);
+    case "moving_s":
+    case "elapsed_s":
+      return duration(totals[metric]);
+    case "elevation_gain_m":
+      return metres(totals.elevation_gain_m);
+    case "activities":
+    case "active_days":
+      return String(totals[metric]);
+  }
+}
+
+function amount(totals: TrainingTotals, metric: WeeklyMetric) {
+  const value = show(totals, metric);
+  if (metric === "distance_m") return withUnit("distance", value);
+  if (metric === "elevation_gain_m") return withUnit("metres", value);
+  return value;
+}
+
+export function WeekOverview({ data, sport, metrics }: { data: Dashboard; sport?: Sport[]; metrics: WeeklyMetric[] }) {
   const { days, totals, previous } = data;
   const max = Math.max(0, ...days.flatMap((day) => (day.distance_m === null ? [] : [day.distance_m, day.previous_m])));
   const start = days[0]?.date;
   const last = days.findIndex((day) => day.date === data.through);
   const comparison = last === 6 ? "Previous week" : last === 0 ? "Last Monday" : `Mon - ${WEEKDAYS[last]} last week`;
-  const figures = [
-    [
-      "Distance",
-      withUnit("distance", distance(totals.distance_m)),
-      withUnit("distance", distance(previous.distance_m)),
-    ],
-    ["Moving time", duration(totals.moving_s), duration(previous.moving_s)],
-    [sport ? "Runs" : "Activities", String(totals.activities), String(previous.activities)],
-    [
-      "Climb",
-      withUnit("metres", metres(totals.elevation_gain_m)),
-      withUnit("metres", metres(previous.elevation_gain_m)),
-    ],
-  ] as const;
+  const columns =
+    metrics.length > 4
+      ? "grid-cols-2 @min-[22rem]:grid-cols-3 @min-[49rem]:grid-cols-6"
+      : metrics.length === 4
+        ? "grid-cols-2 @min-[22rem]:grid-cols-4"
+        : metrics.length === 3
+          ? "grid-cols-2 @min-[22rem]:grid-cols-3"
+          : "grid-cols-2 @min-[36rem]:grid-cols-4";
   return (
     <>
-      <dl className="my-4 grid grid-cols-2 gap-y-3 min-[380px]:grid-cols-[1.2fr_1.25fr_0.8fr_1fr] sm:my-5">
-        {figures.map(([label, amount, prior]) => (
-          <div key={label} className="pr-1">
-            <dt className="text-sm text-muted-foreground">
-              {label === "Runs" || label === "Activities" ? label : <MetricTerm term={label} />}
-            </dt>
-            <dd className="my-0.5 text-lg font-semibold tracking-tight sm:text-[clamp(1.35rem,2.1vw,1.9rem)]">
-              {amount}
-            </dd>
-            {prior !== "-" && (
-              <dd className="text-xs text-muted-foreground sm:text-sm">
-                <span className="sr-only">{comparison} </span>vs {prior}
-              </dd>
-            )}
-          </div>
-        ))}
-      </dl>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      {metrics.length > 0 && (
+        <dl className={`my-4 grid gap-y-3 sm:my-5 ${columns}`}>
+          {metrics.map((metric) => {
+            const label = metric === "activities" && sport ? "Runs" : WEEKLY_METRICS[metric];
+            const prior = amount(previous, metric);
+            return (
+              <div key={metric} className="pr-1">
+                <dt className="text-sm text-muted-foreground">
+                  {label === "Runs" || label === "Activities" || label === "Active days" ? (
+                    label
+                  ) : (
+                    <MetricTerm term={label} />
+                  )}
+                </dt>
+                <dd className="my-0.5 text-lg font-semibold tracking-tight sm:text-[clamp(1.35rem,2.1vw,1.9rem)]">
+                  {amount(totals, metric)}
+                </dd>
+                {prior !== "-" && (
+                  <dd className="text-xs text-muted-foreground sm:text-sm">
+                    <span className="sr-only">{comparison} </span>vs {prior}
+                  </dd>
+                )}
+              </div>
+            );
+          })}
+        </dl>
+      )}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
         <h3 className="flex items-center gap-2 font-medium">
           <span className="size-2.5 bg-primary" />
           Daily distance (km)
@@ -118,7 +148,7 @@ export function WeekOverview({ data, sport }: { data: Dashboard; sport?: Sport[]
             ? sport
               ? "No runs recorded this week."
               : "No activities recorded this week."
-            : totals.elevation_gain_m === null
+            : metrics.includes("elevation_gain_m") && totals.elevation_gain_m === null
               ? "Climb is missing from some recordings."
               : null}
         </span>
@@ -141,26 +171,31 @@ export function WeekOverview({ data, sport }: { data: Dashboard; sport?: Sport[]
   );
 }
 
-export function WeeklyProgress({ data, scope }: { data: Dashboard; scope?: "all" }) {
-  const max = Math.max(...data.weeks.map((week) => week.distance_m));
+export function WeeklyProgress({ data, scope, metric }: { data: Dashboard; scope?: "all"; metric: WeeklyMetric }) {
+  const max = Math.max(0, ...data.weeks.map((week) => week[metric] ?? 0));
+  const label = metric === "activities" && !scope ? "Runs" : WEEKLY_METRICS[metric];
   return (
-    <section aria-label="Weekly progress" className="min-w-0 lg:border-l lg:pl-8 xl:pl-12">
+    <section aria-label="Weekly progress" className="min-w-0">
       <h2 className="section-title">Weekly progress</h2>
-      <p className="mt-1 mb-3 text-sm text-muted-foreground">Distance by week (km)</p>
+      <p className="mt-1 mb-3 text-sm text-muted-foreground">
+        {label} by week{UNITS[metric] ? ` (${UNITS[metric]})` : ""}
+      </p>
       <div className="grid">
-        {data.weeks.map(({ start, distance_m: value }, i) => {
+        {data.weeks.map((week, i) => {
+          const { start } = week;
+          const value = week[metric];
           const selected = i === data.weeks.length - 1;
-          const style = "grid min-h-10 grid-cols-[4.25rem_1fr_4.25rem] items-center gap-2 text-sm";
+          const style = "grid min-h-10 grid-cols-[4.25rem_1fr_5.25rem] items-center gap-2 text-sm";
           const content = (
             <>
               <span>{shortDate(start)}</span>
               <span className="block h-2.5 bg-muted">
                 <span
                   className={`block h-full ${selected ? "bg-primary" : "bg-primary/75 group-hover:bg-primary"}`}
-                  style={{ width: scale(value, max) }}
+                  style={{ width: scale(value ?? 0, max) }}
                 />
               </span>
-              <span className="text-right">{distance(value)}</span>
+              <span className="text-right">{show(week, metric)}</span>
             </>
           );
           return selected || start < "0002-01-01" ? (
@@ -177,7 +212,7 @@ export function WeeklyProgress({ data, scope }: { data: Dashboard; scope?: "all"
               search={{ week: start, scope }}
               className={`group ${style} hover:text-primary hover:underline`}
               key={start}
-              aria-label={`Week of ${calendarDay(start)}, ${distance(value)} km`}
+              aria-label={`Week of ${calendarDay(start)}, ${label} ${value === null ? "unavailable" : amount(week, metric)}`}
             >
               {content}
             </Link>

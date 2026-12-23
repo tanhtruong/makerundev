@@ -22,21 +22,35 @@ WEEKS = 8
 class TrainingTotals(BaseModel):
     distance_m: float
     moving_s: float
+    elapsed_s: float
+    active_days: int
     elevation_gain_m: float | None
     activities: int
 
     @classmethod
     def empty(cls) -> "TrainingTotals":
-        return cls(distance_m=0, moving_s=0, elevation_gain_m=None, activities=0)
+        return cls(
+            distance_m=0,
+            moving_s=0,
+            elapsed_s=0,
+            active_days=0,
+            elevation_gain_m=None,
+            activities=0,
+        )
 
-    def add(self, distance: float, moving: float, climb: float | None) -> None:
+    def add(
+        self, distance: float, moving: float, elapsed: float, climb: float | None, *, new_day: bool
+    ) -> None:
         self.distance_m += distance
         self.moving_s += moving
+        self.elapsed_s += elapsed
         if not self.activities:
             self.elevation_gain_m = climb
         elif self.elevation_gain_m is not None:
             self.elevation_gain_m = None if climb is None else self.elevation_gain_m + climb
         self.activities += 1
+        if new_day:
+            self.active_days += 1
 
 
 class DashboardDay(BaseModel):
@@ -46,9 +60,8 @@ class DashboardDay(BaseModel):
     previous_m: float
 
 
-class DashboardWeek(BaseModel):
+class DashboardWeek(TrainingTotals):
     start: dt.date
-    distance_m: float
 
 
 class Dashboard(BaseModel):
@@ -93,6 +106,7 @@ def router(store: Store, clock: Clock) -> APIRouter:
             ActivityRow.start_time,
             ActivityRow.distance_m,
             ActivityRow.moving_s,
+            ActivityRow.elapsed_s,
             ActivityRow.elevation_gain_m,
         ).where(
             ActivityRow.start_time >= dt.datetime.combine(first, dt.time(), zone),
@@ -100,23 +114,24 @@ def router(store: Store, clock: Clock) -> APIRouter:
         )
         if sport:
             query = query.where(ActivityRow.sport.in_([item.value for item in sport]))
-        totals = TrainingTotals.empty()
-        previous = TrainingTotals.empty()
         daily = {first + i * DAY: TrainingTotals.empty() for i in range(WEEKS * 7)}
+        weeks = {first + i * WEEK: TrainingTotals.empty() for i in range(WEEKS)}
+        previous = TrainingTotals.empty()
         with Session(store.engine) as session:
-            for timestamp, distance, moving, climb in session.execute(query):
+            for timestamp, distance, moving, elapsed, climb in session.execute(query):
                 date = timestamp.astimezone(zone).date()
-                daily[date].add(distance, moving, climb)
-                if date >= start:
-                    totals.add(distance, moving, climb)
-                elif start - WEEK <= date <= through - WEEK:
-                    previous.add(distance, moving, climb)
+                new_day = not daily[date].activities
+                figures = (distance, moving, elapsed, climb)
+                daily[date].add(*figures, new_day=new_day)
+                weeks[date - date.weekday() * DAY].add(*figures, new_day=new_day)
+                if start - WEEK <= date <= through - WEEK:
+                    previous.add(*figures, new_day=new_day)
 
         return Dashboard(
             timezone=zone.key,
             today=today,
             through=through,
-            totals=totals,
+            totals=weeks[start],
             previous=previous,
             days=[
                 DashboardDay(
@@ -129,11 +144,8 @@ def router(store: Store, clock: Clock) -> APIRouter:
                 if date >= start
             ],
             weeks=[
-                DashboardWeek(
-                    start=monday,
-                    distance_m=sum(daily[monday + i * DAY].distance_m for i in range(7)),
-                )
-                for monday in (first + offset * WEEK for offset in range(WEEKS))
+                DashboardWeek(start=monday, **totals.model_dump())
+                for monday, totals in weeks.items()
             ],
         )
 

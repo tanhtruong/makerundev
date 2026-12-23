@@ -10,6 +10,7 @@ import { usePreferences } from "@/hooks/use-preferences";
 import { useGetDashboard } from "@/lib/api/endpoints/dashboard/dashboard.gen";
 import type { Dashboard } from "@/lib/api/model/dashboard.gen";
 import type { Sport } from "@/lib/api/model/sport.gen";
+import type { Section } from "@/lib/dashboard-preferences";
 import { moveDay } from "@/lib/calendar";
 import { calendarDay } from "@/lib/format";
 
@@ -17,7 +18,6 @@ export type DashboardSearch = { week?: string; scope?: "all" };
 const RUNS: Sport[] = ["running", "trail_running", "treadmill_running"];
 
 export function DashboardPage({ search }: { search: DashboardSearch }) {
-  const { preferences } = usePreferences();
   const sport = search.scope ? undefined : RUNS;
   const query = useGetDashboard({ week: search.week, sport });
   const data = query.data;
@@ -52,25 +52,84 @@ export function DashboardPage({ search }: { search: DashboardSearch }) {
       ) : !data ? (
         <p role="status">Loading training…</p>
       ) : (
-        <>
-          <div className={preferences.progress ? "grid gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" : ""}>
-            <section
-              aria-labelledby="week-heading"
-              className={preferences.progress ? "min-w-0 lg:pr-8 xl:pr-12" : "min-w-0"}
-            >
-              <WeekNavigation data={data} scope={search.scope} />
-              <WeekOverview data={data} sport={sport} />
-            </section>
-            {preferences.progress && <WeeklyProgress data={data} scope={search.scope} />}
-          </div>
-          {preferences.recent && <RecentActivities data={data} sport={sport} />}
-        </>
+        <DashboardSections data={data} scope={search.scope} sport={sport} />
       )}
     </Page>
   );
 }
 
-function WeekNavigation({ data, scope }: { data: Dashboard; scope?: "all" }) {
+function DashboardSections({ data, scope, sport }: { data: Dashboard; scope?: "all"; sport?: Sport[] }) {
+  const {
+    preferences: { dashboard },
+    change,
+  } = usePreferences();
+  const visible = dashboard.order.filter((key) => !dashboard.hidden.includes(key));
+  const lead = visible[0] === "overview";
+  const rows: Section[][] = [];
+  for (const section of visible) {
+    const row = rows.at(-1);
+    if (!row || section === "recent" || row.includes("recent")) rows.push([section]);
+    else row.push(section);
+  }
+  const parts = {
+    overview: (
+      <section aria-labelledby="week-heading" className="@container min-w-0">
+        {lead ? (
+          <WeekNavigation data={data} scope={scope} />
+        ) : (
+          <h2 className="section-title" id="week-heading">
+            Weekly overview
+          </h2>
+        )}
+        <WeekOverview data={data} sport={sport} metrics={dashboard.totals} />
+      </section>
+    ),
+    progress: <WeeklyProgress data={data} scope={scope} metric={dashboard.progress} />,
+    recent: <RecentActivities data={data} sport={sport} metrics={dashboard.recent} />,
+  };
+  return (
+    <>
+      {!lead && <WeekNavigation data={data} scope={scope} compact />}
+      {!visible.length && (
+        <div className="flex flex-wrap items-center gap-4 py-6">
+          <p>All dashboard sections are hidden.</p>
+          <Button
+            onClick={() => {
+              change({ dashboard: { ...dashboard, hidden: [] } });
+            }}
+          >
+            Show all sections
+          </Button>
+        </div>
+      )}
+      <div className="grid gap-y-[var(--section)]">
+        {rows.map(([first, second]) => {
+          if (!first) return null;
+          const columns =
+            first === "progress"
+              ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+              : "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]";
+          return (
+            <div key={first} className="min-w-0 border-rule not-first:border-t not-first:pt-5">
+              {!second ? (
+                parts[first]
+              ) : (
+                <div className={`grid gap-y-[var(--section)] ${columns}`}>
+                  <div className="min-w-0 lg:pr-8 xl:pr-12">{parts[first]}</div>
+                  <div className="min-w-0 border-t border-rule pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8 xl:pl-12">
+                    {parts[second]}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function WeekNavigation({ data, scope, compact = false }: { data: Dashboard; scope?: "all"; compact?: boolean }) {
   const start = data.days[0]?.date ?? data.through;
   const end = moveDay(start, 6);
   const current = end >= data.today;
@@ -78,11 +137,15 @@ function WeekNavigation({ data, scope }: { data: Dashboard; scope?: "all" }) {
   const next = moveDay(start, 7);
   const date = calendarDay(start);
   return (
-    <div className="flex items-start justify-between gap-x-2">
+    <div className={`flex items-start justify-between gap-x-2 ${compact ? "mb-5 border-b pb-4" : ""}`}>
       <div aria-live="polite">
-        <h2 className="section-title" id="week-heading">
-          {current ? "This week" : "Training week"}
-        </h2>
+        {compact ? (
+          <p className="font-medium">{current ? "This week" : "Training week"}</p>
+        ) : (
+          <h2 className="section-title" id="week-heading">
+            {current ? "This week" : "Training week"}
+          </h2>
+        )}
         <p className="mt-1 text-[13px] text-muted-foreground sm:text-sm">
           {start.slice(0, 4) === end.slice(0, 4) ? date.slice(0, -5) : date} - {calendarDay(end)}
           <span className="block sm:inline">

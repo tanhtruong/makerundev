@@ -1,5 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 
+import { DASHBOARD_DEFAULTS, type DashboardPreferences, readDashboardPreferences } from "@/lib/dashboard-preferences";
+
 export const OPTIONS = {
   layout: { left: "List on left", right: "List on right", focus: "Focus", table: "Table" },
   theme: { system: "System", light: "Light", dark: "Dark" },
@@ -16,18 +18,14 @@ export const METRICS = {
   trimp: "TRIMP",
 };
 
-export const SECTIONS = { progress: "Weekly progress", recent: "Recent activities" };
-
 export type SummaryKey = keyof typeof METRICS;
 export type Preferences = { [K in keyof typeof OPTIONS]: keyof (typeof OPTIONS)[K] } & {
   metrics: SummaryKey[];
-  progress: boolean;
-  recent: boolean;
+  dashboard: DashboardPreferences;
 };
 
 export const DEFAULTS: Preferences = {
-  progress: true,
-  recent: true,
+  dashboard: DASHBOARD_DEFAULTS,
   layout: "left",
   theme: "system",
   accent: "iris",
@@ -50,8 +48,7 @@ export function readPreferences(): Preferences {
     }
     const metrics = value.metrics;
     return {
-      progress: value.progress !== false,
-      recent: value.recent !== false,
+      dashboard: readDashboardPreferences(value),
       layout: choice("layout"),
       theme: choice("theme"),
       accent: choice("accent"),
