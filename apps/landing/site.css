@@ -224,7 +224,7 @@ select:hover { color: var(--violet); }
 #expand[aria-expanded=true] svg { transform: rotate(180deg); }
 table { width: 100%; border-spacing: 0; text-align: right; font-size: .9375rem; }
 td, th { height: 35px; border-bottom: 1px solid var(--rule); font-weight: 470; padding: 0 .25rem; }
-thead th { position: sticky; top: 0; background: white; height: 41px; color: var(--muted); font-size: .8125rem; }
+thead th { position: sticky; top: 0; z-index: 1; background: white; height: 41px; color: var(--muted); font-size: .8125rem; }
 th:first-child { text-align: left; }
 tbody tr:hover { background: var(--tint); }
 .time { display: inline-flex; gap: .85em; align-items: center; }
@@ -244,7 +244,39 @@ tbody tr:hover { background: var(--tint); }
 .text-link, .preview span { gap: .4em; color: var(--violet); font-weight: 600; width: fit-content; }
 .text-link { margin-top: 1.4rem; font-size: 1.0625rem; }
 .text-link:hover, .preview:hover span, .setup a { text-decoration: underline; text-underline-offset: .22em; }
-.preview img { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: .5rem; }
+.history { position: relative; border: 1px solid var(--rule); border-radius: .5rem; overflow: clip; }
+.preview img { width: 100%; height: auto; display: block; }
+.timeline {
+  position: absolute;
+  inset: 49% 8.6% 36.5% 6.9%;
+  overflow-x: clip;
+  pointer-events: none;
+}
+.timeline:last-child { top: 76%; bottom: 10.5%; }
+.timeline::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #ffffff85, #ffffff30);
+  border-left: 2px solid var(--orange);
+  transform: translateX(var(--day, 100%));
+  opacity: var(--tracking, 0);
+}
+.timeline::after, .finish-line::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  aspect-ratio: 1;
+  background: var(--orange);
+  border: 2px solid white;
+  border-radius: 50%;
+}
+.timeline::after {
+  left: var(--day, 100%);
+  bottom: 0;
+  transform: translate(calc(-50% + 1px), 50%);
+  opacity: var(--tracking, 0);
+}
 .preview span { font-size: .9375rem; margin-top: .75rem; }
 .setup { min-width: 0; }
 .setup p { font-size: 1rem; max-width: 62ch; }
@@ -262,9 +294,12 @@ tbody tr:hover { background: var(--tint); }
 }
 .command code { grid-area: 1 / 1; padding: .56rem; overflow-wrap: anywhere; user-select: all; font-size: .9375rem; }
 .command code[inert] { visibility: hidden; }
+.command #uv-command { position: relative; width: fit-content; margin: .56rem; padding: 0; overflow: clip; }
 #copy { gap: .5rem; justify-content: center; border-radius: .5rem; padding: .5rem .75rem; min-height: 42px; background: #ffffff19; font-size: .9375rem; }
 #copy:hover { background: #ffffff30; }
-footer { background: var(--navy); color: white; }
+footer { background: var(--navy); color: white; position: relative; overflow-x: clip; }
+.finish-line { position: absolute; width: 100%; height: 2px; top: 0; background: var(--orange); opacity: 0; }
+.finish-line::after { right: 0; top: 50%; transform: translateY(-50%); }
 footer .wrap { padding-block: 1.8rem; gap: 2rem; flex-wrap: wrap; }
 footer .brand { margin-right: auto; font-size: 1.4rem; }
 
@@ -331,6 +366,7 @@ footer .brand { margin-right: auto; font-size: 1.4rem; }
   .choices { gap: 1.5rem; }
   .command { grid-template-columns: 100%; gap: .25rem; }
   .command code { padding-inline: .125rem; }
+  .command #uv-command { margin-inline: .125rem; }
   #copy { justify-self: start; padding-inline: .5rem; }
 }
 @media (max-width: 415px) {
@@ -352,10 +388,24 @@ footer .brand { margin-right: auto; font-size: 1.4rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  button, a, select { transition: background-color .16s, color .16s; }
-  .primary svg, #expand svg, #replay svg { transition: transform .2s; }
+  button, a, select { transition: background-color .24s, color .24s; }
+  .primary svg, #expand svg, #replay svg, .columns a svg { transition: transform .34s; }
   .primary:hover svg { transform: translateX(3px); }
   #replay:hover svg { transform: rotate(-35deg); }
+  .columns a:is(:hover, :focus-visible) svg { transform: translate(3px, -3px); }
+  .typing::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--navy);
+    border-left: .55ch solid var(--orange);
+    pointer-events: none;
+    animation: type-command 1.5s steps(17) forwards;
+  }
+}
+@keyframes type-command {
+  from { transform: translateX(4ch); }
+  to { transform: translateX(100%); }
 }
 @media (prefers-reduced-motion: reduce) {
   #replay { display: none; }

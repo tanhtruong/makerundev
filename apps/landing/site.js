@@ -1,21 +1,21 @@
 const find = (selector) => document.querySelector(selector);
 const plot = find("#plot");
 const series = find("#series");
+const terrain = find(".terrain");
 const metric = find("#metric");
 const axis = find("#axis");
 const points = workout.points;
 const last = points.length - 1;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
-const arrival = "cubic-bezier(.16, 1, .3, 1)";
+const arrival = "cubic-bezier(.22, .82, .26, 1)";
 let selected = 0;
 let coordinates = [];
 
 function playRoute() {
-  const terrain = find(".terrain");
   if (!motion.matches) return;
   for (const animation of terrain.getAnimations({subtree: true})) animation.cancel();
-  const duration = 2100;
-  const travel = {duration, easing: "cubic-bezier(.32, .12, .5, 1)"};
+  const duration = 3800;
+  const travel = {duration, easing: "cubic-bezier(.28, .12, .62, .96)"};
   terrain.querySelector("svg").animate({scale: [1, 1.02, 1]}, {duration, easing: "ease-in-out"});
   for (const segment of terrain.querySelectorAll("use")) {
     const tail = segment.classList.contains("trail") ? 86 : 0;
@@ -27,16 +27,10 @@ function playRoute() {
   }
   for (const ring of terrain.querySelectorAll("circle")) {
     ring.animate({scale: [1, 3.5], opacity: [0, .9, 0], offset: [0, .08, 1]}, {
-      duration: 640, delay: ring.classList.contains("start") ? 0 : duration - 180, easing: "ease-out",
+      duration: 920, delay: ring.classList.contains("start") ? 0 : duration - 210, easing: "ease-out",
     });
   }
 }
-
-motion.addEventListener("change", () => {
-  if (!motion.matches) {
-    for (const animation of document.getAnimations()) animation.cancel();
-  }
-});
 
 function clock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -99,7 +93,7 @@ function finishSweep() {
 
 function redraw() {
   draw();
-  sweep(280);
+  sweep(460);
 }
 
 function follow(event) {
@@ -144,6 +138,13 @@ axis.addEventListener("change", redraw);
 
 const expand = find("#expand");
 
+function drawBars(start = 0) {
+  const bars = Array.from(document.querySelectorAll("#results .time i"));
+  bars.slice(start).forEach((bar, i) => {
+    bar.animate({scale: ["0 1", "1 1"]}, {duration: 620, delay: i * 36, fill: "backwards", easing: arrival});
+  });
+}
+
 function breakdown(view, expanded = false) {
   const effort = view === "efforts";
   const lap = view === "laps";
@@ -166,12 +167,9 @@ function breakdown(view, expanded = false) {
       ${effort ? "" : `<td>${heart}</td>`}</tr>`;
   }).join("");
   if (motion.matches && previous && visible.length >= previous) {
-    const bars = Array.from(table.querySelectorAll(".time i"));
-    bars.slice(expanded ? previous : 0).forEach((bar, i) => {
-      bar.animate({scale: ["0 1", "1 1"]}, {duration: 340, delay: i * 18, fill: "backwards", easing: arrival});
-    });
+    drawBars(expanded ? previous : 0);
   }
-  expand.hidden = rows.length <= 6;
+  expand.style.visibility = rows.length <= 6 ? "hidden" : "visible";
   expand.setAttribute("aria-expanded", expanded);
   find("#expand span").textContent = expanded ? "Show fewer" : `Show all ${rows.length} ${view}`;
   expand.onclick = () => breakdown(view, !expanded);
@@ -193,7 +191,7 @@ function choices(selector, change) {
       if (motion.matches) {
         const after = indicator.getBoundingClientRect();
         const from = `translateX(${before.left - after.left}px) scaleX(${before.width / after.width})`;
-        indicator.animate({transform: [from, "none"]}, {duration: 280, easing: arrival});
+        indicator.animate({transform: [from, "none"]}, {duration: 420, easing: arrival});
       }
     });
   }
@@ -212,14 +210,6 @@ window.addEventListener("load", () => {
   if (find("header").getBoundingClientRect().bottom > 0) playRoute();
 }, {once: true});
 
-const reveal = new IntersectionObserver(([entry]) => {
-  if (entry.isIntersecting) {
-    reveal.disconnect();
-    sweep(780);
-  }
-});
-reveal.observe(plot);
-
 let command = find("#uv-command");
 const copyLabel = find("#copy span");
 find(".setup .choices").hidden = false;
@@ -233,7 +223,7 @@ choices(".setup", (method) => {
   command.inert = true;
   command = find("#" + method + "-command");
   command.inert = false;
-  if (motion.matches) command.animate({opacity: [.65, 1]}, 160);
+  if (motion.matches) command.animate({opacity: [.65, 1]}, 300);
 });
 
 find("#copy").addEventListener("click", async () => {
@@ -252,3 +242,76 @@ find("#copy").addEventListener("click", async () => {
   }
   resetCopy = setTimeout(() => { copyLabel.textContent = "Copy"; }, 2600);
 });
+
+function onArrival(element, enter) {
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    if (motion.matches) enter();
+  });
+  observer.observe(element);
+}
+
+onArrival(plot, () => sweep(1480));
+onArrival(find("#results"), () => {
+  if (find(".breakdown").contains(document.activeElement)) return;
+  drawBars();
+  for (const [i, row] of document.querySelectorAll("#results tbody tr").entries()) {
+    row.animate({opacity: [.7, 1], translate: ["0 8px", "0 0"]}, {
+      duration: 680, delay: i * 45, fill: "backwards", easing: arrival,
+    });
+  }
+});
+
+for (const intro of document.querySelectorAll(".columns > div:first-child")) {
+  onArrival(intro, () => {
+    intro.animate({translate: ["0 26px", "0 0"], opacity: [.65, 1]}, {duration: 1000, easing: arrival});
+  });
+}
+
+const uv = find("#uv-command");
+onArrival(uv, () => {
+  if (uv.inert || find(".command").contains(document.activeElement)) return;
+  if (uv.clientHeight > Math.ceil(parseFloat(getComputedStyle(uv).lineHeight))) return;
+  uv.classList.add("typing");
+});
+for (const event of ["pointerdown", "focusin", "animationend"]) {
+  find(".setup").addEventListener(event, () => uv.classList.remove("typing"));
+}
+onArrival(find("footer"), () => {
+  find(".finish-line").animate({
+    translate: ["-100% 0", "0 0"], opacity: [0, 1, 1, 0], offset: [0, .1, .8, 1],
+  }, {duration: 1600, easing: "ease-in-out"});
+});
+
+const preview = find(".preview");
+const historyPanel = find(".history");
+const clamp = (value) => Math.min(1, Math.max(0, value));
+
+function followScroll() {
+  if (!motion.matches) return;
+  const {top} = preview.getBoundingClientRect();
+  const height = historyPanel.offsetHeight;
+  const start = innerHeight - Math.min(height * .5, innerHeight * .42);
+  const end = Math.max(innerHeight * .13, top + scrollY + innerHeight - document.body.offsetHeight);
+  const progress = clamp((start - top) / Math.max(1, start - end));
+  const entrance = clamp((innerHeight - top) / (innerHeight - start));
+  terrain.style.translate = `0 ${12 * clamp(scrollY / terrain.offsetHeight)}%`;
+  historyPanel.style.transform = `translateY(${36 * (1 - entrance)}px) scale(${.92 + .08 * entrance})`;
+  historyPanel.style.setProperty("--day", progress * 100 + "%");
+  historyPanel.style.setProperty("--tracking", clamp(Math.min(progress, 1 - progress) * 12));
+}
+
+window.addEventListener("scroll", followScroll, {passive: true});
+window.addEventListener("resize", followScroll);
+new ResizeObserver(followScroll).observe(document.body);
+motion.addEventListener("change", () => {
+  if (motion.matches) followScroll();
+  else {
+    for (const animation of document.getAnimations()) animation.cancel();
+    terrain.style.removeProperty("translate");
+    historyPanel.removeAttribute("style");
+    uv.classList.remove("typing");
+  }
+});
+followScroll();
