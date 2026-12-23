@@ -22,6 +22,32 @@
       <symbol id="duplicate" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
     </svg>
     <header id="top">
+      <div class="terrain" aria-hidden="true">
+        <svg viewBox="0 0 2172 724" preserveAspectRatio="xMidYMid slice">
+          <image href="assets/route.webp" width="2172" height="724"/>
+          <defs>
+            <path id="route" pathLength="1000" d="M924 569
+              C982 508 977 528 1018 531 S1058 499 1096 521
+              C1125 532 1160 541 1183 525 S1211 503 1196 486
+              Q1184 474 1200 465 C1249 430 1247 468 1287 451
+              C1312 439 1365 495 1383 470 C1392 463 1371 435 1409 435
+              C1425 435 1441 428 1460 422 Q1478 413 1460 401
+              Q1445 394 1456 380 C1477 349 1481 352 1506 358
+              C1537 368 1549 346 1572 356 S1625 384 1632 364
+              C1635 348 1667 359 1653 337 Q1648 333 1652 327
+              C1659 314 1615 315 1629 296 Q1640 286 1666 286
+              C1688 286 1697 274 1716 292 C1731 306 1751 296 1745 269
+              C1740 249 1799 254 1768 228 C1745 215 1745 205 1776 201
+              C1812 191 1817 219 1852 195 Q1865 187 1884 188"/>
+          </defs>
+          <use href="#route" class="ahead"/>
+          <use href="#route" class="trail"/>
+          <use href="#route" class="spark"/>
+          <use href="#route" class="runner"/>
+          <circle class="start" cx="924" cy="569" r="15"/>
+          <circle class="finish" cx="1884" cy="188" r="15"/>
+        </svg>
+      </div>
       <div class="wrap">
         <nav aria-label="Main">
           <a class="brand" href="#top"><img src="assets/runner.png" width="50" height="50" alt="">makerundev</a>
@@ -40,6 +66,9 @@
             <a href="#install">Get started</a>
           </div>
         </div>
+        <button id="replay" aria-label="Replay route animation" title="Replay route animation" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 1 6.7"/></svg>
+        </button>
       </div>
     </header>
     <main>
@@ -79,8 +108,11 @@
             <div id="plot" role="slider" aria-label="Sample position" aria-describedby="hint" tabindex="0" aria-valuemin="0" aria-valuenow="0">
               <div id="ticks" aria-hidden="true"></div>
               <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
-                <path id="area"/>
-                <path id="trace" vector-effect="non-scaling-stroke"/>
+                <use href="#series" opacity=".22"/>
+                <g id="series">
+                  <path id="area"/>
+                  <path id="trace" vector-effect="non-scaling-stroke"/>
+                </g>
               </svg>
               <div id="cursor" aria-hidden="true"><span></span></div>
               <div id="reading" aria-hidden="true"></div>
@@ -131,7 +163,8 @@
             </div>
             <p>With <a id="tool" href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> installed, run this in your terminal.</p>
             <div class="command">
-              <code id="command">uvx makerundev-server</code>
+              <code id="uv-command">uvx makerundev-server</code>
+              <code id="docker-command" inert>docker run --name makerundev -p 127.0.0.1:8000:8000 -v makerundev-data:/data ghcr.io/tanhtruong/makerundev-server</code>
               <button id="copy" aria-label="Copy command" hidden><svg aria-hidden="true"><use href="#duplicate"/></svg><span aria-live="polite">Copy</span></button>
             </div>
             <p>Open <a href="http://127.0.0.1:8000/">127.0.0.1:8000</a> and choose <strong>Import</strong> to add your first run. The app has no login, so keep it on your computer or behind an authenticated proxy.</p>
