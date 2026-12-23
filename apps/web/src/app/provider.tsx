@@ -6,6 +6,7 @@ import { DisplayContext, type Preferences, readPreferences, savePreferences, use
 export function AppProvider({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
   const [preferences, setPreferences] = useState(readPreferences);
+  const [customizing, setCustomizing] = useState(false);
   const [saved, setSaved] = useState(true);
   const night = useMedia("(prefers-color-scheme: dark)");
   const { theme, accent, spacing } = preferences;
@@ -20,7 +21,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }
   return (
     <QueryClientProvider client={client}>
-      <DisplayContext value={{ preferences, change, saved }}>{children}</DisplayContext>
+      <DisplayContext value={{ preferences, change, saved, customizing, setCustomizing }}>{children}</DisplayContext>
     </QueryClientProvider>
   );
 }

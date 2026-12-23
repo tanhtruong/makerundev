@@ -1,8 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 
-import { useMedia } from "@/hooks/use-preferences";
+import { useMedia, usePreferences } from "@/hooks/use-preferences";
 import { useGarminHealthStatus } from "@/lib/api/endpoints/garmin/garmin.gen";
 import { getGetHealthTrendsQueryKey } from "@/lib/api/endpoints/health/health.gen";
 import { getGetTrainingLoadQueryKey } from "@/lib/api/endpoints/training-load/training-load.gen";
@@ -17,8 +17,7 @@ const MENU = "block rounded-md px-3 py-2.5 font-medium hover:bg-accent aria-[cur
 const ACTIVE = { includeSearch: false };
 
 export function AppHeader() {
-  const customizeButton = useRef<HTMLButtonElement>(null);
-  const [customize, setCustomize] = useState(false);
+  const { customizing, setCustomizing } = usePreferences();
   const [connections, setConnections] = useState(false);
   const path = useLocation({ select: (location) => location.pathname });
   const small = useMedia("(max-width: 639px)");
@@ -142,11 +141,11 @@ export function AppHeader() {
             <button
               type="button"
               className="flex items-center gap-2 rounded-md p-2 hover:bg-white/10 aria-expanded:bg-white/15"
-              ref={customizeButton}
-              aria-expanded={customize}
+              id="customize-toggle"
+              aria-expanded={customizing}
               aria-controls="customize"
               onClick={() => {
-                setCustomize(!customize);
+                setCustomizing(!customizing);
               }}
             >
               <svg
@@ -189,15 +188,7 @@ export function AppHeader() {
           </div>
         </div>
       </header>
-      {customize && (
-        <Customize
-          path={path}
-          onDone={() => {
-            setCustomize(false);
-            customizeButton.current?.focus();
-          }}
-        />
-      )}
+      {customizing && path !== "/" && <Customize path={path} />}
     </>
   );
 }
