@@ -8,6 +8,7 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ### Added
 
+- Explore a simulated interval run on the new project page, compare its splits, laps and best efforts, and get started with uv or Docker. The self-hosted app still opens on the dashboard.
 - Dashboard opens first. Compare training through today with the same weekdays last week, browse eight weeks of progress and open recent runs in Activities. Switch to all sports, choose weekly totals, a progress metric and recent activity figures, or hide and reorder sections in **Customize**. The log moves to `/activities`. Existing filtered links still work. `GET /api/dashboard` accepts a date in `week` and repeated `sport` filters. Totals now include elapsed time and active days. Each of the eight weeks carries the same metrics.
 - Return from a full activity to the selected run and filters or the original trend. Use arrow keys in the activity list or skip to the preview. On phones, **More** groups Settings, connections and Health when available.
 - Choose an activity to preview its figures, chart, splits, laps and best efforts beside the log. On smaller screens the log and preview open one at a time. **Customize** saves the layout, theme, accent, spacing and preview metrics in this browser. Choose **Table** for the sortable columns. Find Garmin and Strava under **Connections** or **More** on phones.

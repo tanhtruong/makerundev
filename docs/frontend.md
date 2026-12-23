@@ -2,6 +2,14 @@
 
 Every page of the web app is a React single-page app in `apps/web` ([ADR 8](adr/0008-react-front-end.md)), which replaced the server's Jinja pages in 0.8.0. Users never need Node: the built app ships inside the `makerundev-server` wheel and the Docker image.
 
+## Public project page
+
+The [makerun.dev landing page](../apps/landing/index.html) is a static site. Preview it from the repository root with `python3 -m http.server 8315 --bind 127.0.0.1 --directory apps/landing` and open [the local preview](http://127.0.0.1:8315/). No build or API is required.
+
+For public hosting, serve only the contents of `apps/landing/` over HTTPS. Keep FastAPI and its data directory private. The public page never connects to a runner's instance, collects credentials or requests activity data.
+
+The sample uses the demo generator's `intervals-6x800` workout. [sample.js](../apps/landing/sample.js) stores a snapshot of the activity detail response with every third chart point in metres, seconds, seconds per kilometre and bpm, plus the splits, laps and best efforts. The [landing page tests](../apps/web/e2e/landing.spec.ts) open the static files directly as part of `make check-web`.
+
 ## Set up
 
 You need Node (the version in `apps/web/.nvmrc`) and pnpm. Corepack installs the pnpm version pinned in `apps/web/package.json`:
