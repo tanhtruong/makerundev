@@ -297,7 +297,7 @@ function followScroll() {
   const progress = clamp((start - top) / Math.max(1, start - end));
   const entrance = clamp((innerHeight - top) / (innerHeight - start));
   terrain.style.translate = `0 ${12 * clamp(scrollY / terrain.offsetHeight)}%`;
-  historyPanel.style.transform = `translateY(${36 * (1 - entrance)}px) scale(${.92 + .08 * entrance})`;
+  historyPanel.style.scale = .92 + .08 * entrance;
   historyPanel.style.setProperty("--day", progress * 100 + "%");
   historyPanel.style.setProperty("--tracking", clamp(Math.min(progress, 1 - progress) * 12));
 }

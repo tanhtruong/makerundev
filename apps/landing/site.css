@@ -244,7 +244,13 @@ tbody tr:hover { background: var(--tint); }
 .text-link, .preview span { gap: .4em; color: var(--violet); font-weight: 600; width: fit-content; }
 .text-link { margin-top: 1.4rem; font-size: 1.0625rem; }
 .text-link:hover, .preview:hover span, .setup a { text-decoration: underline; text-underline-offset: .22em; }
-.history { position: relative; border: 1px solid var(--rule); border-radius: .5rem; overflow: clip; }
+.history {
+  position: relative;
+  transform-origin: center bottom;
+  border: 1px solid var(--rule);
+  border-radius: .5rem;
+  overflow: clip;
+}
 .preview img { width: 100%; height: auto; display: block; }
 .timeline {
   position: absolute;
