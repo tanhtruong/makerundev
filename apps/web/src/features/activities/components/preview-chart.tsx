@@ -103,11 +103,12 @@ export function PreviewChart({ activity, setAxis }: { activity: ActivityDetail; 
         )}
       </figcaption>
       <svg
+        key={chart.metric + axis}
         role="img"
         aria-label={`${name} over ${description}, ${chart.format(limits.low)} to ${chart.format(limits.high)}`}
         width="100%"
         height={HEIGHT + TOP + 32}
-        className="fill-muted-foreground text-xs"
+        className="chart-trace fill-muted-foreground text-xs"
       >
         {chart.ticks(low, high, VALUE_TICKS).map((tick) => (
           <g key={tick.value}>

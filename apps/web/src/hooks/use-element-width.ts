@@ -6,6 +6,7 @@ export function useElementWidth(): [(element: HTMLElement | null) => void, numbe
     if (!element) {
       return;
     }
+    setWidth(element.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => {
       setWidth(entry?.contentRect.width ?? 0);
     });

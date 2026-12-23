@@ -149,7 +149,7 @@ export function WidgetBoard({
       )}
       <div
         ref={grid}
-        className={`grid grid-cols-1 lg:grid-cols-6 ${editing ? "gap-4" : "gap-x-10 gap-y-[var(--section)] xl:gap-x-16"} ${drag ? "select-none" : ""}`}
+        className={`grid grid-cols-1 lg:grid-cols-6 ${editing ? "gap-4 [--bar-duration:0ms]" : "gap-x-10 gap-y-[var(--section)] xl:gap-x-16"} ${drag ? "select-none" : ""}`}
       >
         {widgets.map((widget, index) => {
           const id = widgetId(widget);

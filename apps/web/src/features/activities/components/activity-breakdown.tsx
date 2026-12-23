@@ -222,7 +222,11 @@ function Zones({ zones }: { zones: Zone[] }) {
               </TableCell>
               <TableCell aria-hidden>
                 {zone.share > 0 && (
-                  <div data-testid="zone-bar" className="h-2 bg-foreground" style={{ width: `${zone.share * 100}%` }} />
+                  <div
+                    data-testid="zone-bar"
+                    className="chart-bar h-2 bg-foreground"
+                    style={{ width: `${zone.share * 100}%` }}
+                  />
                 )}
               </TableCell>
               <TableCell className={NUMBER}>{duration(zone.elapsed_s)}</TableCell>

@@ -155,7 +155,7 @@ export function ActivityTable({
                 <div className="mt-2 h-2 w-full md:order-first md:mt-0 md:min-w-6 md:flex-1" aria-hidden>
                   <div
                     data-testid="lane"
-                    className="h-full bg-primary"
+                    className="chart-bar h-full bg-primary"
                     style={{ width: `${longest > 0 ? (activity.distance_m / longest) * 100 : 0}%` }}
                   />
                 </div>

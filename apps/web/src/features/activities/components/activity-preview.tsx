@@ -116,7 +116,10 @@ export function ActivityPreview({
           <PreviewRows activity={data} />
         </>
       ) : (
-        <div role="status" className="my-8 h-52 rounded-md bg-muted">
+        <div
+          role="status"
+          className="my-8 h-72 rounded-md bg-muted motion-safe:transition-opacity motion-safe:delay-100 motion-safe:duration-200 motion-safe:starting:opacity-0"
+        >
           <span className="sr-only">Loading activity</span>
         </div>
       )}
