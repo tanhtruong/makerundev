@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { strFromU8, unzipSync } from "fflate";
+
 import { expect, test } from "./server";
 
 const TEST_KEY = "personal-api-key-0123456789";
@@ -16,6 +19,27 @@ function lastSyncNow(): string {
 }
 
 test.use({ app: "garmin_e2e_server:create" });
+
+test("on a phone Studio offers the run picker once the first Garmin sync finishes", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/studio");
+  await expect(page.getByRole("heading", { name: "Start with a run" })).toBeVisible();
+  const picker = page.getByRole("button", { name: "Choose run" });
+  await expect(picker).toBeHidden();
+  await page.getByRole("link", { name: "Connect Garmin" }).click();
+  await page.getByLabel("Personal API key").fill(TEST_KEY);
+  await page.getByRole("button", { name: "Save key" }).click();
+  await expect(page.getByText("Nothing synced yet.")).toBeVisible();
+  await page.getByRole("link", { name: "Open Studio" }).click();
+  await page.getByRole("button", { name: "Sync now" }).click();
+  await expect(page.getByRole("button", { name: "Syncing…" })).toBeDisabled();
+  expect((await request.post("/e2e/garmin/release")).ok()).toBe(true);
+  await expect(page.getByRole("heading", { name: "Run 2", exact: true })).toBeVisible();
+  await picker.click();
+  await page.getByRole("link", { name: /Run 1/ }).click();
+  await expect(page.getByRole("heading", { name: "Run 1", exact: true })).toBeVisible();
+  await expect(picker).toHaveAttribute("aria-expanded", "false");
+});
 
 test("a saved key syncs from Garmin while the page follows its progress in the athlete's timezone, and removing it keeps the runs", async ({
   page,
@@ -115,4 +139,21 @@ test("a saved key syncs from Garmin while the page follows its progress in the a
     .press("Enter");
   await expect(page).toHaveURL(/start_s=0.*end_s=333/);
   await expect(selection).toContainText("1.00 km");
+
+  await page.getByRole("link", { name: "Create post" }).click();
+  await expect(page.getByRole("heading", { name: "Run 1", exact: true })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search runs" }).fill("Run 2");
+  await page.getByRole("link", { name: /Run 2/ }).click();
+  await expect(page.getByRole("heading", { name: "Run 2", exact: true })).toBeVisible();
+  await page.getByLabel("Cover headline").fill("My workout");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export ZIP" }).click();
+  const files = unzipSync(await readFile(await (await download).path()));
+  expect(strFromU8(files["caption.txt"] ?? new Uint8Array())).toContain("3.00 km");
+  expect(strFromU8(files["alt-text.txt"] ?? new Uint8Array())).toContain("My workout");
+  const first = Buffer.from(files["01.png"] ?? new Uint8Array());
+  expect([first.readUInt32BE(16), first.readUInt32BE(20)]).toEqual([1080, 1350]);
+  expect(files["04.png"]?.byteLength).toBeGreaterThan(1000);
+  expect((files["reel.mp4"] ?? files["reel.webm"])?.byteLength).toBeGreaterThan(10000);
+  expect([...origins]).toEqual([new URL(page.url()).origin]);
 });

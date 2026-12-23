@@ -158,6 +158,8 @@ Changes are saved in this browser independently of the Activities preview. Choos
 
 In **Activities**, search by name or open **Filters** to sort and filter by date, sport and distance. Select a run to see its chart, splits, laps and best efforts. The address keeps your selection and filters. Choose **Full activity** for maps, sensors and chart zoom.
 
+Open [**Studio**](docs/studio.md) to search your runs, or choose **Create post** on a run's full activity page. Preview and export a carousel, an animated reel or both. Studio uses your existing Garmin connection.
+
 In Activities, open **Customize** to move the log to either side, use **Focus** for one pane at a time or choose **Table** for sortable columns. On a phone the log and preview always open separately. Choose the preview metrics, theme, accent and spacing here too. This browser remembers your choices.
 
 In **Settings → Transition speed**, choose **Slow**, **Normal** or **Fast** for page changes, activity previews, charts and dashboard moves. Two sample widgets swap places at the selected speed. Use **Replay** to see the move again. This browser saves your choice immediately. With **Off** or device reduced motion, the widgets swap instantly and animations stay off throughout the app.

@@ -412,6 +412,8 @@ def test_a_multisport_download_imports_each_distinct_leg_under_one_garmin_id(
     for row in store.list():
         detail = client.get(f"/api/activities/{row.id}").json()
         assert detail["garmin_url"] == "https://connect.garmin.com/modern/activity/7"
+    studio = client.get(f"/api/activities/{store.list()[0].id}/studio")
+    assert studio.json()["story"]["connect_distance_m"] is None
     assert kept_entry(tmp_path, "7") == fake.listed[0]
     assert {file.read_bytes() for file in (tmp_path / "originals").iterdir()} == {ride, run}
     with sqlite3.connect(tmp_path / "makerundev.db") as db:

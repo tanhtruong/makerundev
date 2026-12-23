@@ -1,5 +1,6 @@
 import { type UseQueryResult, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 
 import { Page, PageHeading } from "@/components/layouts/page";
 import { LoadError } from "@/components/load-error";
@@ -39,7 +40,15 @@ export function GarminPage() {
   return (
     <Page>
       <div className="max-w-3xl">
-        <PageHeading>Garmin</PageHeading>
+        <PageHeading
+          aside={
+            <Link to="/studio" className="shrink-0 text-sm font-medium text-primary hover:underline">
+              Open Studio
+            </Link>
+          }
+        >
+          Garmin
+        </PageHeading>
         <p className="max-w-[65ch] text-muted-foreground">
           Bring your activities in from Garmin Connect as the original files your watch recorded. Your key stays in this
           instance&apos;s data directory.

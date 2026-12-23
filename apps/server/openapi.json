@@ -462,6 +462,76 @@
         }
       }
     },
+    "/api/activities/{activity_id}/studio": {
+      "get": {
+        "tags": [
+          "activities"
+        ],
+        "summary": "Get Studio Run",
+        "operationId": "getStudioRun",
+        "parameters": [
+          {
+            "name": "activity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Activity Id"
+            }
+          },
+          {
+            "name": "connect_distance_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 10000000,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Connect Distance M"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioRun"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No activity has this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/activities/{activity_id}/exclusion": {
       "put": {
         "tags": [
@@ -5210,6 +5280,228 @@
           "sync"
         ],
         "title": "StravaStatus"
+      },
+      "StudioPoint": {
+        "properties": {
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "elapsed_s": {
+            "type": "number",
+            "title": "Elapsed S"
+          },
+          "moving_s": {
+            "type": "number",
+            "title": "Moving S"
+          },
+          "pace_s_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace S Per Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_m",
+          "elapsed_s",
+          "moving_s",
+          "pace_s_per_km"
+        ],
+        "title": "StudioPoint"
+      },
+      "StudioReps": {
+        "properties": {
+          "duration_s": {
+            "type": "integer",
+            "title": "Duration S"
+          },
+          "distances_m": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Distances M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "duration_s",
+          "distances_m"
+        ],
+        "title": "StudioReps"
+      },
+      "StudioRun": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Time"
+          },
+          "story": {
+            "$ref": "#/components/schemas/StudioStory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sport",
+          "start_time",
+          "story"
+        ],
+        "title": "StudioRun"
+      },
+      "StudioStory": {
+        "properties": {
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "moving_s": {
+            "type": "number",
+            "title": "Moving S"
+          },
+          "elapsed_s": {
+            "type": "number",
+            "title": "Elapsed S"
+          },
+          "pace_s_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace S Per Km"
+          },
+          "pace_window_s": {
+            "type": "integer",
+            "title": "Pace Window S"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/StudioPoint"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "split_times_s": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Split Times S"
+          },
+          "fastest_split": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fastest Split"
+          },
+          "best_km_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Km S"
+          },
+          "clock_gap_s": {
+            "type": "integer",
+            "title": "Clock Gap S"
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudioReps"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "connect_distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connect Distance M"
+          },
+          "distance_gap_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Gap M"
+          },
+          "source_format": {
+            "type": "string",
+            "enum": [
+              "fit",
+              "gpx",
+              "tcx",
+              "strava",
+              "rows"
+            ],
+            "title": "Source Format"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_m",
+          "moving_s",
+          "elapsed_s",
+          "pace_s_per_km",
+          "pace_window_s",
+          "series",
+          "split_times_s",
+          "fastest_split",
+          "best_km_s",
+          "clock_gap_s",
+          "reps",
+          "connect_distance_m",
+          "distance_gap_m",
+          "source_format"
+        ],
+        "title": "StudioStory"
       },
       "SwimLength": {
         "properties": {

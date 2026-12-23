@@ -97,6 +97,11 @@ export function AppHeader() {
             <Link to="/trends" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
               Trends
             </Link>
+            {!small && (
+              <Link to="/studio" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
+                Studio
+              </Link>
+            )}
             {!small && health.data?.available && (
               <Link to="/health" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
                 Health
@@ -105,7 +110,11 @@ export function AppHeader() {
             <Popover open={connections} onOpenChange={setConnections}>
               <PopoverTrigger
                 className={ITEM}
-                aria-current={connected || (small && (path === "/settings" || path === "/health")) ? "page" : undefined}
+                aria-current={
+                  connected || (small && (path === "/settings" || path === "/health" || path === "/studio"))
+                    ? "page"
+                    : undefined
+                }
               >
                 {small ? "More" : "Connections"}
                 <svg
@@ -124,6 +133,15 @@ export function AppHeader() {
               <PopoverContent aria-label={small ? "More" : "Connections"} className="w-44 p-1.5">
                 {small && (
                   <>
+                    <Link
+                      to="/studio"
+                      className={MENU}
+                      onClick={() => {
+                        setConnections(false);
+                      }}
+                    >
+                      Studio
+                    </Link>
                     {health.data?.available && (
                       <Link
                         to="/health"

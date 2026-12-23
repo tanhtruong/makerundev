@@ -72,6 +72,10 @@ The activity log keeps its filters, sort, page and selected activity in the URL.
 
 The map's glyphs and icons for a local tile file are committed under `public/assets/map`, pinned to commit `028c18f713baecad011301ff7a69acc39bcc2ae7` of [`protomaps/basemaps-assets`](https://github.com/protomaps/basemaps-assets), and Vite copies them into the build as they are. The app makes no request to any other host, except for map tiles from the source the owner picks in Settings ([docs/map.md](map.md)).
 
+## Studio exports
+
+The lazy-loaded Studio page uses the activity list, Garmin status and sync, and the per-run Studio endpoint. Only the story data goes into the post renderer. Preview and export share the same canvas drawing functions. The browser builds a ZIP with fflate and encodes video locally using Mediabunny and WebCodecs on localhost or HTTPS. Studio tries H.264 in MP4, then VP9 in WebM, and offers the carousel alone if neither is supported. The server needs no video encoder or export directory.
+
 ## Tests
 
 - **Component tests:** Vitest, Testing Library and MSW, next to the code they test (`*.test.ts(x)`). They run in `Europe/Copenhagen`, so time-zone bugs show.

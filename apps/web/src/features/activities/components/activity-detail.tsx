@@ -116,7 +116,19 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
           </a>
         )}
       </div>
-      <PageHeading>{heading}</PageHeading>
+      <PageHeading
+        aside={
+          activity.is_running && (
+            <Button asChild>
+              <Link to="/studio" search={{ run: activity.id }}>
+                Create post
+              </Link>
+            </Button>
+          )
+        }
+      >
+        {heading}
+      </PageHeading>
       <Meta activity={activity} start={start} />
       <SummaryStats activity={activity} />
       {activity.pool_swim && <PoolLengths swim={activity.pool_swim} />}
