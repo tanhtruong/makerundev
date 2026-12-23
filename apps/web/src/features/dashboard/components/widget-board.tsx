@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { WidgetControls } from "@/features/dashboard/components/widget-controls";
 import { WidgetToolbar } from "@/features/dashboard/components/widget-toolbar";
 import { useWidgetDrag } from "@/features/dashboard/use-widget-drag";
+import { useWidgetMotion } from "@/features/dashboard/use-widget-motion";
 import { usePreferences } from "@/hooks/use-preferences";
 import {
   DASHBOARD_DEFAULTS,
@@ -15,6 +16,15 @@ import {
 } from "@/lib/dashboard-preferences";
 
 const spans = { 2: "lg:col-span-2", 3: "lg:col-span-3", 4: "lg:col-span-4", 6: "lg:col-span-6" };
+
+function reordered(widgets: Widget[], from: number, to: number) {
+  const item = widgets[from];
+  if (!item || from === to) return widgets;
+  const next = widgets.slice();
+  next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
 
 export function WidgetBoard({
   navigation,
@@ -33,12 +43,8 @@ export function WidgetBoard({
   const [history, setHistory] = useState<DashboardPreferences[]>([]);
   const [notice, setNotice] = useState("");
   const focus = useRef<string>(null);
-  const { grid, drag, start } = useWidgetDrag(({ from, to, action, width }) => {
-    const widget = widgets[from];
-    if (!widget) return;
-    if (action === "move") move(from, to);
-    else replace(from, { ...widget, width });
-  });
+  const grid = useRef<HTMLDivElement>(null);
+  const capture = useWidgetMotion(grid);
   useLayoutEffect(() => {
     if (!focus.current) {
       const active = document.activeElement;
@@ -49,9 +55,16 @@ export function WidgetBoard({
     focus.current = null;
     node?.focus({ preventScroll: true });
     node?.scrollIntoView({ block: "nearest" });
-  }, [dashboard, grid]);
+  }, [dashboard]);
+  const { drag, start } = useWidgetDrag(grid, capture, ({ from, to, action, width }) => {
+    const widget = widgets[from];
+    if (!widget) return;
+    if (action === "move") move(from, to);
+    else replace(from, { ...widget, width });
+  });
 
   function update(patch: Partial<DashboardPreferences>, message: string) {
+    if (patch.widgets) capture();
     setHistory((items) => [...items.slice(-29), dashboard]);
     change({ dashboard: { ...dashboard, ...patch } });
     setNotice(message);
@@ -59,9 +72,7 @@ export function WidgetBoard({
   function move(from: number, to: number) {
     const widget = widgets[from];
     if (!widget || to < 0 || to >= widgets.length || from === to) return;
-    const next = widgets.slice();
-    next.splice(from, 1);
-    next.splice(to, 0, widget);
+    const next = reordered(widgets, from, to);
     update({ widgets: next }, `${widgetName(widget)} moved to position ${to + 1} of ${widgets.length}.`);
   }
   function replace(index: number, item: Widget) {
@@ -86,6 +97,7 @@ export function WidgetBoard({
   function undo() {
     const previous = history.at(-1);
     if (!previous) return;
+    capture();
     change({ dashboard: previous });
     setHistory(history.slice(0, -1));
     setNotice("Last change undone.");
@@ -95,8 +107,9 @@ export function WidgetBoard({
     setHistory([]);
     document.getElementById("customize-toggle")?.focus();
   }
+  const preview = drag?.action === "move" ? reordered(widgets, drag.from, drag.to) : widgets;
   const first = widgets[0];
-  const lead = first?.kind === "overview" && first.width >= 4;
+  const lead = !editing && first?.kind === "overview" && first.width >= 4;
   const moving = drag && widgets[drag.from];
   return (
     <>
@@ -141,15 +154,15 @@ export function WidgetBoard({
         {widgets.map((widget, index) => {
           const id = widgetId(widget);
           const active = drag?.from === index;
-          const target = drag?.to === index;
           const width = active && drag.action === "resize" ? drag.width : widget.width;
           const frame = editing
-            ? `border ${target ? "border-primary ring-1 ring-primary" : "border-rule"} ${active && drag.action === "move" ? "opacity-50" : ""}`
+            ? `border bg-background focus-within:z-10 [&_button]:scroll-mb-4 ${active ? "z-20 border-primary ring-1 ring-primary" : "border-rule"}`
             : "border-t border-rule pt-5";
           return (
             <div
               key={id}
               id={"widget-" + id}
+              style={drag?.action === "move" ? { order: preview.indexOf(widget) } : undefined}
               tabIndex={editing ? -1 : undefined}
               className={`relative min-w-0 scroll-mt-40 sm:scroll-mt-24 ${spans[width]} ${frame}`}
             >

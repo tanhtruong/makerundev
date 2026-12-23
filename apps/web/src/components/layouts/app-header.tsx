@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 
 import { useMedia, usePreferences } from "@/hooks/use-preferences";
+import { useMotion } from "@/hooks/use-motion";
 import { useGarminHealthStatus } from "@/lib/api/endpoints/garmin/garmin.gen";
 import { getGetHealthTrendsQueryKey } from "@/lib/api/endpoints/health/health.gen";
 import { getGetTrainingLoadQueryKey } from "@/lib/api/endpoints/training-load/training-load.gen";
@@ -12,9 +13,40 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Customize } from "@/components/layouts/customize";
 
 const ITEM =
-  "inline-flex min-h-11 items-center gap-1 border-b-2 border-transparent text-white/85 hover:text-white aria-[current=page]:border-white aria-[current=page]:text-white data-[state=open]:text-white";
+  "inline-flex min-h-11 items-center gap-1 pb-0.5 text-white/85 hover:text-white aria-[current=page]:text-white data-[state=open]:text-white";
 const MENU = "block rounded-md px-3 py-2.5 font-medium hover:bg-accent aria-[current=page]:text-primary";
 const ACTIVE = { includeSearch: false };
+
+function CurrentPage({ path }: { path: string }) {
+  const marker = useRef<HTMLSpanElement>(null);
+  const motion = useMotion();
+  useLayoutEffect(() => {
+    const line = marker.current;
+    const nav = line?.parentElement;
+    if (!line || !nav) return;
+    line.style.transition = motion && line.style.transform ? `transform ${motion.duration}ms ${motion.easing}` : "";
+    const align = () => {
+      const active = nav.querySelector<HTMLElement>(':scope > [aria-current="page"]');
+      line.hidden = !active;
+      if (!active) return;
+      line.style.transform = `translateX(${active.offsetLeft}px) scaleX(${active.offsetWidth})`;
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(nav);
+    for (const item of nav.children) if (item !== line) observer.observe(item);
+    return () => {
+      observer.disconnect();
+    };
+  }, [path, motion]);
+  return (
+    <span
+      ref={marker}
+      aria-hidden="true"
+      className="pointer-events-none absolute bottom-0 left-0 h-0.5 w-px origin-left bg-white"
+    />
+  );
+}
 
 export function AppHeader() {
   const { customizing, setCustomizing } = usePreferences();
@@ -43,7 +75,7 @@ export function AppHeader() {
           </Link>
           <nav
             aria-label="Main"
-            className="order-last flex w-full justify-between gap-x-1 self-stretch text-[13px] font-medium sm:justify-start sm:gap-x-4 sm:text-sm md:gap-x-6 md:text-[15px] lg:order-none lg:w-auto lg:gap-x-4 lg:text-sm xl:gap-x-6 xl:text-[15px]"
+            className="relative order-last flex w-full justify-between gap-x-1 self-stretch text-[13px] font-medium sm:justify-start sm:gap-x-4 sm:text-sm md:gap-x-6 md:text-[15px] lg:order-none lg:w-auto lg:gap-x-4 lg:text-sm xl:gap-x-6 xl:text-[15px]"
           >
             <Link
               to="/"
@@ -136,6 +168,7 @@ export function AppHeader() {
                 Settings
               </Link>
             )}
+            <CurrentPage path={path} />
           </nav>
           <div className="ml-auto flex items-center gap-2 text-sm font-medium sm:gap-4">
             <button

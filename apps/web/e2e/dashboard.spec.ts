@@ -47,6 +47,15 @@ test("the dashboard opens a training week, drills into a day and remembers the c
   await page.getByRole("button", { name: "Customize" }).click();
   const main = page.getByRole("main");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await main.getByTitle("Drag Distance progress to reorder").hover();
+  await page.mouse.down();
+  await main.getByTitle("Drag Weekly overview to reorder").hover();
+  await expect(main.getByText("Distance progress · 1 of 3")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await page.reload();
+  await expect(main.getByRole("heading", { level: 2 })).toHaveText(["Training week", "Weekly progress", "Recent runs"]);
+  await button("Customize").click();
   await button("Edit Weekly overview metrics").click();
   const totals = page.getByRole("group", { name: "Weekly totals" });
   await totals.getByLabel("Distance").uncheck();
@@ -96,7 +105,11 @@ test("the dashboard opens a training week, drills into a day and remembers the c
   await expect(main.getByRole("region", { name: "Moving time progress" })).toHaveCount(0);
   await button("Customize").click();
   await button("Restore defaults").click();
-  await expect(main.getByRole("heading", { level: 2 })).toHaveText(["Training week", "Weekly progress", "Recent runs"]);
+  await expect(main.getByRole("heading", { level: 2 })).toHaveText([
+    "Weekly overview",
+    "Weekly progress",
+    "Recent runs",
+  ]);
   await expect(canal).toContainText("2.00 km");
   await page.setViewportSize({ width: 390, height: 844 });
   await button("Remove Weekly overview").click();

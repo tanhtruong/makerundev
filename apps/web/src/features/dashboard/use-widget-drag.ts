@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 
 import { widths, type Width } from "@/lib/dashboard-preferences";
 
@@ -11,11 +11,10 @@ type Drag = {
   y: number;
 };
 
-function nearest(grid: HTMLElement, x: number, y: number, from: number) {
+function nearest(slots: DOMRect[], x: number, y: number, from: number) {
   let nearest = from;
   let best = Infinity;
-  Array.from(grid.children).forEach((item, index) => {
-    const { left, right, top, bottom } = item.getBoundingClientRect();
+  slots.forEach(({ left, right, top, bottom }, index) => {
     const distance = Math.hypot(Math.max(0, left - x, x - right), Math.max(0, top - y, y - bottom));
     if (distance < best) {
       nearest = index;
@@ -25,8 +24,11 @@ function nearest(grid: HTMLElement, x: number, y: number, from: number) {
   return nearest;
 }
 
-export function useWidgetDrag(commit: (drag: Drag) => void) {
-  const grid = useRef<HTMLDivElement>(null);
+export function useWidgetDrag(
+  grid: RefObject<HTMLDivElement | null>,
+  capture: () => void,
+  commit: (drag: Drag) => void,
+) {
   const cancel = useRef<() => void>(undefined);
   const [drag, setDrag] = useState<Drag>();
   useEffect(
@@ -42,6 +44,8 @@ export function useWidgetDrag(commit: (drag: Drag) => void) {
     const handle = event.currentTarget;
     const pointer = event.pointerId;
     const startX = event.clientX;
+    const startY = window.scrollY;
+    const slots = Array.from(container.children, (node) => node.getBoundingClientRect());
     const step = (container.clientWidth + parseFloat(getComputedStyle(container).columnGap)) / 6;
     let x = startX;
     let y = event.clientY;
@@ -49,13 +53,15 @@ export function useWidgetDrag(commit: (drag: Drag) => void) {
     let current: Drag = { from, to: from, action, width, x, y };
     handle.setPointerCapture(pointer);
     function preview() {
-      if (!container) return;
       if (action === "resize") {
         const goal = width + (x - startX) / step;
         const snapped = widths.reduce((a, b) => (Math.abs(a - goal) < Math.abs(b - goal) ? a : b));
+        if (snapped !== current.width) capture();
         current = { ...current, width: snapped, x, y };
       } else {
-        current = { ...current, to: nearest(container, x, y, from), x, y };
+        const to = nearest(slots, x, y + window.scrollY - startY, from);
+        if (to !== current.to) capture();
+        current = { ...current, to, x, y };
       }
       setDrag(current);
     }
@@ -78,6 +84,7 @@ export function useWidgetDrag(commit: (drag: Drag) => void) {
       if (!frame) frame = requestAnimationFrame(scroll);
     }
     function stop() {
+      if (current.to !== from || current.width !== width) capture();
       cancelAnimationFrame(frame);
       handle.removeEventListener("pointermove", update);
       handle.removeEventListener("pointerup", drop);
@@ -105,5 +112,5 @@ export function useWidgetDrag(commit: (drag: Drag) => void) {
     window.addEventListener("keydown", escape);
     setDrag(current);
   }
-  return { grid, drag, start };
+  return { drag, start };
 }
