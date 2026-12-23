@@ -1,0 +1,20 @@
+[Unit]
+Description=Publish the makerun.dev landing page from main
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=makerun-landing
+StateDirectory=makerun-landing
+ExecStart=/usr/bin/python3 -I /srv/makerun/landing/deploy_landing.py
+Environment=GIT_TERMINAL_PROMPT=0
+TimeoutStartSec=90
+UMask=0022
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+MemoryMax=256M
