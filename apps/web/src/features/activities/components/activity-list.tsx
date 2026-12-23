@@ -190,7 +190,7 @@ function ListBody({
     );
   }
   return (
-    <div aria-busy={query.isPlaceholderData} className="transition-opacity duration-150 aria-busy:opacity-60">
+    <div aria-busy={query.isPlaceholderData} className="transition-opacity aria-busy:opacity-60">
       {table ? (
         <ActivityTable activities={items} timeZone={timeZone.data} sort={search.sort ?? DEFAULT_SORT} />
       ) : (

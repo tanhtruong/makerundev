@@ -9,6 +9,9 @@ export const OPTIONS = {
   spacing: { normal: "Default", compact: "Compact", roomy: "Roomy" },
 };
 
+export const MOTION_SCALE = { off: 0, slow: 1.5, normal: 1, fast: 0.5 };
+const choices = { ...OPTIONS, speed: MOTION_SCALE };
+
 export const METRICS = {
   distance: "Distance",
   time: "Moving time",
@@ -19,7 +22,7 @@ export const METRICS = {
 };
 
 export type SummaryKey = keyof typeof METRICS;
-export type Preferences = { [K in keyof typeof OPTIONS]: keyof (typeof OPTIONS)[K] } & {
+export type Preferences = { [K in keyof typeof choices]: keyof (typeof choices)[K] } & {
   metrics: SummaryKey[];
   dashboard: DashboardPreferences;
 };
@@ -30,6 +33,7 @@ export const DEFAULTS: Preferences = {
   theme: "system",
   accent: "iris",
   spacing: "normal",
+  speed: "normal",
   metrics: ["distance", "time", "rate", "heart", "climb"],
 };
 
@@ -40,9 +44,9 @@ export function readPreferences(): Preferences {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (typeof saved !== "object" || !saved) return DEFAULTS;
     const value = saved as Record<string, unknown>;
-    function choice<K extends keyof typeof OPTIONS>(key: K) {
+    function choice<K extends keyof typeof choices>(key: K) {
       const field = value[key];
-      return typeof field === "string" && Object.hasOwn(OPTIONS[key], field)
+      return typeof field === "string" && Object.hasOwn(choices[key], field)
         ? (field as Preferences[K])
         : DEFAULTS[key];
     }
@@ -53,6 +57,7 @@ export function readPreferences(): Preferences {
       theme: choice("theme"),
       accent: choice("accent"),
       spacing: choice("spacing"),
+      speed: choice("speed"),
       metrics: Array.isArray(metrics) ? summaryKeys.filter((key) => metrics.includes(key)) : DEFAULTS.metrics,
     };
   } catch {
@@ -73,6 +78,7 @@ export function savePreferences(value: Preferences) {
 
 export const DisplayContext = createContext<{
   preferences: Preferences;
+  motionScale: number;
   change: (value: Partial<Preferences>) => void;
   saved: boolean;
   customizing: boolean;

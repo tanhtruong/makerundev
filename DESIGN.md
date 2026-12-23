@@ -162,7 +162,7 @@ Keep the space around the measurements quiet. Separate groups with whitespace an
 - A dark header over white or deep plum, with the current page underlined.
 - A tinted selection with a visible marker and an accessible name.
 - Tabular figures, explicit units and definitions beside the data.
-- Browser preferences for theme, accent, spacing, activity layout and preview metrics.
+- Browser preferences for theme, accent, spacing, transition speed, activity layout and preview metrics.
 
 ## Colors
 
@@ -244,11 +244,13 @@ Use a 2px primary focus outline with a 2px offset. Use white focus outlines in t
 
 ### Motion
 
+Place Transition speed at the top of Settings. Apply it immediately in this browser, independently of the athlete form. Normal uses the timings below. Fast halves the durations and Slow increases them by half. Off disables animation. Keep the saved choice when the device requests reduced motion and explain why animations are off.
+
 Use a 480ms ease-out (`cubic-bezier(0.22, 0.82, 0.26, 1)`) for navigation, dashboard layout changes and activity switches. Keep the header still as its white underline travels to the active page. Bring the incoming page up 12px into place. Skip page motion on first render, week changes, filters and activity selection. Let widgets make room during a drag and follow the same path for keyboard moves and undo. Keep the dragged widget outlined and show its destination until release.
 
 Keep the activity list in place as the selection tint moves between rows. Ease the incoming preview 12px into place from the direction of the selected row, or from the right in a single pane. Keep figures and controls available throughout. Bring chart lines to full strength from left to right over 760ms, preserving their shape and gaps. Grow comparable bars together from the same baseline over 680ms. Cursor movement leaves the series still.
 
-With reduced motion, show the final charts and preview immediately. Disable transitions, animation and smooth scrolling while retaining the underline, selection tint, outline, position label and focus feedback.
+With Off or reduced motion, show the final charts and preview immediately. Disable transitions, animation and smooth scrolling while retaining the underline, selection tint, outline, position label and focus feedback.
 
 ### Activity list and figures
 

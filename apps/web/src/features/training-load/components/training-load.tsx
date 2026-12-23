@@ -94,7 +94,7 @@ function LoadSection({
   return (
     <>
       <DayRangeNav range={range} to="/load" />
-      <div aria-busy={loading} className="transition-opacity duration-150 aria-busy:opacity-60">
+      <div aria-busy={loading} className="transition-opacity aria-busy:opacity-60">
         <Figures columns={4}>
           <Figure label={<MetricTerm term="Fitness" />} value={trainingLoad(load.today.fitness)} />
           <Figure label={<MetricTerm term="Fatigue" />} value={trainingLoad(load.today.fatigue)} />
