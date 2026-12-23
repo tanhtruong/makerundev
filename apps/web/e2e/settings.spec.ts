@@ -46,6 +46,7 @@ test("saving settings shows the API's field errors, then recomputes TRIMP and ke
   const off = speed.getByRole("radio", { name: "Off" });
   await expect(speed.getByRole("radio", { name: "Normal" })).toBeChecked();
   await off.check();
+  await speed.getByRole("button", { name: "Replay" }).click();
   await page.reload();
   await expect(off).toBeChecked();
   await expect(page.getByLabel("Max heart rate")).toHaveValue("190");

@@ -246,6 +246,8 @@ Use a 2px primary focus outline with a 2px offset. Use white focus outlines in t
 
 Place Transition speed at the top of Settings. Apply it immediately in this browser, independently of the athlete form. Normal uses the timings below. Fast halves the durations and Slow increases them by half. Off disables animation. Keep the saved choice when the device requests reduced motion and explain why animations are off.
 
+Below the speed choices, show two miniature chart widgets and the effective duration of a dashboard move. Keep them still on entry. Swap them once on a speed change or Replay, using the same timing and easing as dashboard widgets. Keep the controls in place. With Off or reduced motion, swap instantly and show “Instant”.
+
 Use a 480ms ease-out (`cubic-bezier(0.22, 0.82, 0.26, 1)`) for navigation, dashboard layout changes and activity switches. Keep the header still as its white underline travels to the active page. Bring the incoming page up 12px into place. Skip page motion on first render, week changes, filters and activity selection. Let widgets make room during a drag and follow the same path for keyboard moves and undo. Keep the dragged widget outlined and show its destination until release.
 
 Keep the activity list in place as the selection tint moves between rows. Ease the incoming preview 12px into place from the direction of the selected row, or from the right in a single pane. Keep figures and controls available throughout. Bring chart lines to full strength from left to right over 760ms, preserving their shape and gaps. Grow comparable bars together from the same baseline over 680ms. Cursor movement leaves the series still.
