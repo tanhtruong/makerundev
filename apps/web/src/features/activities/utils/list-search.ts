@@ -1,3 +1,4 @@
+import { day } from "@/lib/calendar";
 import type { ListActivitiesParams } from "@/lib/api/model/list-activities-params.gen";
 import { ListActivitiesSort } from "@/lib/api/model/list-activities-sort.gen";
 import { Sport } from "@/lib/api/model/sport.gen";
@@ -6,6 +7,7 @@ export const PERIODS = ["this_month", "this_year"] as const;
 export type Period = (typeof PERIODS)[number];
 
 export type ListSearch = {
+  dashboard?: string;
   activity?: number;
   upload?: number;
   q?: string;
@@ -24,7 +26,6 @@ export const DEFAULT_SORT: ListActivitiesSort = "-start_time";
 const MAX_QUERY_LENGTH = 100;
 const SPORTS = Object.values(Sport);
 const SORTS = Object.values(ListActivitiesSort);
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function text(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
@@ -32,13 +33,6 @@ function text(value: unknown): string | undefined {
 
 function listOf(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value];
-}
-
-function day(value: unknown): string | undefined {
-  const candidate = text(value);
-  if (!candidate || !DATE.test(candidate)) return undefined;
-  const parsed = new Date(`${candidate}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(candidate) ? candidate : undefined;
 }
 
 function kilometres(value: unknown): number | undefined {
@@ -60,6 +54,7 @@ export function parseListSearch(search: Record<string, unknown>): ListSearch {
   const page = Number(search.page);
   const activity = Number(search.activity);
   return {
+    dashboard: day(search.dashboard),
     q: q || undefined,
     period,
     from,

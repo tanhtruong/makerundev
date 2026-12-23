@@ -16,10 +16,18 @@ export const METRICS = {
   trimp: "TRIMP",
 };
 
+export const SECTIONS = { progress: "Weekly progress", recent: "Recent activities" };
+
 export type SummaryKey = keyof typeof METRICS;
-export type Preferences = { [K in keyof typeof OPTIONS]: keyof (typeof OPTIONS)[K] } & { metrics: SummaryKey[] };
+export type Preferences = { [K in keyof typeof OPTIONS]: keyof (typeof OPTIONS)[K] } & {
+  metrics: SummaryKey[];
+  progress: boolean;
+  recent: boolean;
+};
 
 export const DEFAULTS: Preferences = {
+  progress: true,
+  recent: true,
   layout: "left",
   theme: "system",
   accent: "iris",
@@ -42,6 +50,8 @@ export function readPreferences(): Preferences {
     }
     const metrics = value.metrics;
     return {
+      progress: value.progress !== false,
+      recent: value.recent !== false,
       layout: choice("layout"),
       theme: choice("theme"),
       accent: choice("accent"),

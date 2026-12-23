@@ -117,7 +117,7 @@ describe("the activity list", () => {
       ),
     );
 
-    renderAt("/");
+    renderAt("/activities");
 
     await showTable();
     const [, harbour, unnamed] = await screen.findAllByRole("row");
@@ -135,7 +135,7 @@ describe("the activity list", () => {
       "25",
       "-",
     ]);
-    expect(within(unnamed).getByRole("link")).toHaveTextContent("run-1.fit");
+    expect(within(unnamed).getByRole("link")).toHaveTextContent("Running on 1 Mar 2026 at 02:00");
     expect(within(unnamed).getByRole("link")).toHaveAttribute("href", "/activities/1");
     expect(screen.getAllByTestId("lane").map((lane) => lane.style.width)).toEqual(["100%", "25%"]);
     expect(screen.getByText("2 activities")).toBeInTheDocument();
@@ -155,7 +155,7 @@ describe("the activity list", () => {
       http.get("/api/activities", () => HttpResponse.json({ items, total: items.length })),
     );
 
-    renderAt("/");
+    renderAt("/activities");
 
     await showTable();
     const [head, ...rows] = await screen.findAllByRole("row");
@@ -174,7 +174,7 @@ describe("the activity list", () => {
       ),
     );
 
-    renderAt("/");
+    renderAt("/activities");
 
     await showTable();
     const [, row] = await screen.findAllByRole("row");
@@ -198,7 +198,7 @@ describe("the activity list", () => {
     );
     const user = userEvent.setup();
 
-    renderAt("/");
+    renderAt("/activities");
     const pages = await screen.findByRole("navigation", { name: "Pages" });
     expect(within(pages).getByText("1-50 of 120")).toBeInTheDocument();
     expect(within(pages).getByRole("button", { name: "Previous" })).toBeDisabled();

@@ -85,7 +85,9 @@ Create a Personal API key in Garmin Connect on the web under **Settings → Pers
 
 | Method and path | What it returns |
 | --- | --- |
-| `GET /` | The activity list with the import form (the React app; every path the server does not own returns it) |
+| `GET /` | Training dashboard. The React app handles every path the server does not own. |
+| `GET /activities` | Activity log with preview, filters and import form |
+| `GET /trends` | Activity trends and rolling averages |
 | `GET /load?days=90\|180\|365\|all` | Fitness, fatigue and form from daily TRIMP (default 180 days), in the React app |
 | `GET /activities/{id}` | Activity page with charts, best efforts, time in zones and TRIMP (the React app) |
 | `GET /settings` | Athlete settings form (the React app) |
@@ -93,6 +95,7 @@ Create a Personal API key in Garmin Connect on the web under **Settings → Pers
 | `POST /strava/connect` | Start connecting: redirects to Strava's authorisation page |
 | `GET /strava/callback` | Where Strava sends you back after authorising; redirects to the Strava page |
 | `GET /garmin` | Garmin key form, sync status and skipped activities (the React app) |
+| `GET /api/dashboard` | Weekly totals, seven days and eight weeks of distance, filtered by optional `week` and repeated `sport` |
 | `GET /api/activities?limit=50&offset=0` | Activities newest first with their summaries and TRIMP, as `{items, total}` JSON (`limit` up to 200) |
 | `POST /api/activities` | Import one or more files (multipart field `files`) and report each as `imported`, `already_imported` or `failed`, with the activity id or the reason |
 | `GET /api/activities/{id}/records` | The activity's record stream, as JSON |

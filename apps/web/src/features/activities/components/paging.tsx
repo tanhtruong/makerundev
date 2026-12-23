@@ -50,7 +50,7 @@ export function Paging({
               typeof item === "number" ? (
                 <li key={item}>
                   <Link
-                    to="/"
+                    to="/activities"
                     search={(previous) => ({ ...previous, activity: undefined, page: item > 1 ? item : undefined })}
                     aria-current={item === page ? "page" : undefined}
                     aria-label={`Page ${item}`}
@@ -81,7 +81,10 @@ function PageLink({ page, enabled, children }: { page: number; enabled: boolean;
   }
   return (
     <Button asChild>
-      <Link to="/" search={(previous) => ({ ...previous, activity: undefined, page: page > 1 ? page : undefined })}>
+      <Link
+        to="/activities"
+        search={(previous) => ({ ...previous, activity: undefined, page: page > 1 ? page : undefined })}
+      >
         {children}
       </Link>
     </Button>

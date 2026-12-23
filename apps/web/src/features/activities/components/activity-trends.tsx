@@ -85,7 +85,7 @@ export function ActivityTrends({ figure, search }: { figure: ActivityTrendFigure
       ) : !trend.series.length ? (
         <p>No matching activity has a reading for {FIGURES[figure].label.toLowerCase()}.</p>
       ) : (
-        <TrendChart key={figure} trend={trend} timeZone={zone.data ?? null} />
+        <TrendChart key={figure} initialActivity={search.activity} trend={trend} timeZone={zone.data ?? null} />
       )}
     </Page>
   );

@@ -25,7 +25,7 @@ function NotFound() {
       <PageHeading>Page not found</PageHeading>
       <p className="text-muted-foreground">
         There is nothing at this address.{" "}
-        <a href="/" className="text-foreground underline">
+        <a href="/activities" className="text-foreground underline">
           Go to your activities
         </a>
         .

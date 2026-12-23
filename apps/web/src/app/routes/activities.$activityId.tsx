@@ -1,10 +1,13 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { ActivityDetail } from "@/features/activities/components/activity-detail";
+import { parseListSearch, type ListSearch } from "@/features/activities/utils/list-search";
+import { parseFigure } from "@/features/activities/utils/trend-figures";
+import type { ActivityTrendFigure } from "@/lib/api/model/activity-trend-figure.gen";
 import { RouteMap } from "@/features/map/components/route-map";
 import type { ChartAxis } from "@/lib/api/model/chart-axis.gen";
 
-type ActivitySearch = { axis?: ChartAxis; start_s?: number; end_s?: number };
+type ActivitySearch = ListSearch & { figure?: ActivityTrendFigure; axis?: ChartAxis; start_s?: number; end_s?: number };
 
 function range(search: Record<string, unknown>) {
   const { start_s, end_s } = search;
@@ -19,6 +22,8 @@ function range(search: Record<string, unknown>) {
 
 export const Route = createFileRoute("/activities/$activityId")({
   validateSearch: (search: Record<string, unknown>): ActivitySearch => ({
+    ...parseListSearch(search),
+    figure: search.figure ? parseFigure(search.figure) : undefined,
     ...range(search),
     axis: search.axis === "time" || search.axis === "elapsed" ? search.axis : undefined,
   }),

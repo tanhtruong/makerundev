@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { StepIcon } from "@/components/ui/step-icon";
+import { Button } from "@/components/ui/button";
+import { useMedia } from "@/hooks/use-preferences";
 import { MetricTerm } from "@/components/metric-term";
 import { trendBounds, trendDates } from "@/features/activities/utils/trend-axis";
 import { FIGURES } from "@/features/activities/utils/trend-figures";
@@ -12,14 +15,24 @@ import { clockTicks, speedTicks, valueTicks } from "@/lib/ticks";
 const LEFT = 60;
 const HEIGHT = 295;
 
-export function TrendChart({ trend, timeZone }: { trend: ActivityTrend; timeZone: string | null }) {
+export function TrendChart({
+  trend,
+  timeZone,
+  initialActivity,
+}: {
+  initialActivity?: number;
+  trend: ActivityTrend;
+  timeZone: string | null;
+}) {
+  const inspect = useMedia("(max-width: 767px), (pointer: coarse)");
   const [measure, width] = useElementWidth();
-  const [chosen, setChosen] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<number | null>(initialActivity ?? null);
   const { series, figure } = trend;
   const first = series[0];
   const last = series.at(-1);
   if (!first || !last) return null;
   const point = series.find((p) => p.activity_id === chosen) ?? last;
+  const selected = series.indexOf(point);
   const { metric, format, label } = FIGURES[figure];
   const unit = UNITS[metric];
   const display = (v: number) => withUnit(metric, format(v));
@@ -60,13 +73,67 @@ export function TrendChart({ trend, timeZone }: { trend: ActivityTrend; timeZone
           </span>
         </div>
       </div>
+      {inspect && (
+        <div className="mt-3 flex items-center justify-between gap-2 border-y py-2">
+          <Button
+            className="size-11 p-0"
+            aria-label="Previous activity"
+            disabled={!selected}
+            onClick={() => {
+              setChosen(series[selected - 1]?.activity_id ?? null);
+            }}
+          >
+            <StepIcon previous />
+          </Button>
+          <div className="relative min-w-0 text-center text-sm" aria-live="polite">
+            <Link
+              to="/activities/$activityId"
+              params={{ activityId: point.activity_id }}
+              search={(previous) => ({ ...previous, figure })}
+              aria-label={`Open ${point.name}`}
+              className="block truncate font-semibold text-primary underline after:absolute after:inset-x-0 after:-inset-y-1"
+            >
+              <span className="truncate">{point.name}</span>
+            </Link>
+            <span className="text-muted-foreground">
+              {localDay(point.start_time, timeZone)} · {localTime(point.start_time, timeZone)}
+            </span>
+          </div>
+          <Button
+            className="size-11 p-0"
+            aria-label="Next activity"
+            disabled={selected === series.length - 1}
+            onClick={() => {
+              setChosen(series[selected + 1]?.activity_id ?? null);
+            }}
+          >
+            <StepIcon />
+          </Button>
+        </div>
+      )}
       <div
         className="relative my-3 h-[350px] text-sm"
+        onPointerUp={(event) => {
+          if (!inspect) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          const px = event.clientX - rect.left;
+          const py = event.clientY - rect.top;
+          let best = Infinity;
+          let id = point.activity_id;
+          for (const p of series) {
+            const delta = Math.hypot(x(Date.parse(p.start_time)) - px, y(p.value) - py);
+            if (delta < best) {
+              id = p.activity_id;
+              best = delta;
+            }
+          }
+          setChosen(id);
+        }}
         onPointerLeave={() => {
-          setChosen(null);
+          if (!inspect) setChosen(null);
         }}
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setChosen(null);
+          if (!inspect && !event.currentTarget.contains(event.relatedTarget)) setChosen(null);
         }}
       >
         <svg aria-hidden="true" width="100%" height="100%" className="text-muted-foreground">
@@ -115,74 +182,102 @@ export function TrendChart({ trend, timeZone }: { trend: ActivityTrend; timeZone
             r={4}
             fill="var(--series-fitness)"
           />
-        </svg>
-        {series.map((p, index) => {
-          const active = p === point;
-          const left = x(Date.parse(p.start_time));
-          function gap(neighbour: typeof p | undefined) {
-            if (!neighbour || Math.abs(y(neighbour.value) - y(p.value)) > 16) return 16;
-            return Math.abs(x(Date.parse(neighbour.start_time)) - left);
-          }
-          const target = Math.max(2, Math.min(16, gap(series[index - 1]), gap(series[index + 1])));
-          return (
-            <Link
-              key={p.activity_id}
-              to="/activities/$activityId"
-              params={{ activityId: p.activity_id }}
-              aria-label={`${p.name}, ${localDay(p.start_time, timeZone)}, ${display(p.value)}`}
-              onFocus={() => {
-                setChosen(p.activity_id);
-              }}
-              onPointerEnter={() => {
-                setChosen(p.activity_id);
-              }}
-              tabIndex={active ? 0 : -1}
-              onKeyDown={(event) => {
-                const positions: Partial<Record<string, number>> = {
-                  ArrowLeft: index - 1,
-                  ArrowDown: index - 1,
-                  ArrowRight: index + 1,
-                  ArrowUp: index + 1,
-                  Home: 0,
-                  End: series.length - 1,
-                  PageDown: index - step,
-                  PageUp: index + step,
-                };
-                const move = positions[event.key];
-                if (move === undefined) return;
-                event.preventDefault();
-                const next = Math.max(0, Math.min(series.length - 1, move));
-                event.currentTarget.parentElement?.querySelectorAll("a")[next]?.focus();
-              }}
-              style={{ left, top: y(p.value), width: target }}
-              className="absolute flex h-4 -translate-1/2 items-center justify-center rounded-full focus-visible:z-10"
-            >
-              <span
-                className={
-                  active
-                    ? "pointer-events-none size-3 shrink-0 rounded-full border-2 border-background bg-foreground ring-1 ring-foreground"
-                    : "pointer-events-none size-1.5 shrink-0 rounded-full bg-foreground/65"
-                }
+          {inspect &&
+            series.map((p) => (
+              <circle
+                key={p.activity_id}
+                cx={x(Date.parse(p.start_time))}
+                cy={y(p.value)}
+                r={3}
+                fill="var(--foreground)"
+                opacity={0.65}
               />
-            </Link>
-          );
-        })}
+            ))}
+          {inspect && (
+            <circle
+              cx={x(Date.parse(point.start_time))}
+              cy={y(point.value)}
+              r={6}
+              fill="var(--foreground)"
+              stroke="var(--background)"
+              strokeWidth={2}
+            />
+          )}
+        </svg>
+        {!inspect &&
+          series.map((p, index) => {
+            const active = p === point;
+            const left = x(Date.parse(p.start_time));
+            function gap(neighbour: typeof p | undefined) {
+              if (!neighbour || Math.abs(y(neighbour.value) - y(p.value)) > 16) return 16;
+              return Math.abs(x(Date.parse(neighbour.start_time)) - left);
+            }
+            const target = Math.max(2, Math.min(16, gap(series[index - 1]), gap(series[index + 1])));
+            return (
+              <Link
+                key={p.activity_id}
+                to="/activities/$activityId"
+                params={{ activityId: p.activity_id }}
+                search={(previous) => ({ ...previous, figure })}
+                aria-label={`${p.name}, ${localDay(p.start_time, timeZone)}, ${display(p.value)}`}
+                onFocus={() => {
+                  setChosen(p.activity_id);
+                }}
+                onPointerEnter={() => {
+                  setChosen(p.activity_id);
+                }}
+                tabIndex={active ? 0 : -1}
+                onKeyDown={(event) => {
+                  const positions: Partial<Record<string, number>> = {
+                    ArrowLeft: index - 1,
+                    ArrowDown: index - 1,
+                    ArrowRight: index + 1,
+                    ArrowUp: index + 1,
+                    Home: 0,
+                    End: series.length - 1,
+                    PageDown: index - step,
+                    PageUp: index + step,
+                  };
+                  const move = positions[event.key];
+                  if (move === undefined) return;
+                  event.preventDefault();
+                  const next = Math.max(0, Math.min(series.length - 1, move));
+                  event.currentTarget.parentElement?.querySelectorAll("a")[next]?.focus();
+                }}
+                style={{ left, top: y(p.value), width: target }}
+                className="absolute flex h-4 -translate-1/2 items-center justify-center rounded-full focus-visible:z-10"
+              >
+                <span
+                  className={
+                    active
+                      ? "pointer-events-none size-3 shrink-0 rounded-full border-2 border-background bg-foreground ring-1 ring-foreground"
+                      : "pointer-events-none size-1.5 shrink-0 rounded-full bg-foreground/65"
+                  }
+                />
+              </Link>
+            );
+          })}
       </div>
-      <div className="flex flex-wrap justify-between gap-2 border-t border-rule py-3">
-        <Link
-          to="/activities/$activityId"
-          params={{ activityId: point.activity_id }}
-          className="font-semibold wrap-anywhere underline underline-offset-4"
-        >
-          {point.name}
-        </Link>
-        <span>
-          {localDay(point.start_time, timeZone)} · {localTime(point.start_time, timeZone)}
-        </span>
-      </div>
+      {!inspect && (
+        <div className="flex flex-wrap justify-between gap-2 border-t border-rule py-3">
+          <Link
+            to="/activities/$activityId"
+            params={{ activityId: point.activity_id }}
+            search={(previous) => ({ ...previous, figure })}
+            className="font-semibold wrap-anywhere underline underline-offset-4"
+          >
+            {point.name}
+          </Link>
+          <span>
+            {localDay(point.start_time, timeZone)} · {localTime(point.start_time, timeZone)}
+          </span>
+        </div>
+      )}
       <p className="text-sm text-muted-foreground">
-        Use the left and right arrows to move between activities. Select a point to open it. The line averages up to{" "}
-        {trend.window} readings, including the selected activity.
+        {inspect
+          ? "Tap the chart or use the arrows to select a reading. Open the activity by its name."
+          : "Use the left and right arrows to move between activities. Select a point to open it."}{" "}
+        The line averages up to {trend.window} readings, including the selected activity.
       </p>
     </section>
   );

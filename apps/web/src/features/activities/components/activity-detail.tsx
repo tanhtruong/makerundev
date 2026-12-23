@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 
 import { Page, PageHeading } from "@/components/layouts/page";
@@ -10,14 +10,14 @@ import { PoolLengths } from "@/features/activities/components/pool-lengths";
 import { RouteShape } from "@/features/activities/components/route-shape";
 import { SummaryStats } from "@/features/activities/components/summary-stats";
 import { WorkoutTable } from "@/features/activities/components/workout-table";
-import { sportName } from "@/features/activities/utils/sport-name";
+import { activityStart } from "@/lib/activity-start";
+import { parseListSearch } from "@/features/activities/utils/list-search";
 import { useTimeZone } from "@/hooks/use-time-zone";
 import { ApiError } from "@/lib/api-client";
 import { useGetActivity } from "@/lib/api/endpoints/activities/activities.gen";
 import type { ActivityDetail as Detail } from "@/lib/api/model/activity-detail.gen";
 import type { ChartAxis } from "@/lib/api/model/chart-axis.gen";
 import type { RoutePoint } from "@/lib/api/model/route-point.gen";
-import { localDay, localTime } from "@/lib/format";
 
 type RouteSlot = (points: RoutePoint[], shape: ReactNode) => ReactNode;
 
@@ -50,7 +50,7 @@ export function ActivityDetail({
           {missing ? (
             <span>
               There is no activity with this id.{" "}
-              <Link to="/" className="underline">
+              <Link to="/activities" className="underline">
                 Go to your activities
               </Link>
               .
@@ -80,7 +80,9 @@ function isMissing(error: unknown): boolean {
 }
 
 function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: string | null; route: RouteSlot }) {
-  const start = `${sportName(activity.sport)} on ${localDay(activity.start_time, timeZone)} at ${localTime(activity.start_time, timeZone)}`;
+  const search = useSearch({ from: "/activities/$activityId" });
+  const origin = parseListSearch(search);
+  const start = activityStart(activity, timeZone);
   const heading = activity.name ?? start;
   const title = `${heading} - makerundev`;
 
@@ -94,9 +96,26 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
 
   return (
     <Page>
-      <Link to="/" className="mb-3 inline-block text-sm text-muted-foreground hover:text-foreground hover:underline">
-        All activities
-      </Link>
+      <div className="mb-3 flex items-center justify-between text-sm text-muted-foreground">
+        {search.figure ? (
+          <Link
+            to="/trends"
+            search={{ ...origin, figure: search.figure, activity: activity.id }}
+            className="hover:text-foreground hover:underline"
+          >
+            Back to trends
+          </Link>
+        ) : (
+          <Link to="/activities" search={origin} className="hover:text-foreground hover:underline">
+            All activities
+          </Link>
+        )}
+        {activity.series.length > 0 && (
+          <a className="text-primary hover:underline lg:hidden" href="#activity-charts">
+            Jump to charts
+          </a>
+        )}
+      </div>
       <PageHeading>{heading}</PageHeading>
       <Meta activity={activity} start={start} />
       <SummaryStats activity={activity} />
@@ -113,10 +132,13 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
             </div>
           )}
           {activity.series.length > 0 && (
-            <ActivityCharts
-              activity={activity}
-              className={activity.route_shape === null ? "lg:col-span-2" : undefined}
-            />
+            <div
+              className={activity.route_shape === null ? "min-w-0 lg:col-span-2" : "min-w-0"}
+              id="activity-charts"
+              tabIndex={-1}
+            >
+              <ActivityCharts activity={activity} />
+            </div>
           )}
         </div>
       )}

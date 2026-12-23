@@ -10,7 +10,7 @@ test("runs imported through the form are reported per file, listed newest first 
   page.on("request", (sent) => origins.add(new URL(sent.url()).origin));
   const tempo = Buffer.from(gpx("Tempo along the canal", "2026-03-03T23:30:00Z", 4));
 
-  await page.goto("/");
+  await page.goto("/activities");
   await expect(page.getByText("No activities yet.")).toBeVisible();
   await page.getByLabel("Import activities").setInputFiles([
     {
@@ -76,7 +76,7 @@ test("the activity list loads neither the map nor the chart library", async ({ p
     if (new URL(response.url()).pathname.endsWith(".js")) scripts.push(response);
   });
 
-  await page.goto("/");
+  await page.goto("/activities");
   await expect(page.getByRole("region", { name: "Activity preview" }).getByRole("img", { name: /Pace/ })).toBeVisible();
   await page.waitForLoadState("networkidle");
 
@@ -104,7 +104,7 @@ test("the selected run and customized view survive a reload and reset independen
       },
     });
   }
-  await page.goto("/");
+  await page.goto("/activities");
   const preview = page.getByRole("region", { name: "Activity preview" });
   await expect(preview.getByRole("heading", { name: "Canal" })).toBeVisible();
   await page.getByRole("link", { name: /Hills/ }).click();
