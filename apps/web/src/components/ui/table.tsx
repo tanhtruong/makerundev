@@ -45,7 +45,11 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
-    <td data-slot="table-cell" className={cn("px-2.5 py-2.5 align-middle whitespace-nowrap", className)} {...props} />
+    <td
+      data-slot="table-cell"
+      className={cn("px-2.5 py-[var(--cell)] align-middle whitespace-nowrap", className)}
+      {...props}
+    />
   );
 }
 

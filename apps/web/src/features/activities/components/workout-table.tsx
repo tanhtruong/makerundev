@@ -51,10 +51,8 @@ function Steps({ steps, showsSpeed, depth = 0 }: { steps: PlannedStep[]; showsSp
     return (
       <TableRow key={index}>
         <TableCell style={indent}>{step.intensity ? INTENSITY[step.intensity] : "-"}</TableCell>
-        <TableCell className="text-right font-semi-condensed font-medium">{endCondition(step)}</TableCell>
-        <TableCell className="text-right font-semi-condensed font-medium">
-          {targetRange(step.target, showsSpeed)}
-        </TableCell>
+        <TableCell className="text-right font-medium">{endCondition(step)}</TableCell>
+        <TableCell className="text-right font-medium">{targetRange(step.target, showsSpeed)}</TableCell>
       </TableRow>
     );
   });
@@ -62,8 +60,8 @@ function Steps({ steps, showsSpeed, depth = 0 }: { steps: PlannedStep[]; showsSp
 
 export function WorkoutTable({ workout, showsSpeed }: { workout: WorkoutPlan; showsSpeed: boolean }) {
   return (
-    <section aria-label="Workout" className="mt-10 max-w-3xl">
-      <h2 className="mb-2 font-condensed text-2xl leading-tight font-bold wrap-anywhere">
+    <section aria-label="Workout" className="mt-[var(--section)] max-w-3xl">
+      <h2 className="mb-2 section-title wrap-anywhere">
         Workout
         {workout.name && (
           <span className="ml-3 font-sans text-base font-normal text-muted-foreground">{workout.name}</span>

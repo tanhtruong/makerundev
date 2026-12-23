@@ -1,23 +1,16 @@
-import { useSyncExternalStore } from "react";
-
 import type { RouteColors } from "@/features/map/utils/map-style";
-
-const DARK = "(prefers-color-scheme: dark)";
-
-function subscribe(onChange: () => void): () => void {
-  const query = window.matchMedia(DARK);
-  query.addEventListener("change", onChange);
-  return () => {
-    query.removeEventListener("change", onChange);
-  };
-}
+import { useMedia, usePreferences } from "@/hooks/use-preferences";
 
 export function prefersDark(): boolean {
-  return window.matchMedia(DARK).matches;
+  return document.documentElement.dataset.scheme === "dark";
 }
 
 export function usePrefersDark(): boolean {
-  return useSyncExternalStore(subscribe, prefersDark);
+  const {
+    preferences: { theme },
+  } = usePreferences();
+  const night = useMedia("(prefers-color-scheme: dark)");
+  return theme === "system" ? night : theme === "dark";
 }
 
 export function routeColors(): RouteColors {

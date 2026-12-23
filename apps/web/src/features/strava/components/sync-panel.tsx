@@ -28,10 +28,8 @@ function progress(sync: SyncStatus, timeZone: string | null): string {
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex flex-col gap-1">
-      <dt className="font-semi-condensed text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-        {label}
-      </dt>
-      <dd className="font-semi-condensed text-xl font-semibold">{value}</dd>
+      <dt className="type-label">{label}</dt>
+      <dd className="text-xl font-semibold">{value}</dd>
     </div>
   );
 }

@@ -37,7 +37,7 @@ export function HealthSyncPanel({
   });
   return (
     <section aria-label="Daily health" className="mt-8 border-y border-border py-6">
-      <h2 className="font-condensed text-2xl leading-tight font-bold">Daily health</h2>
+      <h2 className="section-title">Daily health</h2>
       <p className="mt-2 max-w-[65ch] text-muted-foreground">
         Import sleep, HRV, resting heart rate, Body Battery, stress, VO2 max and weight. The original reports stay in
         your data directory.

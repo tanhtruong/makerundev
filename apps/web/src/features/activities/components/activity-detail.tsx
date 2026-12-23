@@ -102,7 +102,7 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
       <SummaryStats activity={activity} />
       {activity.pool_swim && <PoolLengths swim={activity.pool_swim} />}
       {(activity.route_shape !== null || activity.series.length > 0) && (
-        <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div className="mt-[var(--section)] grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           {activity.route_shape !== null && (
             <div className="grid lg:sticky lg:top-4 lg:aspect-square lg:max-h-[30rem] lg:w-full lg:self-start">
               {activity.route === null ? (
@@ -126,7 +126,7 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
         <ExclusionToggle activityId={activity.id} excluded={activity.excluded_from_performance} />
       ) : (
         activity.sport === "treadmill_running" && (
-          <div className="mt-10 border-t border-border pt-5">
+          <div className="mt-[var(--section)] border-t border-border pt-5">
             <p className="max-w-[65ch] text-muted-foreground">
               Treadmill runs don't count toward VDOT and critical speed on the training load page: a treadmill's
               distance comes from belt or footpod calibration and can inflate an effort.
@@ -189,7 +189,7 @@ function Loading() {
             </div>
           ))}
         </div>
-        <div className="mt-10 h-72 bg-muted" />
+        <div className="mt-[var(--section)] h-72 bg-muted" />
       </div>
     </Page>
   );

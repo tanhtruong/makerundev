@@ -43,8 +43,7 @@ function LoadBody({ query, range }: { query: UseQueryResult<TrainingLoadData, un
   const { settings_set, load, performance } = query.data;
 
   return (
-    <div className="space-y-12">
-      {performance && <PerformanceSummary performance={performance} />}
+    <div className="space-y-[var(--section)]">
       <section aria-labelledby="load-heading">
         <SectionHeading id="load-heading">Fitness, fatigue and form</SectionHeading>
         <p className="mb-5 max-w-[65ch] text-muted-foreground">
@@ -53,6 +52,8 @@ function LoadBody({ query, range }: { query: UseQueryResult<TrainingLoadData, un
         </p>
         <LoadSection settingsSet={settings_set} load={load} range={range} loading={query.isPlaceholderData} />
       </section>
+      {performance && <PerformanceSummary performance={performance} />}
+      {settings_set && load && <LoadWeeks weeks={load.weeks} />}
     </div>
   );
 }
@@ -107,7 +108,6 @@ function LoadSection({
           </p>
         )}
         <LoadCharts key={load.days[0]?.date} load={load} />
-        <LoadWeeks weeks={load.weeks} />
       </div>
     </>
   );

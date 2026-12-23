@@ -19,7 +19,7 @@ function pageItems(current: number, last: number): PageItem[] {
 }
 
 const NUMBER =
-  "inline-flex h-8 min-w-8 items-center justify-center border-b-2 border-transparent px-1 font-semi-condensed font-medium text-muted-foreground hover:border-rule/40 hover:text-foreground aria-[current=page]:border-rule aria-[current=page]:text-foreground";
+  "inline-flex h-8 min-w-8 items-center justify-center border-b-2 border-transparent px-1 font-medium text-muted-foreground hover:border-rule/40 hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-primary";
 
 export function Paging({
   page,
@@ -36,7 +36,7 @@ export function Paging({
   const last = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <nav aria-label="Pages" className="mt-5 flex flex-wrap items-center justify-between gap-4">
+    <nav aria-label="Pages" className="@container mt-5 flex flex-wrap items-center justify-between gap-4">
       <span className="text-muted-foreground">
         {loading ? `Loading page ${page}` : `${offset + 1}-${offset + shown} of ${total}`}
       </span>
@@ -45,13 +45,13 @@ export function Paging({
           Previous
         </PageLink>
         {last > 1 && (
-          <ol className="hidden items-center gap-1 sm:flex">
+          <ol className="hidden items-center gap-1 @lg:flex">
             {pageItems(page, last).map((item) =>
               typeof item === "number" ? (
                 <li key={item}>
                   <Link
                     to="/"
-                    search={(previous) => ({ ...previous, page: item > 1 ? item : undefined })}
+                    search={(previous) => ({ ...previous, activity: undefined, page: item > 1 ? item : undefined })}
                     aria-current={item === page ? "page" : undefined}
                     aria-label={`Page ${item}`}
                     className={NUMBER}
@@ -81,7 +81,7 @@ function PageLink({ page, enabled, children }: { page: number; enabled: boolean;
   }
   return (
     <Button asChild>
-      <Link to="/" search={(previous) => ({ ...previous, page: page > 1 ? page : undefined })}>
+      <Link to="/" search={(previous) => ({ ...previous, activity: undefined, page: page > 1 ? page : undefined })}>
         {children}
       </Link>
     </Button>

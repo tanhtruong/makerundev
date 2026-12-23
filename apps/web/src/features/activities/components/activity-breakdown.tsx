@@ -13,7 +13,7 @@ import type { Zone } from "@/lib/api/model/zone.gen";
 import { distance, distanceName, duration, type Metric, pace, speed, zoneRange, zoneShare } from "@/lib/format";
 import type { Term } from "@/lib/glossary";
 
-const NUMBER = "text-right font-semi-condensed font-medium";
+const NUMBER = "text-right font-medium";
 
 export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
   const { splits, laps, zones, best_efforts: efforts, shows_speed: showsSpeed } = activity;
@@ -23,7 +23,7 @@ export function ActivityBreakdown({ activity }: { activity: ActivityDetail }) {
   }
 
   return (
-    <div className="mt-10 flex flex-wrap items-start gap-10">
+    <div className="mt-[var(--section)] flex flex-wrap items-start gap-10">
       {splits.length > 0 && <BreakdownTable rows={splits} kind="Split" showsSpeed={showsSpeed} />}
       {laps.length > 0 && <BreakdownTable rows={laps} kind="Lap" showsSpeed={showsSpeed} />}
       {zones.length > 0 && <Zones zones={zones} />}
@@ -145,7 +145,7 @@ function BreakdownTable({
   return (
     <section aria-label={`${kind}s`} className="w-full min-w-0">
       <div className="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h2 className="font-condensed text-2xl leading-tight font-bold">{kind}s</h2>
+        <h2 className="section-title">{kind}s</h2>
         {canSelect && <p className="text-sm text-muted-foreground">Select a row to zoom the charts.</p>}
       </div>
       <Table className="[&_th_span.tracking-normal]:block [&_thead_th]:py-2 [&_thead_th]:align-bottom [&_tr>:first-child]:sticky [&_tr>:first-child]:left-0 [&_tr>:first-child]:z-10 [&_tr>:first-child]:bg-background">
@@ -259,7 +259,7 @@ function HeaderRow({
 function Section({ title, wide = false, children }: { title: string; wide?: boolean; children: ReactNode }) {
   return (
     <section aria-label={title} className={wide ? "min-w-0 flex-[2_1_24rem]" : "max-w-md min-w-0 flex-[1_1_auto]"}>
-      <h2 className="mb-2 font-condensed text-2xl leading-tight font-bold">{title}</h2>
+      <h2 className="mb-2 section-title">{title}</h2>
       {children}
     </section>
   );

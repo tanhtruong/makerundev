@@ -17,8 +17,8 @@ export function PoolLengths({ swim }: { swim: PoolSwim }) {
   const lengths = expanded ? swim.lengths : swim.lengths.slice(0, PREVIEW);
   let number = 0;
   return (
-    <section aria-label="Pool lengths" className="mt-10 max-w-3xl">
-      <h2 className="mb-2 font-condensed text-2xl leading-tight font-bold">
+    <section aria-label="Pool lengths" className="mt-[var(--section)] max-w-3xl">
+      <h2 className="mb-2 section-title">
         Pool lengths
         <span className="ml-3 font-sans text-base font-normal text-muted-foreground">
           {swim.active_lengths}
@@ -44,7 +44,7 @@ export function PoolLengths({ swim }: { swim: PoolSwim }) {
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="font-semi-condensed font-medium">
+        <TableBody className="font-medium">
           {lengths.map((length, index) => (
             <TableRow key={index} className={length.is_rest ? "bg-muted text-muted-foreground" : undefined}>
               <TableCell>{length.is_rest ? "-" : ++number}</TableCell>

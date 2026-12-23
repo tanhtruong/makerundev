@@ -85,7 +85,16 @@ function renderAt(path: string) {
   );
 }
 
+async function showTable() {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Customize" }));
+  await user.selectOptions(screen.getByLabelText("Layout"), "Table");
+}
+
 describe("the activity list", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
   it("shows each activity in the athlete's timezone with its lane drawn to scale against the longest", async () => {
     server.use(
       settingsIn("America/New_York"),
@@ -110,6 +119,7 @@ describe("the activity list", () => {
 
     renderAt("/");
 
+    await showTable();
     const [, harbour, unnamed] = await screen.findAllByRole("row");
     if (!harbour || !unnamed) throw new Error("expected two activity rows");
     const [date, name, ...cells] = within(harbour).getAllByRole("cell");
@@ -147,6 +157,7 @@ describe("the activity list", () => {
 
     renderAt("/");
 
+    await showTable();
     const [head, ...rows] = await screen.findAllByRole("row");
     const column = within(head as HTMLElement)
       .getAllByRole("columnheader")
@@ -165,6 +176,7 @@ describe("the activity list", () => {
 
     renderAt("/");
 
+    await showTable();
     const [, row] = await screen.findAllByRole("row");
     expect(row && within(row).getAllByRole("cell")[0]).toHaveTextContent("1 Mar 202623:30 UTC");
   });

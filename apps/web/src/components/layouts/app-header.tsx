@@ -1,16 +1,24 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
 
 import { useGarminHealthStatus } from "@/lib/api/endpoints/garmin/garmin.gen";
 import { getGetHealthTrendsQueryKey } from "@/lib/api/endpoints/health/health.gen";
 import { getGetTrainingLoadQueryKey } from "@/lib/api/endpoints/training-load/training-load.gen";
 import { PAGE_WIDTH } from "@/components/layouts/page-width";
 
-const FOCUS = "focus-visible:outline-tartan-foreground";
-const ITEM = `relative border-b-2 border-transparent py-1 font-medium max-md:font-semibold whitespace-nowrap hover:border-tartan-foreground/60 data-[status=active]:border-tartan-foreground before:absolute before:inset-x-0 before:-top-1.5 before:-bottom-2 ${FOCUS}`;
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Customize } from "@/components/layouts/customize";
+
+const ITEM =
+  "inline-flex min-h-11 items-center gap-1 border-b-2 border-transparent text-white/85 hover:text-white aria-[current=page]:border-white aria-[current=page]:text-white data-[state=open]:text-white";
+const ACTIVE = { includeSearch: false };
 
 export function AppHeader() {
+  const [customize, setCustomize] = useState(false);
+  const [connections, setConnections] = useState(false);
+  const path = useLocation({ select: (location) => location.pathname });
+  const connected = path === "/garmin" || path === "/strava";
   const cache = useQueryClient();
   const health = useGarminHealthStatus({
     query: { refetchInterval: (query) => (query.state.data?.syncing ? 2000 : false) },
@@ -22,67 +30,127 @@ export function AppHeader() {
     }
   }, [health.data?.requests, health.data?.last_sync_at, cache]);
   return (
-    <header className="bg-tartan text-tartan-foreground">
-      <div
-        className={`${PAGE_WIDTH} flex flex-col gap-x-4 gap-y-1 py-2.5 sm:h-14 sm:flex-row sm:items-center sm:py-0 md:gap-x-8`}
-      >
-        <Link to="/" className={`shrink-0 font-condensed text-xl font-bold tracking-wide ${FOCUS}`}>
-          makerundev
-        </Link>
-        <nav
-          aria-label="Main"
-          className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semi-condensed text-sm sm:gap-x-3 md:gap-x-5 md:font-sans md:text-base lg:gap-x-6"
+    <>
+      <header className="bg-shell text-white">
+        <div
+          className={`${PAGE_WIDTH} flex flex-wrap items-center justify-between gap-x-4 pt-2 lg:min-h-[4.25rem] lg:gap-x-10 lg:pt-0`}
         >
-          <Link
-            to="/"
-            className={ITEM}
-            activeOptions={{ exact: true, includeSearch: false }}
-            activeProps={{ "aria-current": "page" }}
-          >
-            Activities
+          <Link to="/" className="text-xl leading-[2.25rem] font-bold tracking-tight sm:text-2xl">
+            makerundev
           </Link>
-          <Link
-            to="/load"
-            className={ITEM}
-            activeOptions={{ includeSearch: false }}
-            activeProps={{ "aria-current": "page" }}
+          <nav
+            aria-label="Main"
+            className="order-last flex w-full flex-wrap justify-between gap-x-2 self-stretch text-[13px] font-medium sm:justify-start sm:gap-x-6 sm:text-[15px] lg:order-none lg:w-auto"
           >
-            <span aria-hidden="true" className="sm:hidden">
-              Load
-            </span>
-            <span className="max-sm:sr-only">Training load</span>
-          </Link>
-          <Link
-            to="/trends"
-            className={ITEM}
-            activeOptions={{ includeSearch: false }}
-            activeProps={{ "aria-current": "page" }}
-          >
-            Trends
-          </Link>
-          {health.data?.available && (
             <Link
-              to="/health"
+              to="/"
               className={ITEM}
-              activeOptions={{ includeSearch: false }}
+              activeOptions={{ ...ACTIVE, exact: true }}
+              aria-current={path.startsWith("/activities/") ? "page" : undefined}
               activeProps={{ "aria-current": "page" }}
             >
-              Health
+              Activities
             </Link>
-          )}
-          <Link to="/strava" className={ITEM} activeProps={{ "aria-current": "page" }}>
-            Strava
-          </Link>
-          <Link to="/garmin" className={ITEM} activeProps={{ "aria-current": "page" }}>
-            Garmin
-          </Link>
-          <Link to="/settings" className={ITEM} activeProps={{ "aria-current": "page" }}>
-            Settings
-          </Link>
-        </nav>
-      </div>
-      <div className="h-[3px] bg-tartan-foreground" />
-      <div className="h-1.5 bg-tartan" />
-    </header>
+            <Link to="/load" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
+              <span aria-hidden="true" className="sm:hidden">
+                Load
+              </span>
+              <span className="max-sm:sr-only">Training load</span>
+            </Link>
+            <Link to="/trends" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
+              Trends
+            </Link>
+            {health.data?.available && (
+              <Link to="/health" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
+                Health
+              </Link>
+            )}
+            <Popover open={connections} onOpenChange={setConnections}>
+              <PopoverTrigger className={ITEM} aria-current={connected ? "page" : undefined}>
+                Connections
+                <svg
+                  aria-hidden="true"
+                  className="hidden sm:block"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                >
+                  <path d="m3 6 5 5 5-5" />
+                </svg>
+              </PopoverTrigger>
+              <PopoverContent aria-label="Connections" className="w-44 p-1.5">
+                {(["garmin", "strava"] as const).map((name) => (
+                  <Link
+                    className="block rounded-md px-3 py-2.5 font-medium capitalize hover:bg-accent aria-[current=page]:text-primary"
+                    to={`/${name}`}
+                    key={name}
+                    onClick={() => {
+                      setConnections(false);
+                    }}
+                  >
+                    {name === "garmin" ? "Garmin" : "Strava"}
+                  </Link>
+                ))}
+              </PopoverContent>
+            </Popover>
+            <Link to="/settings" className={ITEM} activeProps={{ "aria-current": "page" }}>
+              Settings
+            </Link>
+          </nav>
+          <div className="ml-auto flex items-center gap-2 text-sm font-medium sm:gap-4">
+            <button
+              type="button"
+              className="flex items-center gap-2 rounded-md p-2 hover:bg-white/10 aria-expanded:bg-white/15"
+              aria-expanded={customize}
+              aria-controls="customize"
+              onClick={() => {
+                setCustomize(!customize);
+              }}
+            >
+              <svg
+                aria-hidden="true"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              >
+                <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+                <circle cx="8.5" cy="7" r="2.5" />
+                <circle cx="15.5" cy="17" r="2.5" />
+              </svg>
+              <span className="max-sm:sr-only">Customize</span>
+            </button>
+            <Link
+              to="/"
+              search={(previous) => ({ ...(path === "/" ? previous : {}), upload: 1 })}
+              aria-label="Import files"
+              className="flex items-center gap-2 rounded-md bg-white/95 px-3 py-2 text-shell hover:bg-white focus-visible:outline-offset-2"
+            >
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4" />
+              </svg>
+              Import
+            </Link>
+          </div>
+        </div>
+      </header>
+      {customize && <Customize />}
+    </>
   );
 }

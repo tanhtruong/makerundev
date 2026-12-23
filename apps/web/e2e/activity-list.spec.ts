@@ -31,6 +31,17 @@ test("runs imported through the form are reported per file, listed newest first 
     /^tempo-again\.gpx\s*Already imported$/,
     /^notes\.txt\s*unsupported file: expected FIT, GPX or TCX$/,
   ]);
+  const preview = page.getByRole("region", { name: "Activity preview" });
+  await expect(preview.getByRole("heading", { name: "Tempo along the canal" })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Activity list" })
+    .getByRole("link", { name: /Harbour loop/ })
+    .click();
+  await expect(preview.getByRole("heading", { name: "Harbour loop" })).toBeVisible();
+  await expect(preview.getByRole("region", { name: "Splits" }).getByRole("row")).toHaveCount(3);
+  await page.getByRole("button", { name: "Customize" }).click();
+  await page.getByLabel("Layout").selectOption({ label: "Table" });
+  await page.getByRole("button", { name: "Customize" }).click();
   const rows = page.getByRole("row");
   await expect(rows.nth(1)).toContainText("3 Mar 202623:30 UTCTempo along the canal");
   await expect(rows.nth(2)).toContainText("1 Mar 202607:00 UTCHarbour loop");
@@ -66,7 +77,7 @@ test("the activity list loads neither the map nor the chart library", async ({ p
   });
 
   await page.goto("/");
-  await expect(page.getByRole("row").nth(1)).toContainText("Harbour loop");
+  await expect(page.getByRole("region", { name: "Activity preview" }).getByRole("img", { name: /Pace/ })).toBeVisible();
   await page.waitForLoadState("networkidle");
 
   const loaded = await Promise.all(
@@ -76,4 +87,58 @@ test("the activity list loads neither the map nor the chart library", async ({ p
   expect(loaded).not.toHaveLength(0);
   expect(holding("maplibregl")).toEqual([]);
   expect(holding("recharts")).toEqual([]);
+});
+
+test("the selected run and customized view survive a reload and reset independently", async ({ page, request }) => {
+  for (const [name, day] of [
+    ["Hills", 1],
+    ["Canal", 2],
+  ] as const) {
+    await request.post("/api/activities", {
+      multipart: {
+        files: {
+          name: name + ".gpx",
+          mimeType: "application/gpx+xml",
+          buffer: Buffer.from(gpx(name, `2026-03-0${day}T08:30:00Z`, day, { heartRate: () => 153 })),
+        },
+      },
+    });
+  }
+  await page.goto("/");
+  const preview = page.getByRole("region", { name: "Activity preview" });
+  await expect(preview.getByRole("heading", { name: "Canal" })).toBeVisible();
+  await page.getByRole("link", { name: /Hills/ }).click();
+  await expect(preview.getByRole("heading", { name: "Hills" })).toBeVisible();
+  await expect(preview.getByText("153 bpm")).toBeVisible();
+  await preview.getByLabel("Chart metric").selectOption({ label: "Heart rate" });
+  await preview.getByLabel("Chart axis").selectOption({ label: "Elapsed time" });
+  await expect(preview.getByRole("img", { name: /Heart rate over elapsed time/ })).toBeVisible();
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  const log = page.getByRole("navigation", { name: "Activity list" });
+  await expect(log).toBeHidden();
+  await page.getByRole("link", { name: "All activities" }).click();
+  await expect(preview).toBeHidden();
+  await expect(page.getByRole("combobox", { name: "Sort" })).toBeVisible();
+  await log.getByRole("link", { name: /Hills/ }).click();
+  await expect(preview.getByRole("heading", { name: "Hills" })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await expect(log).toBeVisible();
+  const customize = page.getByRole("button", { name: "Customize" });
+  await customize.click();
+  await page.getByLabel("Layout").selectOption({ label: "List on right" });
+  await page.getByLabel("Accent").selectOption({ label: "Pine" });
+  await page.getByRole("checkbox", { name: "Avg HR" }).uncheck();
+  await customize.click();
+  await page.reload();
+  await expect(preview.getByRole("heading", { name: "Hills" })).toBeVisible();
+  await expect(preview.getByText("153 bpm")).toHaveCount(0);
+  await customize.click();
+  await expect(page.getByLabel("Accent")).toHaveValue("pine");
+  await expect(page.getByLabel("Layout")).toHaveValue("right");
+  await page.getByRole("button", { name: "Restore defaults" }).click();
+  await expect(preview.getByText("153 bpm")).toBeVisible();
+  await customize.click();
+  await preview.getByRole("link", { name: "Full activity" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hills");
 });

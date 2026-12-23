@@ -8,7 +8,7 @@ export function SkippedActivities({ skipped, timeZone }: { skipped: SkippedActiv
     return null;
   }
   return (
-    <section className="mt-10">
+    <section className="mt-[var(--section)]">
       <SectionHeading>Skipped activities</SectionHeading>
       <p className="mt-2 text-muted-foreground">These have nothing to chart and are not tried again.</p>
       <Table className="mt-4">

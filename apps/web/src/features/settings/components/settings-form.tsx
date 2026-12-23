@@ -36,7 +36,7 @@ const COEFFICIENTS: Record<TrimpCoefficients, string> = {
   [TrimpCoefficients.male]: "Male",
   [TrimpCoefficients.female]: "Female",
 };
-const SELECT = "h-8 justify-self-start border border-rule bg-background px-2 text-[15px]";
+const SELECT = "h-8 justify-self-start border border-input bg-background px-2 text-[15px]";
 
 function savedNotice({ trimp_recomputed, trimp_unreadable }: SettingsSaved): string {
   let notice = "Settings saved.";
@@ -418,7 +418,7 @@ function NumberField({
         <Input
           {...props}
           inputMode={whole ? "numeric" : "decimal"}
-          className="w-24 text-right font-semi-condensed font-medium"
+          className="w-24 text-right font-medium"
           value={value}
           onChange={(event) => {
             onChange(event.target.value);

@@ -6,6 +6,8 @@ export const PERIODS = ["this_month", "this_year"] as const;
 export type Period = (typeof PERIODS)[number];
 
 export type ListSearch = {
+  activity?: number;
+  upload?: number;
   q?: string;
   period?: Period;
   from?: string;
@@ -56,6 +58,7 @@ export function parseListSearch(search: Record<string, unknown>): ListSearch {
   const [min_km, max_km] = ordered(kilometres(search.min_km), kilometres(search.max_km));
   const sort = SORTS.find((option) => option === search.sort && option !== DEFAULT_SORT);
   const page = Number(search.page);
+  const activity = Number(search.activity);
   return {
     q: q || undefined,
     period,
@@ -66,6 +69,8 @@ export function parseListSearch(search: Record<string, unknown>): ListSearch {
     max_km,
     sort,
     page: Number.isInteger(page) && page > 1 ? page : undefined,
+    activity: Number.isSafeInteger(activity) && activity > 0 ? activity : undefined,
+    upload: Number(search.upload) === 1 ? 1 : undefined,
   };
 }
 
