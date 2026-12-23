@@ -58,11 +58,11 @@ export function RecentActivities({
     bars ? "minmax(0,1.65fr) minmax(0,1fr)" : "minmax(0,1fr)",
     ...metrics.map((key) => (key === "rate" || key === "elapsed" || key === "time" ? "7rem" : "5.5rem")),
   ].join(" ");
-  const grid = "items-center gap-x-2 lg:grid lg:px-2 xl:gap-x-3";
+  const grid = "items-center gap-x-2 @min-[55rem]:grid @min-[55rem]:px-2 @min-[70rem]:gap-x-3";
   const label = (key: RecentMetric) => (key === "rate" && sport ? "Pace" : RECENT_METRICS[key]);
   const longest = Math.max(0, ...(query.data?.items.map((item) => item.distance_m) ?? []));
   return (
-    <section aria-labelledby="recent-heading" className="min-w-0">
+    <section aria-labelledby="recent-heading" className="@container min-w-0">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="section-title" id="recent-heading">
           {sport ? "Recent runs" : "Recent activities"}
@@ -133,7 +133,7 @@ export function RecentActivities({
                     )}
                   </span>
                   {bars && (
-                    <span className="h-1.5 max-lg:hidden">
+                    <span className="hidden h-1.5 @min-[55rem]:block">
                       <span
                         className="block h-full bg-primary/75 group-hover:bg-primary"
                         style={{ width: longest ? `${(100 * item.distance_m) / longest}%` : "0%" }}
@@ -141,10 +141,12 @@ export function RecentActivities({
                     </span>
                   )}
                   {metrics.length > 0 && (
-                    <span className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-2 lg:contents">
+                    <span className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-2 @min-[55rem]:contents">
                       {metrics.map((key) => (
-                        <span key={key} className="lg:text-right">
-                          <span className="block text-xs text-muted-foreground lg:sr-only">{label(key)} </span>
+                        <span key={key} className="@min-[55rem]:text-right">
+                          <span className="block text-xs text-muted-foreground @min-[55rem]:sr-only">
+                            {label(key)}{" "}
+                          </span>
                           <span className={key === "distance" ? "font-semibold" : ""}>{value(item, key)}</span>
                         </span>
                       ))}

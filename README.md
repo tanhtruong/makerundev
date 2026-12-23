@@ -148,9 +148,13 @@ Then open http://127.0.0.1:8000 and:
 
 **Dashboard** opens first. Compare Monday through today with the same weekdays last week, using your timezone or UTC until you save Settings. **Runs** includes trail and treadmill running. Choose **All sports** to include every activity. Select a day to see its activities, an earlier week to review it, or a recent run to open its preview.
 
-Open **Customize** on Dashboard. Drag the handles or use the up and down buttons to arrange the weekly overview, weekly progress and recent activities. Uncheck a section to hide it. If you hide all three, **Show all sections** brings them back in your chosen order.
+Open **Customize** on Dashboard and choose **Add widget**. Keep the weekly overview and recent activities, or build a layout from individual totals and eight-week progress charts. For example, add **Moving time** under **Progress** and set both charts to **Half** to compare moving time and distance side by side. Each weekly metric can appear once as a total and once as a chart.
 
-Choose which totals appear above the daily chart and which figures appear next to each recent activity. **Progress metric** changes the eight-week chart. **Active days** counts each local date with a matching activity once, even if you trained twice. On smaller screens, these choices are under **Metrics**. Changes are saved in this browser independently of the activity preview.
+- Drag a widget by its grip or use the up and down buttons. Drag its right edge or choose a third, half, two thirds or full width. Widgets wrap in order and stack on smaller screens.
+- Use the sliders on a widget to change its metrics. **Active days** counts each local date with a matching activity once, even if you trained twice.
+- Remove a widget with the × button. **Undo** reverses layout changes while editing. **Restore defaults** brings back the original three widgets. **Appearance** controls the theme, accent and spacing.
+
+Changes are saved in this browser independently of the Activities preview. Choose **Done** to close the editor.
 
 In **Activities**, search by name or open **Filters** to sort and filter by date, sport and distance. Select a run to see its chart, splits, laps and best efforts. The address keeps your selection and filters. Choose **Full activity** for maps, sensors and chart zoom.
 
