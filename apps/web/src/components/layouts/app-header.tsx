@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 
+import { useMedia } from "@/hooks/use-preferences";
 import { useGarminHealthStatus } from "@/lib/api/endpoints/garmin/garmin.gen";
 import { getGetHealthTrendsQueryKey } from "@/lib/api/endpoints/health/health.gen";
 import { getGetTrainingLoadQueryKey } from "@/lib/api/endpoints/training-load/training-load.gen";
@@ -12,12 +13,14 @@ import { Customize } from "@/components/layouts/customize";
 
 const ITEM =
   "inline-flex min-h-11 items-center gap-1 border-b-2 border-transparent text-white/85 hover:text-white aria-[current=page]:border-white aria-[current=page]:text-white data-[state=open]:text-white";
+const MENU = "block rounded-md px-3 py-2.5 font-medium hover:bg-accent aria-[current=page]:text-primary";
 const ACTIVE = { includeSearch: false };
 
 export function AppHeader() {
   const [customize, setCustomize] = useState(false);
   const [connections, setConnections] = useState(false);
   const path = useLocation({ select: (location) => location.pathname });
+  const small = useMedia("(max-width: 639px)");
   const connected = path === "/garmin" || path === "/strava";
   const cache = useQueryClient();
   const health = useGarminHealthStatus({
@@ -33,22 +36,24 @@ export function AppHeader() {
     <>
       <header className="bg-shell text-white">
         <div
-          className={`${PAGE_WIDTH} flex flex-wrap items-center justify-between gap-x-4 pt-2 lg:min-h-[4.25rem] lg:gap-x-10 lg:pt-0`}
+          className={`${PAGE_WIDTH} flex flex-wrap items-center justify-between gap-x-4 pt-2 lg:min-h-[4.25rem] lg:gap-x-3 lg:pt-0 xl:gap-x-7`}
         >
           <Link to="/" className="text-xl leading-[2.25rem] font-bold tracking-tight sm:text-2xl">
             makerundev
           </Link>
           <nav
             aria-label="Main"
-            className="order-last flex w-full flex-wrap justify-between gap-x-2 self-stretch text-[13px] font-medium sm:justify-start sm:gap-x-6 sm:text-[15px] lg:order-none lg:w-auto"
+            className="order-last flex w-full justify-between gap-x-1 self-stretch text-[13px] font-medium sm:justify-start sm:gap-x-4 sm:text-sm md:gap-x-6 md:text-[15px] lg:order-none lg:w-auto lg:gap-x-4 lg:text-sm xl:gap-x-6 xl:text-[15px]"
           >
             <Link
               to="/"
               className={ITEM}
               activeOptions={{ ...ACTIVE, exact: true }}
-              aria-current={path.startsWith("/activities/") ? "page" : undefined}
               activeProps={{ "aria-current": "page" }}
             >
+              Dashboard
+            </Link>
+            <Link to="/activities" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
               Activities
             </Link>
             <Link to="/load" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
@@ -60,14 +65,17 @@ export function AppHeader() {
             <Link to="/trends" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
               Trends
             </Link>
-            {health.data?.available && (
+            {!small && health.data?.available && (
               <Link to="/health" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
                 Health
               </Link>
             )}
             <Popover open={connections} onOpenChange={setConnections}>
-              <PopoverTrigger className={ITEM} aria-current={connected ? "page" : undefined}>
-                Connections
+              <PopoverTrigger
+                className={ITEM}
+                aria-current={connected || (small && (path === "/settings" || path === "/health")) ? "page" : undefined}
+              >
+                {small ? "More" : "Connections"}
                 <svg
                   aria-hidden="true"
                   className="hidden sm:block"
@@ -81,10 +89,37 @@ export function AppHeader() {
                   <path d="m3 6 5 5 5-5" />
                 </svg>
               </PopoverTrigger>
-              <PopoverContent aria-label="Connections" className="w-44 p-1.5">
+              <PopoverContent aria-label={small ? "More" : "Connections"} className="w-44 p-1.5">
+                {small && (
+                  <>
+                    {health.data?.available && (
+                      <Link
+                        to="/health"
+                        className={MENU}
+                        onClick={() => {
+                          setConnections(false);
+                        }}
+                      >
+                        Health
+                      </Link>
+                    )}
+                    <Link
+                      to="/settings"
+                      className={MENU}
+                      onClick={() => {
+                        setConnections(false);
+                      }}
+                    >
+                      Settings
+                    </Link>
+                    <span className="mt-1 block border-t px-3 pt-3 pb-1 text-xs text-muted-foreground">
+                      Connections
+                    </span>
+                  </>
+                )}
                 {(["garmin", "strava"] as const).map((name) => (
                   <Link
-                    className="block rounded-md px-3 py-2.5 font-medium capitalize hover:bg-accent aria-[current=page]:text-primary"
+                    className={MENU}
                     to={`/${name}`}
                     key={name}
                     onClick={() => {
@@ -96,9 +131,11 @@ export function AppHeader() {
                 ))}
               </PopoverContent>
             </Popover>
-            <Link to="/settings" className={ITEM} activeProps={{ "aria-current": "page" }}>
-              Settings
-            </Link>
+            {!small && (
+              <Link to="/settings" className={ITEM} activeProps={{ "aria-current": "page" }}>
+                Settings
+              </Link>
+            )}
           </nav>
           <div className="ml-auto flex items-center gap-2 text-sm font-medium sm:gap-4">
             <button
@@ -127,8 +164,8 @@ export function AppHeader() {
               <span className="max-sm:sr-only">Customize</span>
             </button>
             <Link
-              to="/"
-              search={(previous) => ({ ...(path === "/" ? previous : {}), upload: 1 })}
+              to="/activities"
+              search={(previous) => ({ ...(path === "/activities" ? previous : {}), upload: 1 })}
               aria-label="Import files"
               className="flex items-center gap-2 rounded-md bg-white/95 px-3 py-2 text-shell hover:bg-white focus-visible:outline-offset-2"
             >
@@ -150,7 +187,7 @@ export function AppHeader() {
           </div>
         </div>
       </header>
-      {customize && <Customize />}
+      {customize && <Customize path={path} />}
     </>
   );
 }

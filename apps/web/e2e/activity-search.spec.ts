@@ -11,7 +11,7 @@ test("a search, a sort and a page survive together in the URL and reopen as the 
     { name: "Harbour long run", km: 12 },
     ...Array.from({ length: 3 }, (_, i) => ({ name: `Canal ${i + 1}`, km: 15 })),
   ];
-  await page.goto("/");
+  await page.goto("/activities");
   await page.getByLabel("Import activities").setInputFiles(
     runs.map((run, i) => ({
       name: `run-${i}.gpx`,

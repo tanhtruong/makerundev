@@ -84,7 +84,7 @@ function LoadSection({
     return (
       <p className="border-y border-border py-6">
         No activities yet.{" "}
-        <a href="/" className="underline">
+        <a href="/activities" className="underline">
           Import some
         </a>{" "}
         to see training load.

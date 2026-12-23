@@ -1,5 +1,7 @@
 import type { Sport } from "@/lib/api/model/sport.gen";
 
+import { localDay, localTime } from "@/lib/format";
+
 const NAMES: Record<Sport, string> = {
   running: "Running",
   trail_running: "Trail running",
@@ -11,6 +13,6 @@ const NAMES: Record<Sport, string> = {
   other: "Other",
 };
 
-export function sportName(sport: Sport): string {
-  return NAMES[sport];
+export function activityStart(activity: { sport: Sport; start_time: string }, timeZone: string | null) {
+  return `${NAMES[activity.sport]} on ${localDay(activity.start_time, timeZone)} at ${localTime(activity.start_time, timeZone)}`;
 }

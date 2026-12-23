@@ -142,13 +142,17 @@ From a clone, the app's pages say how to build them until you run `make sync-web
 
 Then open http://127.0.0.1:8000 and:
 
-1. Choose **Import** to add files, including gzipped files from a Strava export. Select as many as you like. The app skips files already imported. You can also sync from [Strava](#sync-from-strava) or [Garmin Connect](#sync-from-garmin-connect) under **Connections**.
+1. Choose **Import** to add files, including gzipped files from a Strava export. Select as many as you like. The app skips files already imported. You can also sync from [Strava](#sync-from-strava) or [Garmin Connect](#sync-from-garmin-connect) under **Connections**. On a phone, open **More** for connections and Settings.
 2. **Set your heart rate** under Settings: max and resting heart rate, TRIMP coefficients, zones and timezone. makerundev works out TRIMP for every activity and keeps it up to date when you change them. Add your body mass too, and every run shows its estimated power next to any power your watch recorded.
 3. **Open Training load** to see fitness, fatigue and form built from your daily TRIMP.
 
+**Dashboard** opens first. Compare Monday through today with the same weekdays last week, using your timezone or UTC until you save Settings. **Runs** includes trail and treadmill running. Choose **All sports** to include every activity. Select a day to see its activities, an earlier week to review it, or a recent run to open its preview. **Customize** can hide weekly progress or recent activities.
+
 In **Activities**, search by name or open **Filters** to sort and filter by date, sport and distance. Select a run to see its chart, splits, laps and best efforts. The address keeps your selection and filters. Choose **Full activity** for maps, sensors and chart zoom.
 
-Open **Customize** to move the log to either side, use **Focus** for one pane at a time or choose **Table** for sortable columns. On a phone the log and preview always open separately. Choose the preview metrics, theme, accent and spacing here too. This browser remembers your choices.
+In Activities, open **Customize** to move the log to either side, use **Focus** for one pane at a time or choose **Table** for sortable columns. On a phone the log and preview always open separately. Choose the preview metrics, theme, accent and spacing here too. This browser remembers your choices.
+
+On **Trends**, tap the chart to inspect the nearest reading. Use the arrows to step through activities, including points that overlap. Tap the name to open the full activity. **Back to trends** restores your figure and filters.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/load-dark.jpg">

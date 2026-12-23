@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from makerundev_server import (
     api,
     config,
+    dashboard_api,
     garmin,
     garmin_api,
     health_api,
@@ -87,6 +88,7 @@ def create_app(
 
     app.include_router(pages)
     app.include_router(api.router(store))
+    app.include_router(dashboard_api.router(store, clock))
     app.include_router(settings_api.router(store))
     app.include_router(training_api.router(TrainingLoad(store, clock)))
     app.include_router(strava_api.router(store, strava_transport))

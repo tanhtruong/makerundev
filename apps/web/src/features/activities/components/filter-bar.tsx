@@ -12,6 +12,7 @@ import {
   withoutFilters,
 } from "@/features/activities/utils/list-search";
 import { sortChoices } from "@/features/activities/utils/sorting";
+import { useMedia } from "@/hooks/use-preferences";
 import { ListActivitiesSort } from "@/lib/api/model/list-activities-sort.gen";
 import { Sport } from "@/lib/api/model/sport.gen";
 import { sport as sportLabel } from "@/lib/format";
@@ -25,7 +26,7 @@ const SEARCH_WAIT_MS = 300;
 export type Change = (update: (previous: ListSearch) => ListSearch, replace?: boolean) => void;
 
 function useChange(): Change {
-  const navigate = useNavigate({ from: "/" });
+  const navigate = useNavigate({ from: "/activities/" });
   return useCallback(
     (update, replace = false) => {
       void navigate({ search: (previous) => ({ ...update(previous), page: undefined, activity: undefined }), replace });
@@ -50,7 +51,9 @@ export function ActivityFilters({
   sortable?: boolean;
   compact?: boolean;
 }) {
-  const [open, setOpen] = useState(!sortable);
+  const narrow = useMedia("(max-width: 767px)");
+  const [expanded, setOpen] = useState<boolean>();
+  const open = expanded ?? (!sortable && !narrow);
   const [clears, setClears] = useState(0);
   const panel = useId();
   const count = filterCount(search);
@@ -94,6 +97,24 @@ export function ActivityFilters({
           </button>
         )}
       </div>
+      {!open && count > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {[
+            search.period === "this_month"
+              ? "This month"
+              : search.period === "this_year"
+                ? "This year"
+                : search.from && search.from === search.to
+                  ? search.from
+                  : [search.from && "From " + search.from, search.to && "to " + search.to].filter(Boolean).join(" "),
+            search.sport?.map(sportLabel).join(", "),
+            search.min_km !== undefined && `At least ${search.min_km} km`,
+            search.max_km !== undefined && `Up to ${search.max_km} km`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
       <div id={panel} className={`space-y-3 text-sm ${open ? "" : "hidden"}`}>
         {sortable && <SortSelect sort={search.sort ?? DEFAULT_SORT} change={change} />}
         <DateChoices key={clears} search={search} change={change} />

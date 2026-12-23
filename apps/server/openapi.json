@@ -672,6 +672,75 @@
         }
       }
     },
+    "/api/dashboard": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Get Dashboard",
+        "operationId": "getDashboard",
+        "parameters": [
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Week"
+            }
+          },
+          {
+            "name": "sport",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Sport"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sport"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings": {
       "get": {
         "tags": [
@@ -2337,6 +2406,110 @@
           "d_prime_m"
         ],
         "title": "CriticalSpeedFit"
+      },
+      "Dashboard": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "through": {
+            "type": "string",
+            "format": "date",
+            "title": "Through"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TrainingTotals"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/TrainingTotals"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardWeek"
+            },
+            "type": "array",
+            "title": "Weeks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "today",
+          "through",
+          "totals",
+          "previous",
+          "days",
+          "weeks"
+        ],
+        "title": "Dashboard"
+      },
+      "DashboardDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "activities": {
+            "type": "integer",
+            "title": "Activities"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "previous_m": {
+            "type": "number",
+            "title": "Previous M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "activities",
+          "distance_m",
+          "previous_m"
+        ],
+        "title": "DashboardDay"
+      },
+      "DashboardWeek": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "distance_m"
+        ],
+        "title": "DashboardWeek"
       },
       "DeviceFigures": {
         "properties": {
@@ -5272,6 +5445,41 @@
           "performance"
         ],
         "title": "TrainingLoad"
+      },
+      "TrainingTotals": {
+        "properties": {
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "moving_s": {
+            "type": "number",
+            "title": "Moving S"
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Gain M"
+          },
+          "activities": {
+            "type": "integer",
+            "title": "Activities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_m",
+          "moving_s",
+          "elevation_gain_m",
+          "activities"
+        ],
+        "title": "TrainingTotals"
       },
       "TrendPoint": {
         "properties": {

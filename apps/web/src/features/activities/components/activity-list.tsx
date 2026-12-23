@@ -2,6 +2,7 @@ import { keepPreviousData, type UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
 
+import { activityStart } from "@/lib/activity-start";
 import { Page } from "@/components/layouts/page";
 import { LoadError } from "@/components/load-error";
 import { ActivityPreview } from "@/features/activities/components/activity-preview";
@@ -42,8 +43,17 @@ export function ActivityList({ search }: { search: ListSearch }) {
   const split = wide && layout !== "focus";
   const items = query.data?.items;
   const selected = items?.find((a) => a.id === search.activity) ?? (split ? items?.[0] : undefined);
-  const table = layout === "table";
+  const table = layout === "table" && !(search.dashboard && search.activity && selected);
   const hideList = !split && selected && !table;
+  const back = search.dashboard && (
+    <Link
+      to="/"
+      search={{ week: search.dashboard, scope: search.sport ? undefined : "all" }}
+      className="mb-3 inline-flex min-h-9 items-center text-sm font-medium text-primary hover:underline"
+    >
+      Back to dashboard
+    </Link>
+  );
   const heading = (
     <div className="mb-5 flex items-baseline gap-3">
       <h1 className="text-2xl font-semibold tracking-tight">Activities</h1>
@@ -52,7 +62,13 @@ export function ActivityList({ search }: { search: ListSearch }) {
   );
   const list = (
     <>
+      {back}
       {heading}
+      {split && selected && !table && (
+        <a className="sr-only focus:not-sr-only focus:block focus:py-2" href="#activity-preview">
+          Skip to preview
+        </a>
+      )}
       {!empty && <FilterBar search={search} compact={!table} />}
       <ListBody query={query} timeZone={timeZone} search={search} table={table} selected={selected?.id} />
     </>
@@ -84,10 +100,11 @@ export function ActivityList({ search }: { search: ListSearch }) {
           </aside>
           {selected && (
             <div className="relative mx-4 my-[var(--section)] min-w-0 flex-1 sm:mx-8 xl:mx-14">
+              {!split && back && <div>{back}</div>}
               {!split && (
                 <Link
-                  className="mb-4 inline-flex min-h-11 items-center text-sm font-medium text-primary"
-                  to="/"
+                  className="mr-3 mb-4 inline-flex min-h-11 items-center text-sm font-medium text-primary"
+                  to="/activities"
                   search={(previous) => ({ ...previous, activity: undefined })}
                 >
                   All activities
@@ -145,7 +162,7 @@ function ListBody({
     return (
       <p className="border-y border-border py-6">
         There is no page {page}.{" "}
-        <Link to="/" search={(previous) => ({ ...previous, page: undefined })} className="underline">
+        <Link to="/activities" search={(previous) => ({ ...previous, page: undefined })} className="underline">
           Go to the first page
         </Link>
         .
@@ -161,7 +178,14 @@ function ListBody({
           {items.map((item) => (
             <Link
               key={item.id}
-              to="/"
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                event.preventDefault();
+                const row = event.currentTarget;
+                const next = event.key === "ArrowDown" ? row.nextElementSibling : row.previousElementSibling;
+                if (next instanceof HTMLAnchorElement) next.focus();
+              }}
+              to="/activities"
               preload={false}
               search={(previous) => ({ ...previous, activity: item.id })}
               aria-current={item.id === selected ? "true" : undefined}
@@ -171,16 +195,17 @@ function ListBody({
               <span className="min-w-0">
                 <span className="flex items-center gap-2">
                   <span className="line-clamp-2 text-[15px] font-medium wrap-anywhere">
-                    {item.name ?? item.filename}
+                    {item.name ?? activityStart(item, timeZone.data)}
                   </span>
                   <span
                     aria-hidden="true"
                     className="invisible size-1.5 shrink-0 rounded-full bg-primary group-aria-[current=true]:visible"
                   />
                 </span>
-                <span className="mt-1 block text-[13px] text-muted-foreground">
-                  {sport(item.sport)} · {localDay(item.start_time, timeZone.data)} ·{" "}
-                  {localTime(item.start_time, timeZone.data)}
+                <span className="mt-1 block truncate text-[13px] text-muted-foreground">
+                  {item.name
+                    ? `${sport(item.sport)} · ${localDay(item.start_time, timeZone.data)} · ${localTime(item.start_time, timeZone.data)}`
+                    : item.filename}
                 </span>
               </span>
               <span className="shrink-0 text-right text-[15px] font-medium">
@@ -202,7 +227,7 @@ function NoMatches({ search }: { search: ListSearch }) {
   return (
     <p className="border-y border-border py-6">
       No activities match these filters.{" "}
-      <Link to="/" search={withoutFilters(search)} className="underline">
+      <Link to="/activities" search={withoutFilters(search)} className="underline">
         Clear the filters
       </Link>
       .

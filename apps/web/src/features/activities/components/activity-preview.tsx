@@ -2,6 +2,7 @@ import { keepPreviousData } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { activityStart } from "@/lib/activity-start";
 import { LoadError } from "@/components/load-error";
 import { MetricTerm } from "@/components/metric-term";
 import { Button } from "@/components/ui/button";
@@ -11,19 +12,7 @@ import { type SummaryKey, usePreferences } from "@/hooks/use-preferences";
 import { useGetActivity } from "@/lib/api/endpoints/activities/activities.gen";
 import type { ActivitySummary } from "@/lib/api/model/activity-summary.gen";
 import type { ChartAxis } from "@/lib/api/model/chart-axis.gen";
-import {
-  distance,
-  duration,
-  heartRate,
-  localDay,
-  localTime,
-  metres,
-  pace,
-  speed,
-  sport,
-  trimp,
-  withUnit,
-} from "@/lib/format";
+import { distance, duration, heartRate, metres, pace, speed, trimp, withUnit } from "@/lib/format";
 import type { Term } from "@/lib/glossary";
 
 export function ActivityPreview({
@@ -59,22 +48,26 @@ export function ActivityPreview({
     trimp: ["TRIMP", "TRIMP", trimp(activity.trimp)],
   };
   return (
-    <section aria-label="Activity preview" className="min-w-0 pb-8">
+    <section id="activity-preview" tabIndex={-1} aria-label="Activity preview" className="min-w-0 pb-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 basis-48">
           <Title
-            className="text-[clamp(1.5rem,2.4vw,2rem)] leading-tight font-semibold tracking-tight wrap-anywhere"
+            className="text-[clamp(1.5rem,2.4vw,2rem)] leading-tight font-semibold tracking-tight text-balance wrap-anywhere"
             aria-live="polite"
           >
-            {activity.name ?? activity.filename}
+            {activity.name ?? activityStart(activity, timeZone)}
           </Title>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {sport(activity.sport)} · {localDay(activity.start_time, timeZone)} at{" "}
-            {localTime(activity.start_time, timeZone)}
+          <p className="mt-2 text-sm wrap-anywhere text-muted-foreground">
+            {activity.name ? activityStart(activity, timeZone) : activity.filename}
           </p>
         </div>
         <Button asChild className={standalone ? "absolute top-0 right-0" : undefined}>
-          <Link preload={false} to="/activities/$activityId" params={{ activityId: activity.id }} search={{ axis }}>
+          <Link
+            preload={false}
+            to="/activities/$activityId"
+            params={{ activityId: activity.id }}
+            search={(previous) => ({ ...previous, activity: activity.id, axis })}
+          >
             <svg
               width="16"
               height="16"

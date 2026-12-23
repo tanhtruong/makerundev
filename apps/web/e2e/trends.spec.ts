@@ -50,3 +50,34 @@ test("trends preserve the selected figure and filters and link each point to the
   await early.press("Enter");
   await expect(page.getByRole("heading", { name: "Canal", exact: true })).toBeVisible();
 });
+
+test("phone users can inspect readings before opening one and return to the trend", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [name, time] of [
+    ["Canal", "10:00"],
+    ["Trail", "10:01"],
+  ] as const) {
+    await request.post("/api/activities", {
+      multipart: {
+        files: {
+          name: name + ".gpx",
+          mimeType: "application/gpx+xml",
+          buffer: Buffer.from(gpx(name, "2025-03-03T" + time + ":00Z", 2)),
+        },
+      },
+    });
+  }
+  await page.goto("/trends?sport=running");
+  await expect(page.getByRole("button", { name: /Filters/ })).toHaveAttribute("aria-expanded", "false");
+  const chart = page.getByRole("region", { name: "Activity trend" });
+  await chart.getByRole("button", { name: "Previous activity" }).click();
+  await expect(chart.getByRole("link", { name: /Open Canal/ })).toBeVisible();
+  await chart.getByRole("button", { name: "Next activity" }).click();
+  await expect(chart.getByRole("link", { name: /Open Trail/ })).toBeVisible();
+  await chart.getByRole("button", { name: "Previous activity" }).click();
+  await chart.getByRole("link", { name: /Open Canal/ }).click();
+  await expect(page.getByRole("heading", { name: "Canal", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Back to trends" }).click();
+  await expect(page).toHaveURL(/sport=running/);
+  await expect(chart.getByRole("link", { name: /Open Canal/ })).toBeVisible();
+});

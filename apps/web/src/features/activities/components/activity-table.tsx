@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { activityStart } from "@/lib/activity-start";
 import { ColumnLabel } from "@/components/column-label";
 import { MetricInfo } from "@/components/metric-term";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -133,9 +134,10 @@ export function ActivityTable({
               <Link
                 to="/activities/$activityId"
                 params={{ activityId: activity.id }}
+                search={true}
                 className="after:absolute after:inset-0 after:z-10 hover:underline max-md:wrap-anywhere"
               >
-                {activity.name ?? activity.filename}
+                {activity.name ?? activityStart(activity, timeZone)}
               </Link>
               <div className="text-sm text-muted-foreground md:hidden">
                 <span className="whitespace-nowrap">{sport(activity.sport)} ·</span>{" "}
@@ -219,7 +221,7 @@ function SortHeader({
         </>
       )}
       <Link
-        to="/"
+        to="/activities"
         search={(previous) => ({ ...previous, sort: next === DEFAULT_SORT ? undefined : next, page: undefined })}
         className={`hover:text-foreground hover:underline ${sorted ? "text-foreground" : ""}`}
       >

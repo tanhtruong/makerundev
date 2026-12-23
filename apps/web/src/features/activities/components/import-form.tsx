@@ -11,7 +11,7 @@ const ACCEPT = ".fit,.gpx,.tcx,.gz,.zip";
 const OUTCOME = { imported: "Imported", already_imported: "Already imported" };
 
 export function ImportForm({ empty, open }: { empty: boolean; open: boolean }) {
-  const navigate = useNavigate({ from: "/" });
+  const navigate = useNavigate({ from: "/activities/" });
   const queryClient = useQueryClient();
   const form = useRef<HTMLFormElement>(null);
   const [files, setFiles] = useState<File[]>([]);
