@@ -39,6 +39,10 @@ A change to a metric definition is always listed, with how results shift for exi
 
 - Two Garmin activities that start at the same time with the same distance, such as one run recorded on two watches, are now both imported instead of the second being taken for the first.
 
+### Fixed
+
+- Settings fits the window in Safari after resizing from a wide screen to a narrow one.
+
 ## [0.10.0] - 2026-12-07
 
 ### Added

@@ -388,7 +388,7 @@ export function SettingsForm({ view }: { view: SettingsView }) {
 
 function Section({ legend, children }: { legend: string; children: ReactNode }) {
   return (
-    <fieldset className="m-0 grid gap-5 border-0 p-0">
+    <fieldset className="m-0 flex flex-col gap-5 border-0 p-0">
       <legend className="mb-4 w-full border-b border-rule pb-2 font-semibold">{legend}</legend>
       {children}
     </fieldset>
