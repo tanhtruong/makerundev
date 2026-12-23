@@ -35,17 +35,21 @@ function amount(totals: TrainingTotals, metric: WeeklyMetric) {
   return value;
 }
 
+function previousPeriod(last: number) {
+  return last === 6 ? "Previous week" : last === 0 ? "Last Monday" : `Mon - ${WEEKDAYS[last]} last week`;
+}
+
 export function WeekOverview({ data, sport, metrics }: { data: Dashboard; sport?: Sport[]; metrics: WeeklyMetric[] }) {
   const { days, totals, previous } = data;
   const max = Math.max(0, ...days.flatMap((day) => (day.distance_m === null ? [] : [day.distance_m, day.previous_m])));
   const start = days[0]?.date;
   const last = days.findIndex((day) => day.date === data.through);
-  const comparison = last === 6 ? "Previous week" : last === 0 ? "Last Monday" : `Mon - ${WEEKDAYS[last]} last week`;
+  const comparison = previousPeriod(last);
   const columns =
     metrics.length > 4
-      ? "grid-cols-2 @min-[22rem]:grid-cols-3 @min-[49rem]:grid-cols-6"
+      ? "grid-cols-2 @min-[23rem]:grid-cols-3 @min-[49rem]:grid-cols-6"
       : metrics.length === 4
-        ? "grid-cols-2 @min-[22rem]:grid-cols-4"
+        ? "grid-cols-2 @min-[29rem]:grid-cols-4"
         : metrics.length === 3
           ? "grid-cols-2 @min-[22rem]:grid-cols-3"
           : "grid-cols-2 @min-[36rem]:grid-cols-4";
@@ -65,7 +69,7 @@ export function WeekOverview({ data, sport, metrics }: { data: Dashboard; sport?
                     <MetricTerm term={label} />
                   )}
                 </dt>
-                <dd className="my-0.5 text-lg font-semibold tracking-tight sm:text-[clamp(1.35rem,2.1vw,1.9rem)]">
+                <dd className="my-0.5 text-lg font-semibold tracking-tight @min-[28rem]:text-2xl @min-[48rem]:text-[1.875rem]">
                   {amount(totals, metric)}
                 </dd>
                 {prior !== "-" && (
@@ -112,7 +116,7 @@ export function WeekOverview({ data, sport, metrics }: { data: Dashboard; sport?
               <span
                 className={`mt-2 block ${date === data.today ? "font-bold text-primary" : "text-muted-foreground"}`}
               >
-                {WEEKDAYS[i]} <span className="hidden sm:inline">{Number(date.slice(-2))}</span>
+                {WEEKDAYS[i]} <span className="hidden @min-[30rem]:inline">{Number(date.slice(-2))}</span>
               </span>
               {value !== null && (
                 <>
@@ -122,7 +126,7 @@ export function WeekOverview({ data, sport, metrics }: { data: Dashboard; sport?
               )}
             </>
           );
-          const style = "min-w-0 pb-1 text-center text-[11px] min-[370px]:text-xs sm:text-sm";
+          const style = "min-w-0 pb-1 text-center text-[11px] @min-[21rem]:text-xs @min-[27rem]:text-sm";
           return activities ? (
             <Link
               key={date}
@@ -171,14 +175,53 @@ export function WeekOverview({ data, sport, metrics }: { data: Dashboard; sport?
   );
 }
 
-export function WeeklyProgress({ data, scope, metric }: { data: Dashboard; scope?: "all"; metric: WeeklyMetric }) {
+export function WeeklyTotal({ data, scope, metric }: { data: Dashboard; scope?: "all"; metric: WeeklyMetric }) {
+  const label = metric === "activities" && !scope ? "Runs" : WEEKLY_METRICS[metric];
+  const last = data.days.findIndex((day) => day.date === data.through);
+  const comparison = previousPeriod(last);
+  const max = Math.max(data.totals[metric] ?? 0, data.previous[metric] ?? 0);
+  return (
+    <section aria-label={label + " weekly total"}>
+      <h2 className="section-title">
+        {label === "Runs" || label === "Activities" || label === "Active days" ? label : <MetricTerm term={label} />}
+      </h2>
+      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-[1.875rem] font-semibold tracking-tight">{amount(data.totals, metric)}</span>
+        <span className="text-sm text-muted-foreground">Through {shortDate(data.through)}</span>
+      </div>
+      <div className="mt-2 h-2.5 bg-muted">
+        <div className="h-full bg-primary" style={{ width: scale(data.totals[metric] ?? 0, max) }} />
+      </div>
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-sm text-muted-foreground">
+        <span>{comparison}</span>
+        <span className="font-medium">{amount(data.previous, metric)}</span>
+      </div>
+      <div className="mt-2 h-2.5 bg-muted">
+        <div className="h-full bg-muted-foreground/75" style={{ width: scale(data.previous[metric] ?? 0, max) }} />
+      </div>
+    </section>
+  );
+}
+
+export function WeeklyProgress({
+  data,
+  scope,
+  metric,
+  multiple,
+}: {
+  data: Dashboard;
+  scope?: "all";
+  metric: WeeklyMetric;
+  multiple: boolean;
+}) {
   const max = Math.max(0, ...data.weeks.map((week) => week[metric] ?? 0));
   const label = metric === "activities" && !scope ? "Runs" : WEEKLY_METRICS[metric];
   return (
-    <section aria-label="Weekly progress" className="min-w-0">
-      <h2 className="section-title">Weekly progress</h2>
+    <section aria-label={WEEKLY_METRICS[metric] + " progress"} className="min-w-0">
+      <h2 className="section-title">{multiple ? label + " by week" : "Weekly progress"}</h2>
       <p className="mt-1 mb-3 text-sm text-muted-foreground">
-        {label} by week{UNITS[metric] ? ` (${UNITS[metric]})` : ""}
+        {multiple ? "Eight weeks" : label + " by week"}
+        {UNITS[metric] ? ` (${UNITS[metric]})` : ""}
       </p>
       <div className="grid">
         {data.weeks.map((week, i) => {

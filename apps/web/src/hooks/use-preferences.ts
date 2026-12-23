@@ -75,6 +75,8 @@ export const DisplayContext = createContext<{
   preferences: Preferences;
   change: (value: Partial<Preferences>) => void;
   saved: boolean;
+  customizing: boolean;
+  setCustomizing: (open: boolean) => void;
 } | null>(null);
 
 export function usePreferences() {

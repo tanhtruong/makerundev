@@ -5,12 +5,11 @@ import { LoadError } from "@/components/load-error";
 import { StepIcon } from "@/components/ui/step-icon";
 import { Button } from "@/components/ui/button";
 import { RecentActivities } from "@/features/dashboard/components/recent-activities";
-import { WeekOverview, WeeklyProgress } from "@/features/dashboard/components/week-overview";
-import { usePreferences } from "@/hooks/use-preferences";
+import { WeekOverview, WeeklyProgress, WeeklyTotal } from "@/features/dashboard/components/week-overview";
+import { WidgetBoard } from "@/features/dashboard/components/widget-board";
 import { useGetDashboard } from "@/lib/api/endpoints/dashboard/dashboard.gen";
 import type { Dashboard } from "@/lib/api/model/dashboard.gen";
 import type { Sport } from "@/lib/api/model/sport.gen";
-import type { Section } from "@/lib/dashboard-preferences";
 import { moveDay } from "@/lib/calendar";
 import { calendarDay } from "@/lib/format";
 
@@ -23,7 +22,7 @@ export function DashboardPage({ search }: { search: DashboardSearch }) {
   const data = query.data;
   return (
     <Page>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule pb-2 sm:mb-5 sm:pb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:mb-5">
         <h1 className="text-[clamp(1.5rem,3vw,2rem)] leading-tight font-semibold tracking-tight">Dashboard</h1>
         <div role="group" aria-label="Activities to include" className="flex items-center gap-4 text-sm sm:text-base">
           {([undefined, "all"] as const).map((scope) => (
@@ -59,73 +58,40 @@ export function DashboardPage({ search }: { search: DashboardSearch }) {
 }
 
 function DashboardSections({ data, scope, sport }: { data: Dashboard; scope?: "all"; sport?: Sport[] }) {
-  const {
-    preferences: { dashboard },
-    change,
-  } = usePreferences();
-  const visible = dashboard.order.filter((key) => !dashboard.hidden.includes(key));
-  const lead = visible[0] === "overview";
-  const rows: Section[][] = [];
-  for (const section of visible) {
-    const row = rows.at(-1);
-    if (!row || section === "recent" || row.includes("recent")) rows.push([section]);
-    else row.push(section);
-  }
-  const parts = {
-    overview: (
-      <section aria-labelledby="week-heading" className="@container min-w-0">
-        {lead ? (
-          <WeekNavigation data={data} scope={scope} />
-        ) : (
-          <h2 className="section-title" id="week-heading">
-            Weekly overview
-          </h2>
-        )}
-        <WeekOverview data={data} sport={sport} metrics={dashboard.totals} />
-      </section>
-    ),
-    progress: <WeeklyProgress data={data} scope={scope} metric={dashboard.progress} />,
-    recent: <RecentActivities data={data} sport={sport} metrics={dashboard.recent} />,
-  };
   return (
-    <>
-      {!lead && <WeekNavigation data={data} scope={scope} compact />}
-      {!visible.length && (
-        <div className="flex flex-wrap items-center gap-4 py-6">
-          <p>All dashboard sections are hidden.</p>
-          <Button
-            onClick={() => {
-              change({ dashboard: { ...dashboard, hidden: [] } });
-            }}
-          >
-            Show all sections
-          </Button>
-        </div>
-      )}
-      <div className="grid gap-y-[var(--section)]">
-        {rows.map(([first, second]) => {
-          if (!first) return null;
-          const columns =
-            first === "progress"
-              ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
-              : "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]";
-          return (
-            <div key={first} className="min-w-0 border-rule not-first:border-t not-first:pt-5">
-              {!second ? (
-                parts[first]
-              ) : (
-                <div className={`grid gap-y-[var(--section)] ${columns}`}>
-                  <div className="min-w-0 lg:pr-8 xl:pr-12">{parts[first]}</div>
-                  <div className="min-w-0 border-t border-rule pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8 xl:pl-12">
-                    {parts[second]}
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </>
+    <WidgetBoard
+      navigation={<WeekNavigation data={data} scope={scope} compact />}
+      render={(widget, dashboard, lead) => {
+        switch (widget.kind) {
+          case "overview":
+            return (
+              <section aria-labelledby="week-heading" className="@container min-w-0">
+                {lead ? (
+                  <WeekNavigation data={data} scope={scope} />
+                ) : (
+                  <h2 className="section-title" id="week-heading">
+                    Weekly overview
+                  </h2>
+                )}
+                <WeekOverview data={data} sport={sport} metrics={dashboard.totals} />
+              </section>
+            );
+          case "progress":
+            return (
+              <WeeklyProgress
+                data={data}
+                scope={scope}
+                metric={widget.metric}
+                multiple={dashboard.widgets.filter((item) => item.kind === "progress").length > 1}
+              />
+            );
+          case "total":
+            return <WeeklyTotal data={data} scope={scope} metric={widget.metric} />;
+          case "recent":
+            return <RecentActivities data={data} sport={sport} metrics={dashboard.recent} />;
+        }
+      }}
+    />
   );
 }
 
@@ -137,7 +103,7 @@ function WeekNavigation({ data, scope, compact = false }: { data: Dashboard; sco
   const next = moveDay(start, 7);
   const date = calendarDay(start);
   return (
-    <div className={`flex items-start justify-between gap-x-2 ${compact ? "mb-5 border-b pb-4" : ""}`}>
+    <div className={`flex items-start justify-between gap-x-2 ${compact ? "mb-5" : ""}`}>
       <div aria-live="polite">
         {compact ? (
           <p className="font-medium">{current ? "This week" : "Training week"}</p>
