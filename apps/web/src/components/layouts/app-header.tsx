@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 
 import { useMedia } from "@/hooks/use-preferences";
@@ -17,6 +17,7 @@ const MENU = "block rounded-md px-3 py-2.5 font-medium hover:bg-accent aria-[cur
 const ACTIVE = { includeSearch: false };
 
 export function AppHeader() {
+  const customizeButton = useRef<HTMLButtonElement>(null);
   const [customize, setCustomize] = useState(false);
   const [connections, setConnections] = useState(false);
   const path = useLocation({ select: (location) => location.pathname });
@@ -141,6 +142,7 @@ export function AppHeader() {
             <button
               type="button"
               className="flex items-center gap-2 rounded-md p-2 hover:bg-white/10 aria-expanded:bg-white/15"
+              ref={customizeButton}
               aria-expanded={customize}
               aria-controls="customize"
               onClick={() => {
@@ -187,7 +189,15 @@ export function AppHeader() {
           </div>
         </div>
       </header>
-      {customize && <Customize path={path} />}
+      {customize && (
+        <Customize
+          path={path}
+          onDone={() => {
+            setCustomize(false);
+            customizeButton.current?.focus();
+          }}
+        />
+      )}
     </>
   );
 }

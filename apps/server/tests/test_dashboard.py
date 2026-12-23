@@ -36,10 +36,20 @@ def test_dashboard_compares_the_same_local_weekdays_and_opens_complete_past_week
     assert view["totals"] == {
         "distance_m": 5200,
         "moving_s": 1300,
+        "elapsed_s": 1300,
+        "active_days": 2,
         "elevation_gain_m": None,
         "activities": 3,
     }
     assert view["previous"]["distance_m"] == 400
+    assert view["previous"]["active_days"] == 1
+    assert view["weeks"][-2]["moving_s"] == 300
+    assert view["weeks"][-2]["active_days"] == 2
+    assert view["weeks"][-2]["activities"] == 2
+    assert view["weeks"][-1]["elevation_gain_m"] is None
+    assert view["weeks"][-1]["active_days"] == 2
+    assert view["weeks"][-1]["activities"] == 3
+    assert view["weeks"][0]["active_days"] == 0
     assert [day["distance_m"] for day in view["days"]] == [2800, 0, 2400, None, None, None, None]
     assert [week["distance_m"] for week in view["weeks"]] == [0] * 6 + [1200, 5200]
 

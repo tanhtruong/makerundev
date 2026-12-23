@@ -95,7 +95,7 @@ Create a Personal API key in Garmin Connect on the web under **Settings → Pers
 | `POST /strava/connect` | Start connecting: redirects to Strava's authorisation page |
 | `GET /strava/callback` | Where Strava sends you back after authorising; redirects to the Strava page |
 | `GET /garmin` | Garmin key form, sync status and skipped activities (the React app) |
-| `GET /api/dashboard` | Weekly totals, seven days and eight weeks of distance, filtered by optional `week` and repeated `sport` |
+| `GET /api/dashboard` | Weekly totals, seven days of distance and eight weeks of totals, filtered by optional `week` and repeated `sport` |
 | `GET /api/activities?limit=50&offset=0` | Activities newest first with their summaries and TRIMP, as `{items, total}` JSON (`limit` up to 200) |
 | `POST /api/activities` | Import one or more files (multipart field `files`) and report each as `imported`, `already_imported` or `failed`, with the activity id or the reason |
 | `GET /api/activities/{id}/records` | The activity's record stream, as JSON |

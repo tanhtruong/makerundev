@@ -6,6 +6,11 @@
  */
 
 export interface DashboardWeek {
-  start: string;
   distance_m: number;
+  moving_s: number;
+  elapsed_s: number;
+  active_days: number;
+  elevation_gain_m: number | null;
+  activities: number;
+  start: string;
 }

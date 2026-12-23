@@ -2494,20 +2494,52 @@
       },
       "DashboardWeek": {
         "properties": {
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "moving_s": {
+            "type": "number",
+            "title": "Moving S"
+          },
+          "elapsed_s": {
+            "type": "number",
+            "title": "Elapsed S"
+          },
+          "active_days": {
+            "type": "integer",
+            "title": "Active Days"
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Gain M"
+          },
+          "activities": {
+            "type": "integer",
+            "title": "Activities"
+          },
           "start": {
             "type": "string",
             "format": "date",
             "title": "Start"
-          },
-          "distance_m": {
-            "type": "number",
-            "title": "Distance M"
           }
         },
         "type": "object",
         "required": [
-          "start",
-          "distance_m"
+          "distance_m",
+          "moving_s",
+          "elapsed_s",
+          "active_days",
+          "elevation_gain_m",
+          "activities",
+          "start"
         ],
         "title": "DashboardWeek"
       },
@@ -5456,6 +5488,14 @@
             "type": "number",
             "title": "Moving S"
           },
+          "elapsed_s": {
+            "type": "number",
+            "title": "Elapsed S"
+          },
+          "active_days": {
+            "type": "integer",
+            "title": "Active Days"
+          },
           "elevation_gain_m": {
             "anyOf": [
               {
@@ -5476,6 +5516,8 @@
         "required": [
           "distance_m",
           "moving_s",
+          "elapsed_s",
+          "active_days",
           "elevation_gain_m",
           "activities"
         ],

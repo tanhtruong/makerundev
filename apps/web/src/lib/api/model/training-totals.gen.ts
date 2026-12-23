@@ -8,6 +8,8 @@
 export interface TrainingTotals {
   distance_m: number;
   moving_s: number;
+  elapsed_s: number;
+  active_days: number;
   elevation_gain_m: number | null;
   activities: number;
 }
