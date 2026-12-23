@@ -240,7 +240,11 @@ The current page has a white underline. Other links brighten on hover. Import is
 
 Give inputs a visible edge, a label and a solid page background. Show invalid input with a muted fill and a description linked to the field. Keep search available beside the Filters button. Show the filter count, tuck sort and criteria into the expanded panel, and offer Clear when filters apply. Underline chosen date and sport options and expose their pressed state.
 
-Use a 2px primary focus outline with a 2px offset. Use white focus outlines in the header. On coarse pointers, give main controls and navigation a minimum height of 2.75rem and fields 1rem text. Row and button colours change over 150ms. With reduced motion, disable transitions and animation.
+Use a 2px primary focus outline with a 2px offset. Use white focus outlines in the header. On coarse pointers, give main controls and navigation a minimum height of 2.75rem and fields 1rem text. Row and button colours change over 150ms.
+
+### Motion
+
+Keep the header still as its white underline travels to the active page. Bring the incoming page up 12px into place. Keep the first render, week changes, filters and activity selections still. Use a 360ms ease-out (`cubic-bezier(0.22, 0.82, 0.26, 1)`) for navigation and dashboard layout changes. Let widgets make room during a drag and follow the same path for keyboard moves and undo. Keep the dragged widget outlined and show its destination until release. With reduced motion, disable transitions, animation and smooth scrolling while retaining the underline, outline, position label and focus feedback.
 
 ### Activity list and figures
 
