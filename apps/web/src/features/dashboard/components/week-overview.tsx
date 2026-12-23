@@ -103,11 +103,11 @@ export function WeekOverview({ data, sport, metrics }: { data: Dashboard; sport?
                 {value !== null && (
                   <>
                     <span
-                      className="w-[24%] max-w-7 rounded-t-[2px] bg-primary"
+                      className="chart-column w-[24%] max-w-7 rounded-t-[2px] bg-primary"
                       style={{ height: scale(value, max) }}
                     />
                     <span
-                      className="w-[20%] max-w-6 rounded-t-[2px] bg-muted-foreground/75"
+                      className="chart-column w-[20%] max-w-6 rounded-t-[2px] bg-muted-foreground/75"
                       style={{ height: scale(prior, max) }}
                     />
                   </>
@@ -190,14 +190,17 @@ export function WeeklyTotal({ data, scope, metric }: { data: Dashboard; scope?: 
         <span className="text-sm text-muted-foreground">Through {shortDate(data.through)}</span>
       </div>
       <div className="mt-2 h-2.5 bg-muted">
-        <div className="h-full bg-primary" style={{ width: scale(data.totals[metric] ?? 0, max) }} />
+        <div className="chart-bar h-full bg-primary" style={{ width: scale(data.totals[metric] ?? 0, max) }} />
       </div>
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-sm text-muted-foreground">
         <span>{comparison}</span>
         <span className="font-medium">{amount(data.previous, metric)}</span>
       </div>
       <div className="mt-2 h-2.5 bg-muted">
-        <div className="h-full bg-muted-foreground/75" style={{ width: scale(data.previous[metric] ?? 0, max) }} />
+        <div
+          className="chart-bar h-full bg-muted-foreground/75"
+          style={{ width: scale(data.previous[metric] ?? 0, max) }}
+        />
       </div>
     </section>
   );
@@ -234,7 +237,7 @@ export function WeeklyProgress({
               <span>{shortDate(start)}</span>
               <span className="block h-2.5 bg-muted">
                 <span
-                  className={`block h-full ${selected ? "bg-primary" : "bg-primary/75 group-hover:bg-primary"}`}
+                  className={`chart-bar block h-full ${selected ? "bg-primary" : "bg-primary/75 group-hover:bg-primary"}`}
                   style={{ width: scale(value ?? 0, max) }}
                 />
               </span>

@@ -244,7 +244,11 @@ Use a 2px primary focus outline with a 2px offset. Use white focus outlines in t
 
 ### Motion
 
-Keep the header still as its white underline travels to the active page. Bring the incoming page up 12px into place. Keep the first render, week changes, filters and activity selections still. Use a 360ms ease-out (`cubic-bezier(0.22, 0.82, 0.26, 1)`) for navigation and dashboard layout changes. Let widgets make room during a drag and follow the same path for keyboard moves and undo. Keep the dragged widget outlined and show its destination until release. With reduced motion, disable transitions, animation and smooth scrolling while retaining the underline, outline, position label and focus feedback.
+Use a 480ms ease-out (`cubic-bezier(0.22, 0.82, 0.26, 1)`) for navigation, dashboard layout changes and activity switches. Keep the header still as its white underline travels to the active page. Bring the incoming page up 12px into place. Skip page motion on first render, week changes, filters and activity selection. Let widgets make room during a drag and follow the same path for keyboard moves and undo. Keep the dragged widget outlined and show its destination until release.
+
+Keep the activity list in place as the selection tint moves between rows. Ease the incoming preview 12px into place from the direction of the selected row, or from the right in a single pane. Keep figures and controls available throughout. Bring chart lines to full strength from left to right over 760ms, preserving their shape and gaps. Grow comparable bars together from the same baseline over 680ms. Cursor movement leaves the series still.
+
+With reduced motion, show the final charts and preview immediately. Disable transitions, animation and smooth scrolling while retaining the underline, selection tint, outline, position label and focus feedback.
 
 ### Activity list and figures
 

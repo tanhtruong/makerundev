@@ -68,7 +68,7 @@ export function PreviewRows({ activity }: { activity: ActivityDetail }) {
               )}
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody key={tab}>
             {rows.map((row, index) => {
               const figures = "range" in row ? row.range?.figures : null;
               return (
@@ -83,7 +83,7 @@ export function PreviewRows({ activity }: { activity: ActivityDetail }) {
                   <TableCell>{cycling ? speed(row.speed_mps) : pace(row.pace_s_per_km)}</TableCell>
                   <TableCell className="hidden @2xl:table-cell">
                     <div
-                      className="h-1.5 rounded-r-sm bg-primary/60"
+                      className="chart-bar h-1.5 rounded-r-sm bg-primary/60"
                       style={{ width: largest > 0 ? `${(100 * (row.speed_mps ?? 0)) / largest}%` : 0 }}
                     />
                   </TableCell>

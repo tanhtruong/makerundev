@@ -136,7 +136,7 @@ export function TrendChart({
           if (!inspect && !event.currentTarget.contains(event.relatedTarget)) setChosen(null);
         }}
       >
-        <svg aria-hidden="true" width="100%" height="100%" className="text-muted-foreground">
+        <svg aria-hidden="true" width="100%" height="100%" className="chart-trace text-muted-foreground">
           {ticks.map((tick) => (
             <g key={tick.value}>
               <text y={y(tick.value) + 4} x={LEFT - 12} textAnchor="end" fill="currentColor">

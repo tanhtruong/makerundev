@@ -1,6 +1,6 @@
 import { keepPreviousData, type UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 
 import { activityStart } from "@/lib/activity-start";
 import { Page } from "@/components/layouts/page";
@@ -17,6 +17,7 @@ import {
   type ListSearch,
   withoutFilters,
 } from "@/features/activities/utils/list-search";
+import { useMotion } from "@/hooks/use-motion";
 import { useMedia, usePreferences } from "@/hooks/use-preferences";
 import { useTimeZone } from "@/hooks/use-time-zone";
 import { useListActivities } from "@/lib/api/endpoints/activities/activities.gen";
@@ -45,6 +46,25 @@ export function ActivityList({ search }: { search: ListSearch }) {
   const selected = items?.find((a) => a.id === search.activity) ?? (split ? items?.[0] : undefined);
   const table = layout === "table" && !(search.dashboard && search.activity && selected);
   const hideList = !split && selected && !table;
+  const preview = useRef<HTMLDivElement>(null);
+  const previous = useRef<HTMLElement | null>(null);
+  const motion = useMotion();
+  useLayoutEffect(() => {
+    const row = rail.current?.querySelector<HTMLElement>('a[aria-current="true"]') ?? null;
+    const last = previous.current;
+    previous.current = row;
+    if (!motion || !row || !preview.current || row === last || (split && !last?.isConnected)) return;
+    const offset = split && last ? last.offsetTop - row.offsetTop : 0;
+    const highlight = row.querySelector("[data-selection]")?.animate({ translate: [`0 ${offset}px`, "0 0"] }, motion);
+    const entrance = preview.current.animate(
+      { opacity: [0.68, 1], translate: [split ? `0 ${offset > 0 ? -12 : 12}px` : "12px 0", "0 0"] },
+      motion,
+    );
+    return () => {
+      highlight?.cancel();
+      entrance.cancel();
+    };
+  }, [selected?.id, split, motion]);
   const back = search.dashboard && (
     <Link
       to="/"
@@ -99,7 +119,7 @@ export function ActivityList({ search }: { search: ListSearch }) {
             {list}
           </aside>
           {selected && (
-            <div className="relative mx-4 my-[var(--section)] min-w-0 flex-1 sm:mx-8 xl:mx-14">
+            <div ref={preview} className="relative mx-4 my-[var(--section)] min-w-0 flex-1 sm:mx-8 xl:mx-14">
               {!split && back && <div>{back}</div>}
               {!split && (
                 <Link
@@ -174,7 +194,7 @@ function ListBody({
       {table ? (
         <ActivityTable activities={items} timeZone={timeZone.data} sort={search.sort ?? DEFAULT_SORT} />
       ) : (
-        <nav aria-label="Activity list" className="grid">
+        <nav aria-label="Activity list" className="isolate grid">
           {items.map((item) => (
             <Link
               key={item.id}
@@ -190,8 +210,15 @@ function ListBody({
               search={(previous) => ({ ...previous, activity: item.id })}
               aria-current={item.id === selected ? "true" : undefined}
               activeOptions={{ exact: true }}
-              className="group flex items-start justify-between gap-3 border-b px-3 py-[var(--row)] text-sm transition-colors hover:bg-accent aria-[current=true]:rounded-md aria-[current=true]:border-transparent aria-[current=true]:bg-selected aria-[current=true]:text-primary"
+              className="group relative flex items-start justify-between gap-3 border-b px-3 py-[var(--row)] text-sm transition-colors hover:bg-accent aria-[current=true]:rounded-md aria-[current=true]:border-transparent aria-[current=true]:text-primary aria-[current=true]:hover:bg-transparent"
             >
+              {item.id === selected && (
+                <span
+                  aria-hidden="true"
+                  data-selection
+                  className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-selected"
+                />
+              )}
               <span className="min-w-0">
                 <span className="flex items-center gap-2">
                   <span className="line-clamp-2 text-[15px] font-medium wrap-anywhere">

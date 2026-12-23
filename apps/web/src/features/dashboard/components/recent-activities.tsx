@@ -135,7 +135,7 @@ export function RecentActivities({
                   {bars && (
                     <span className="hidden h-1.5 @min-[55rem]:block">
                       <span
-                        className="block h-full bg-primary/75 group-hover:bg-primary"
+                        className="chart-bar block h-full bg-primary/75 group-hover:bg-primary"
                         style={{ width: longest ? `${(100 * item.distance_m) / longest}%` : "0%" }}
                       />
                     </span>
