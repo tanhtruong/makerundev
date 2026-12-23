@@ -136,7 +136,7 @@ export function MapSourceForm({ view }: { view: MapSourceView }) {
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="max-w-2xl">
-      <fieldset className="m-0 grid gap-5 border-0 p-0">
+      <fieldset className="m-0 flex flex-col gap-5 border-0 p-0">
         <legend className="mb-4 w-full border-b border-rule pb-2 font-semibold">Map</legend>
         {notice === "saved" && (
           <p role="status" className="border-y border-border py-4">
