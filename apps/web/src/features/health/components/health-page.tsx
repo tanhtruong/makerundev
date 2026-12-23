@@ -43,7 +43,7 @@ export function HealthPage({ range }: { range: LoadRange }) {
           <section
             aria-label="Health trends"
             aria-busy={query.isPlaceholderData}
-            className="transition-opacity duration-150 aria-busy:opacity-60"
+            className="transition-opacity aria-busy:opacity-60"
           >
             {query.data.series.length ? (
               <Charts key={query.data.dates[0]} data={query.data} />

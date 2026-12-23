@@ -1,7 +1,11 @@
-import { useMedia } from "@/hooks/use-preferences";
+import { useMemo } from "react";
 
-const transition = { duration: 480, easing: "cubic-bezier(0.22, 0.82, 0.26, 1)" };
+import { usePreferences } from "@/hooks/use-preferences";
 
 export function useMotion() {
-  return useMedia("(prefers-reduced-motion: no-preference)") ? transition : null;
+  const { motionScale } = usePreferences();
+  return useMemo(
+    () => (motionScale ? { duration: 480 * motionScale, easing: "cubic-bezier(0.22, 0.82, 0.26, 1)" } : null),
+    [motionScale],
+  );
 }

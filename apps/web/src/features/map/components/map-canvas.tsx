@@ -17,6 +17,7 @@ import { MapNote } from "@/features/map/components/map-note";
 import { prefersDark, routeColors, usePrefersDark } from "@/features/map/utils/color-scheme";
 import { escapeHtml } from "@/features/map/utils/escape-html";
 import { isRouteSource, rasterStyle, styleUrl, withRoute } from "@/features/map/utils/map-style";
+import { usePreferences } from "@/hooks/use-preferences";
 import type { MapSource } from "@/lib/api/model/map-source.gen";
 import type { RoutePoint } from "@/lib/api/model/route-point.gen";
 
@@ -57,6 +58,7 @@ export function MapCanvas({
   const shownDark = useRef<boolean | null>(null);
   const [state, setState] = useState<MapState>("loading");
   const dark = usePrefersDark();
+  const { motionScale } = usePreferences();
 
   useEffect(() => {
     const element = container.current;
@@ -71,6 +73,8 @@ export function MapCanvas({
         container: element,
         bounds,
         fitBoundsOptions: { padding: PADDING, maxZoom: MAX_ZOOM },
+        reduceMotion: motionScale === 0,
+        fadeDuration: 300 * motionScale,
         cooperativeGestures: true,
         attributionControl: false,
         dragRotate: false,
@@ -131,7 +135,7 @@ export function MapCanvas({
       map.current = null;
       created.remove();
     };
-  }, [source, points]);
+  }, [source, points, motionScale]);
 
   useEffect(() => {
     const current = map.current;

@@ -21,6 +21,7 @@
   --cell: 0.68rem;
   --row: 1.05rem;
   --section: 2rem;
+  --motion-scale: 1;
 }
 
 :root[data-scheme="dark"] {
@@ -62,6 +63,7 @@
 }
 
 @theme inline {
+  --default-transition-duration: calc(150ms * var(--motion-scale));
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -201,13 +203,13 @@
 @media (prefers-reduced-motion: no-preference) {
   .chart-trace,
   [data-slot="chart"] .recharts-surface {
-    animation: trace-series 760ms cubic-bezier(0.3, 0.46, 0.34, 1);
+    animation: trace-series calc(760ms * var(--motion-scale)) cubic-bezier(0.3, 0.46, 0.34, 1);
   }
 
   .chart-bar,
   .chart-column {
     transform-origin: left bottom;
-    animation: grow-bar var(--bar-duration, 680ms) cubic-bezier(0.22, 0.82, 0.26, 1);
+    animation: grow-bar calc(var(--bar-duration, 680ms) * var(--motion-scale)) cubic-bezier(0.22, 0.82, 0.26, 1);
   }
 
   .chart-column {
@@ -215,12 +217,14 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion-off] {
+  &,
   *,
   *::before,
   *::after {
-    transition-duration: 0s !important;
-    animation-duration: 0s !important;
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
   }
 }
 

@@ -118,7 +118,7 @@ export function ActivityPreview({
       ) : (
         <div
           role="status"
-          className="my-8 h-72 rounded-md bg-muted motion-safe:transition-opacity motion-safe:delay-100 motion-safe:duration-200 motion-safe:starting:opacity-0"
+          className="my-8 h-72 rounded-md bg-muted motion-safe:transition-opacity motion-safe:delay-100 motion-safe:duration-[calc(200ms*var(--motion-scale))] motion-safe:starting:opacity-0"
         >
           <span className="sr-only">Loading activity</span>
         </div>

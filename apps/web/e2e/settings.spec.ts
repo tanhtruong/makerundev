@@ -42,7 +42,12 @@ test("saving settings shows the API's field errors, then recomputes TRIMP and ke
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByLabel("Zone 2 starts at")).toHaveAccessibleDescription("134 bpm");
 
+  const speed = page.getByRole("group", { name: "Transition speed" });
+  const off = speed.getByRole("radio", { name: "Off" });
+  await expect(speed.getByRole("radio", { name: "Normal" })).toBeChecked();
+  await off.check();
   await page.reload();
+  await expect(off).toBeChecked();
   await expect(page.getByLabel("Max heart rate")).toHaveValue("190");
   await expect(page.getByLabel("Zone model")).toHaveValue("hr_reserve_percent");
   await expect(page.getByLabel("Zone 4 starts at")).toHaveValue("80");
