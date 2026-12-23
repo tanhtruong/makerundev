@@ -35,6 +35,7 @@ from makerundev_server.selection import ActivityRange, ActivitySelection, select
 from makerundev_server.settings import ZONE_COUNT, AthleteSettings
 from makerundev_server.store import Store
 from makerundev_server.strava import ACTIVITY_URL
+from makerundev_server.studio import StudioRun, studio_run
 from makerundev_server.trends import ActivityTrend, TrendFigure, trend
 
 DEFAULT_PAGE_LIMIT = 50
@@ -310,6 +311,21 @@ def router(store: Store) -> APIRouter:
         row = activity_or_404(store, activity_id)
         activity = store.facts.read(row)
         return _detail(row, activity, store.athlete_settings(), axis)
+
+    @api.get("/activities/{activity_id}/studio", tags=["activities"], responses=not_found)
+    def get_studio_run(
+        activity_id: int,
+        connect_distance_m: Annotated[
+            float | None, Query(gt=0, le=10_000_000, allow_inf_nan=False)
+        ] = None,
+    ) -> StudioRun:
+        row = activity_or_404(store, activity_id)
+        if not Sport(row.sport).is_running:
+            raise HTTPException(status_code=404, detail="run not found")
+        distance = store.garmin.listed_distance(row.garmin_id)
+        return studio_run(
+            row, store.facts.read(row), distance if distance is not None else connect_distance_m
+        )
 
     @api.put(
         "/activities/{activity_id}/exclusion",

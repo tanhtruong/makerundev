@@ -8,6 +8,7 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ### Added
 
+- Search synced or imported runs in **Studio**, or choose **Create post** on a run. Edit and download a four-slide carousel, an animated reel with a cover, or both, with a caption. Studio uses your existing Garmin connection. `GET /api/activities/{activity_id}/studio` returns the figures for these posts and accepts an optional `connect_distance_m` for comparison when the synced total is missing.
 - Choose **Off**, **Slow**, **Normal** or **Fast** under **Settings → Transition speed**. Watch two sample widgets swap places and choose **Replay** to compare speeds without leaving Settings. This browser saves your choice immediately. With **Off** or device reduced motion, the preview swaps instantly and the app skips animations.
 - Follow the active page with a moving underline and preview the layout as you drag a widget. Widgets also move into place when you use the arrows, resize or undo. Press Escape to cancel a drag.
 - Switching activities moves the highlight to your selection as the new preview appears. Chart lines brighten from left to right and bars grow together. The app shows the final view immediately when your device requests reduced motion.

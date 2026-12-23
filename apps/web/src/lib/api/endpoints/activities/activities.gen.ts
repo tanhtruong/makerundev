@@ -38,6 +38,8 @@ import type { GetActivitySelectionParams } from "../../model/get-activity-select
 
 import type { GetActivityTrendParams } from "../../model/get-activity-trend-params.gen";
 
+import type { GetStudioRunParams } from "../../model/get-studio-run-params.gen";
+
 import type { HTTPValidationError } from "../../model/httpvalidation-error.gen";
 
 import type { ImportReport } from "../../model/import-report.gen";
@@ -47,6 +49,8 @@ import type { ListActivitiesParams } from "../../model/list-activities-params.ge
 import type { ListActivityRecords200Item } from "../../model/list-activity-records200-item.gen";
 
 import type { Problem } from "../../model/problem.gen";
+
+import type { StudioRun } from "../../model/studio-run.gen";
 
 import { apiFetch } from "../../../api-client";
 
@@ -547,6 +551,148 @@ export function useGetActivity<TData = Awaited<ReturnType<typeof getActivity>>, 
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetActivityQueryOptions(activityId, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetStudioRunUrl = (activityId: number, params?: GetStudioRunParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/activities/${activityId}/studio?${stringifiedParams}`
+    : `/api/activities/${activityId}/studio`;
+};
+
+/**
+ * @summary Get Studio Run
+ */
+export const getStudioRun = async (
+  activityId: number,
+  params?: GetStudioRunParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<StudioRun> => {
+  return apiFetch<StudioRun>(getGetStudioRunUrl(activityId, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStudioRunQueryKey = (activityId: number, params?: GetStudioRunParams) => {
+  return [`/api/activities/${activityId}/studio`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetStudioRunQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStudioRun>>,
+  TError = Problem | HTTPValidationError,
+>(
+  activityId: number,
+  params?: GetStudioRunParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudioRun>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStudioRunQueryKey(activityId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStudioRun>>> = ({ signal }) =>
+    getStudioRun(activityId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: activityId !== null && activityId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getStudioRun>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetStudioRunQueryResult = NonNullable<Awaited<ReturnType<typeof getStudioRun>>>;
+export type GetStudioRunQueryError = Problem | HTTPValidationError;
+
+/** @summary Get Studio Run */
+export function useGetStudioRun<
+  TData = Awaited<ReturnType<typeof getStudioRun>>,
+  TError = Problem | HTTPValidationError,
+>(
+  activityId: number,
+  params: undefined | GetStudioRunParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudioRun>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudioRun>>,
+          TError,
+          Awaited<ReturnType<typeof getStudioRun>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Studio Run */
+export function useGetStudioRun<
+  TData = Awaited<ReturnType<typeof getStudioRun>>,
+  TError = Problem | HTTPValidationError,
+>(
+  activityId: number,
+  params?: GetStudioRunParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudioRun>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudioRun>>,
+          TError,
+          Awaited<ReturnType<typeof getStudioRun>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Studio Run */
+export function useGetStudioRun<
+  TData = Awaited<ReturnType<typeof getStudioRun>>,
+  TError = Problem | HTTPValidationError,
+>(
+  activityId: number,
+  params?: GetStudioRunParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudioRun>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get Studio Run */
+export function useGetStudioRun<
+  TData = Awaited<ReturnType<typeof getStudioRun>>,
+  TError = Problem | HTTPValidationError,
+>(
+  activityId: number,
+  params?: GetStudioRunParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudioRun>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetStudioRunQueryOptions(activityId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

@@ -6,11 +6,12 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from makerundev_server import garmin
-from makerundev_server.db import GarminConnectionRow
+from makerundev_server.db import ActivityRow, GarminConnectionRow
 from makerundev_server.facts import replace_file
 from makerundev_server.sync_state import CONNECTION_ID, Disconnected
 
@@ -27,6 +28,29 @@ class GarminStore:
         replace_file(
             self.entries / f"{garmin_id}.json.gz", lambda temporary: temporary.write_bytes(data)
         )
+
+    def listed_distance(self, garmin_id: str | None) -> float | None:
+        if not garmin_id or not garmin_id.isdigit():
+            return None
+        try:
+            with gzip.open(self.entries / f"{garmin_id}.json.gz", "rt") as source:
+                entry = json.load(source)
+        except (OSError, EOFError, ValueError):
+            return None
+        if not isinstance(entry, dict) or entry.get("isParent"):
+            return None
+        distance = entry.get("distance")
+        if (
+            isinstance(distance, bool)
+            or not isinstance(distance, (int, float))
+            or not 0 < distance <= 10_000_000
+        ):
+            return None
+        with Session(self.engine) as session:
+            legs = session.scalars(
+                select(ActivityRow.id).where(ActivityRow.garmin_id == garmin_id).limit(2)
+            ).all()
+        return float(distance) if len(legs) == 1 else None
 
     def name_listed(self, start: dt.datetime, name: Callable[[Session], object]) -> None:
         with self.writing, Session(self.engine) as session:

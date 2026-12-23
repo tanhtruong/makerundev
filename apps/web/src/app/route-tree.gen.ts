@@ -15,6 +15,7 @@ import { Route as HealthRouteImport } from './routes/health'
 import { Route as LoadRouteImport } from './routes/load'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StravaRouteImport } from './routes/strava'
+import { Route as StudioRouteImport } from './routes/studio'
 import { Route as TrendsRouteImport } from './routes/trends'
 import { Route as ActivitiesIndexRouteImport } from './routes/activities.index'
 import { Route as ActivitiesActivityIdRouteImport } from './routes/activities.$activityId'
@@ -49,6 +50,11 @@ const StravaRoute = StravaRouteImport.update({
   path: '/strava',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudioRoute = StudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrendsRoute = TrendsRouteImport.update({
   id: '/trends',
   path: '/trends',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/load': typeof LoadRoute
   '/settings': typeof SettingsRoute
   '/strava': typeof StravaRoute
+  '/studio': typeof StudioRoute
   '/trends': typeof TrendsRoute
   '/activities/$activityId': typeof ActivitiesActivityIdRoute
   '/activities/': typeof ActivitiesIndexRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/load': typeof LoadRoute
   '/settings': typeof SettingsRoute
   '/strava': typeof StravaRoute
+  '/studio': typeof StudioRoute
   '/trends': typeof TrendsRoute
   '/activities/$activityId': typeof ActivitiesActivityIdRoute
   '/activities': typeof ActivitiesIndexRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/load': typeof LoadRoute
   '/settings': typeof SettingsRoute
   '/strava': typeof StravaRoute
+  '/studio': typeof StudioRoute
   '/trends': typeof TrendsRoute
   '/activities/$activityId': typeof ActivitiesActivityIdRoute
   '/activities/': typeof ActivitiesIndexRoute
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/load'
     | '/settings'
     | '/strava'
+    | '/studio'
     | '/trends'
     | '/activities/$activityId'
     | '/activities/'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/load'
     | '/settings'
     | '/strava'
+    | '/studio'
     | '/trends'
     | '/activities/$activityId'
     | '/activities'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/load'
     | '/settings'
     | '/strava'
+    | '/studio'
     | '/trends'
     | '/activities/$activityId'
     | '/activities/'
@@ -142,6 +154,7 @@ export interface RootRouteChildren {
   LoadRoute: typeof LoadRoute
   SettingsRoute: typeof SettingsRoute
   StravaRoute: typeof StravaRoute
+  StudioRoute: typeof StudioRoute
   TrendsRoute: typeof TrendsRoute
   ActivitiesActivityIdRoute: typeof ActivitiesActivityIdRoute
   ActivitiesIndexRoute: typeof ActivitiesIndexRoute
@@ -191,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StravaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/studio': {
+      id: '/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof StudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trends': {
       id: '/trends'
       path: '/trends'
@@ -222,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoadRoute: LoadRoute,
   SettingsRoute: SettingsRoute,
   StravaRoute: StravaRoute,
+  StudioRoute: StudioRoute,
   TrendsRoute: TrendsRoute,
   ActivitiesActivityIdRoute: ActivitiesActivityIdRoute,
   ActivitiesIndexRoute: ActivitiesIndexRoute,
