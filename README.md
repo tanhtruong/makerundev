@@ -314,6 +314,7 @@ Bug reports, file-format edge cases, metric ideas and code are all welcome. The 
 - [Architecture decisions](docs/adr) - why things are the way they are
 - [Server README](apps/server/README.md) - configuration, data, routes and migrations
 - [The web app](docs/frontend.md) - the React app, its commands and structure
+- [Publishing makerun.dev](deploy/landing/README.md) - automatic updates, verification and rollback
 - [The map](docs/map.md) - tile sources, what a provider sees, and the addresses the server accepts
 - [Changelog](CHANGELOG.md) - what changed in each release
 

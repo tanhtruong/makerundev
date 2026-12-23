@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for changes to makerun.dev every minute
+
+[Timer]
+OnBootSec=15s
+OnUnitInactiveSec=1min
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
