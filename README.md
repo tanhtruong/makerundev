@@ -160,7 +160,7 @@ In **Activities**, search by name or open **Filters** to sort and filter by date
 
 In Activities, open **Customize** to move the log to either side, use **Focus** for one pane at a time or choose **Table** for sortable columns. On a phone the log and preview always open separately. Choose the preview metrics, theme, accent and spacing here too. This browser remembers your choices.
 
-In **Settings → Transition speed**, choose **Slow**, **Normal** or **Fast** for page changes, activity previews, charts and dashboard moves. Choose **Off** to stop animations. This browser saves the choice immediately. If your device requests reduced motion, animations stay off regardless of the speed you choose.
+In **Settings → Transition speed**, choose **Slow**, **Normal** or **Fast** for page changes, activity previews, charts and dashboard moves. Two sample widgets swap places at the selected speed. Use **Replay** to see the move again. This browser saves your choice immediately. With **Off** or device reduced motion, the widgets swap instantly and animations stay off throughout the app.
 
 On **Trends**, tap the chart to inspect the nearest reading. Use the arrows to step through activities, including points that overlap. Tap the name to open the full activity. **Back to trends** restores your figure and filters.
 

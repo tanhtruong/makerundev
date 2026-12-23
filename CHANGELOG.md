@@ -8,7 +8,7 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ### Added
 
-- Choose **Off**, **Slow**, **Normal** or **Fast** under **Settings → Transition speed**. Your choice takes effect immediately and stays in this browser. Normal keeps the current timing. Off and your device’s reduced motion setting both turn off animations.
+- Choose **Off**, **Slow**, **Normal** or **Fast** under **Settings → Transition speed**. Watch two sample widgets swap places and choose **Replay** to compare speeds without leaving Settings. This browser saves your choice immediately. With **Off** or device reduced motion, the preview swaps instantly and the app skips animations.
 - Follow the active page with a moving underline and preview the layout as you drag a widget. Widgets also move into place when you use the arrows, resize or undo. Press Escape to cancel a drag.
 - Switching activities moves the highlight to your selection as the new preview appears. Chart lines brighten from left to right and bars grow together. The app shows the final view immediately when your device requests reduced motion.
 - Watch the route light up on the new project page, replay it, explore a simulated interval run and compare its splits, laps and best efforts. Scroll through the training preview to follow the same date across both charts. The page respects reduced motion and includes setup instructions for uv and Docker. The self-hosted app still opens on the dashboard.
