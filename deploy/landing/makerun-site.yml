@@ -1,0 +1,19 @@
+http:
+  routers:
+    makerun-site-http:
+      rule: Host(`makerun.dev`) || Host(`www.makerun.dev`)
+      service: makerun-site
+      middlewares: [redirect-to-https]
+      entryPoints: [web]
+    makerun-site-https:
+      rule: Host(`makerun.dev`) || Host(`www.makerun.dev`)
+      service: makerun-site
+      entryPoints: [websecure]
+      tls:
+        certResolver: letsencrypt
+  services:
+    makerun-site:
+      loadBalancer:
+        servers:
+          - url: http://makerun-landing:8080
+        passHostHeader: true

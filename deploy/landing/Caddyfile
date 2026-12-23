@@ -1,0 +1,22 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	@www host www.makerun.dev
+	redir @www https://makerun.dev{uri} 308
+
+	root * /srv/current
+	encode zstd gzip
+	file_server
+
+	header {
+		Cache-Control "no-cache"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+}

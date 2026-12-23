@@ -1,0 +1,18 @@
+name: makerun-landing
+services:
+  makerun-landing:
+    image: caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    container_name: makerun-landing
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - /var/lib/makerun-landing/public:/srv:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - dokploy-network
+networks:
+  dokploy-network:
+    external: true
