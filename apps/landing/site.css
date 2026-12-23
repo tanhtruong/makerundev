@@ -35,7 +35,10 @@ svg:not([fill]) { stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .skip:focus { top: 1rem; }
 
 header {
-  background: #100939 url(assets/track.webp) 0 center / cover no-repeat;
+  --terrain: url(assets/route.webp);
+  --night: #0e063a;
+  background: var(--night) center / cover no-repeat;
+  background-image: linear-gradient(90deg, #0e063a88 34%, transparent 43%), var(--terrain);
   color: white;
 }
 nav, nav a, .actions, .actions a, footer .wrap, .text-link, .preview span, .toolbar, .choices, #copy {
@@ -222,12 +225,11 @@ footer { background: var(--navy); color: white; }
 footer .wrap { padding-block: 1.8rem; gap: 2rem; flex-wrap: wrap; }
 footer .brand { margin-right: auto; font-size: 1.4rem; }
 
-@media (min-width: 1680px) {
-  header { background-position: center 70%; }
-}
 @media (min-width: 2000px) {
-  header { background-size: 2000px auto; background-color: #0c0738; }
-  .pitch { padding-bottom: 7rem; }
+  header {
+    background-image: linear-gradient(90deg, var(--night), #0e063a88 37%, transparent 43% 88%, var(--night)), var(--terrain);
+    background-size: 2000px auto;
+  }
 }
 @media (max-width: 1160px) {
   nav { gap: 1.35rem; }
@@ -241,17 +243,17 @@ footer .brand { margin-right: auto; font-size: 1.4rem; }
   .toolbar { gap: .5rem; }
   .columns { gap: 5%; }
 }
-@media (761px <= width <= 990px) {
-  header {
-    background-image: linear-gradient(90deg, #0d0639 0%, #0d0639cc 26%, transparent 58%), url(assets/track.webp);
-    background-position: 43% center;
-  }
-  .pitch { padding-bottom: 6rem; }
-  .actions { margin-top: 1.15rem; }
-}
 @media (max-width: 990px) {
+  header {
+    --map-width: 106vw;
+    background-image: linear-gradient(var(--night), transparent 24%), var(--terrain);
+    background-size: var(--map-width) calc(var(--map-width) / 3);
+    background-position: left bottom;
+  }
   nav a:not(.brand, .repo) { display: none; }
+  .pitch { padding-bottom: 6rem; }
   .pitch p { max-width: 16em; }
+  .actions { margin-top: 1.15rem; }
   .summary { flex-direction: column; align-items: stretch; gap: 1.1rem; }
   .title { flex-direction: row; align-items: center; gap: .85rem; }
   dl { width: 100%; }
@@ -259,10 +261,10 @@ footer .brand { margin-right: auto; font-size: 1.4rem; }
   .time i { width: 15vw; }
 }
 @media (max-width: 760px) {
-  header { background: #0c0432 url(assets/track-mobile.webp) center bottom / 100% auto no-repeat; }
+  header { --map-width: 175vw; background-position: 84% bottom; }
   nav { min-height: 4.25rem; }
   .repo { font-size: .9375rem; min-height: 40px; padding-inline: .8em; }
-  .pitch { padding-block: 1.5rem 67vw; text-align: center; }
+  .pitch { padding-block: 1.5rem 56vw; text-align: center; }
   h1 { font-size: clamp(3.5rem, 14.8vw, 5.25rem); }
   .pitch p { margin: 1rem auto 0; max-width: 19em; }
   .actions { margin-top: 1.35rem; justify-content: center; font-size: clamp(.9rem, 3.9vw, 1rem); }
