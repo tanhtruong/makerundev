@@ -38,3 +38,30 @@ test("visitors can explore the sample workout and training load but cannot impor
   await expect(page.getByRole("link", { name: "Import files" })).toHaveCount(0);
   await expect(page.getByLabel("Import activities")).toHaveCount(0);
 });
+
+test("clearing an empty demo search loads the workouts without offering account connections", async ({ page }) => {
+  await page.goto("/activities?q=absent");
+  const clear = page.getByRole("link", { name: "Clear the filters" });
+  await expect(clear).toBeVisible();
+
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    (url) => url.pathname === "/api/activities" && !url.searchParams.has("q"),
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+  );
+  try {
+    await clear.click();
+    await expect(clear).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^(Strava|Garmin Connect)$/ })).toHaveCount(0);
+    await expect(page.getByRole("complementary").getByLabel("Loading activities")).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("heading", { name: "6 x 800 m" })).toBeVisible();
+});

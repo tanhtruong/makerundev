@@ -1,4 +1,4 @@
-import { keepPreviousData, type UseQueryResult } from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 
@@ -33,7 +33,10 @@ export function ActivityList({ search }: { search: ListSearch }) {
   }, [search.page]);
   const params = apiParams(search, timeZone.data ?? "UTC", activityNow());
   const query = useListActivities(params, {
-    query: { placeholderData: keepPreviousData, enabled: !search.period || timeZone.isSuccess },
+    query: {
+      placeholderData: (previous) => (previous?.total ? previous : undefined),
+      enabled: !search.period || timeZone.isSuccess,
+    },
   });
   const total = query.data?.total ?? 0;
   const empty = query.isSuccess && total === 0 && !isFiltered(search);
@@ -177,7 +180,8 @@ function ListBody({
   const { items, total } = query.data;
   const page = search.page ?? 1;
   if (total === 0) {
-    return isFiltered(search) ? <NoMatches search={search} /> : <EmptyState />;
+    if (isFiltered(search)) return <NoMatches search={search} />;
+    return isDemo ? <p>No sample activities are available.</p> : <EmptyState />;
   }
   if (items.length === 0) {
     return (
