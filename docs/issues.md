@@ -47,6 +47,12 @@ The board's built-in workflows auto-add items and sub-issues, set In review when
 
 Set fields by name: `gh project item-edit 7 --owner tanhtruong --url <issue url> --field Status --value Ready`. Each call spends several GraphQL requests, and a few dozen in quick succession trip GitHub's secondary rate limit ("API rate limit already exceeded" while `gh api rate_limit` still shows quota). It clears after a few minutes; for bulk edits, one `updateProjectV2ItemFieldValue` mutation per item is cheaper.
 
+## Looking after a first contribution
+
+Leave a small selection of unclaimed `good first issue` tasks in Ready across documentation and code. Check for an existing claim or open pull request before taking a task. When someone volunteers, acknowledge the claim and move the card to In progress. For a first pull request, point to the smallest change that would get it merged and help with setup or screenshots if needed.
+
+If a contributor goes quiet, ask on the issue before reopening it to others. If the work needs to move to a different pull request, explain why on the original, link the replacement and credit any work you carry forward.
+
 ## Dependencies
 
 When an issue cannot start until another merges, record it as GitHub's blocked-by relation, say so in the first line of its body, and keep it in Backlog until the blocker closes:

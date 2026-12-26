@@ -1,36 +1,50 @@
 # Contributing to makerundev
 
-Thanks for helping. Bug reports, file-format edge cases, metric ideas and code are all welcome.
+Bug reports, file-format edge cases, metric ideas and code are all welcome.
 
-## Set up
+## Pick a first contribution
 
-Contributions come in through forks: only maintainers can push branches to this repository. Fork makerundev on GitHub, then:
+Browse [unclaimed good first issues](https://github.com/tanhtruong/makerundev/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22good%20first%20issue%22) for small, specified tasks or [help wanted](https://github.com/tanhtruong/makerundev/labels/help%20wanted) for work that needs more judgement. The [roadmap board](https://github.com/users/tanhtruong/projects/7) groups **Ready** work by release. The maintainer handles issues labelled [roadmap](https://github.com/tanhtruong/makerundev/labels/roadmap) and welcomes comments on them.
+
+Check the issue for an existing claim or pull request. Leave a comment describing what you'll take on so others know it's covered. For a new idea, [open an issue](https://github.com/tanhtruong/makerundev/issues/new/choose) or [start a discussion](https://github.com/tanhtruong/makerundev/discussions) first.
+
+## Fix a guide in your browser
+
+For a prose-only change to a guide or README, open the file on GitHub, choose **Edit**, and let GitHub create a fork if needed. Preview the Markdown and follow the links you changed. Check any command you added against a synthetic file. Commit to a new branch in your fork and open a pull request against `tanhtruong/makerundev:main`.
+
+Link the issue and say what you verified. For example, “Closes #123. I previewed the guide and followed the download link.” CI runs the full checks for you. No local development setup, app screenshots or release note are needed for prose alone.
+
+A glossary definition also appears in the app. For a change to the meaning of a metric, see [Changing a metric](#changing-a-metric).
+
+## Work on code locally
+
+[Fork makerundev](https://github.com/tanhtruong/makerundev/fork) and replace `YOUR-USERNAME` with your GitHub login. You'll need [uv](https://docs.astral.sh/uv/) and Make.
 
 ```bash
-git clone https://github.com/<your-username>/makerundev.git
+git clone https://github.com/YOUR-USERNAME/makerundev.git
 cd makerundev
 git remote add upstream https://github.com/tanhtruong/makerundev.git
-uv sync
+git switch -c fix/tcx-lap-times
+uv sync --locked
 make check
 ```
 
-`make check` runs ruff, mypy (strict) and the test suite. CI runs the same command.
+`make check` runs ruff, mypy (strict) and the Python suite. For the React app, [set up Node and pnpm](docs/frontend.md) and run `make sync-web` and `make build-web`.
 
-Work on the React app in `apps/web` also needs Node and pnpm; [docs/frontend.md](docs/frontend.md) covers setup, `make check-web` and how the app is laid out.
+For a UI change, use generated runs to keep your own routes private. After building the web app, choose an empty directory and use the same path for both commands.
 
-## Finding something to work on
+```bash
+make demo DATA_DIR=./data/demo-review
+MAKERUNDEV_DATA_DIR=./data/demo-review make serve
+```
 
-- [`good first issue`](https://github.com/tanhtruong/makerundev/labels/good%20first%20issue) issues are small and fully specified.
-- [`help wanted`](https://github.com/tanhtruong/makerundev/labels/help%20wanted) issues are larger and need some judgement.
-- [`roadmap`](https://github.com/tanhtruong/makerundev/labels/roadmap) issues are planned by the maintainer and are not open for pull requests yet. Comments on them are welcome.
-
-The **Ready** column of the [roadmap board](https://github.com/users/tanhtruong/projects/7) lists issues that are scoped and unblocked, grouped by the release they are planned for.
-
-Comment on an issue before you start, so two people don't build the same thing. For anything without an issue, open one or start a Discussion first.
+Open [the local app](http://127.0.0.1:8000). If setup fails, open a draft pull request with the command and the relevant error, leaving out keys, paths to personal files and activity data. A maintainer can help reproduce it.
 
 ## Reporting a parsing bug
 
-The most useful report includes the file that fails. Activity files contain GPS tracks, so run `makerundev anonymize FILE OUTPUT` on the FIT, GPX or TCX file and attach the output: every position moves far away and the rest of the file stays byte for byte. The command lists what it could not check, such as unknown messages and developer fields in a FIT file; if you would rather not share those, describe the device, firmware and export path instead so we can reproduce it with a generated file.
+Start with the device, firmware, export path, what went wrong and what you expected. Those details can be enough to reproduce the problem with a generated recording.
+
+If you choose to attach a FIT, GPX or TCX file, run `uvx makerundev anonymize FILE OUTPUT` first. It shifts recognised GPS positions but preserves the rest of the file, including times, heart rate and possible identifiers. Read the warnings and inspect the output before sharing. Leave the file out if you are unsure.
 
 ## Changing a metric
 
@@ -49,25 +63,17 @@ Naming follows three rules:
 
 ## Pull requests
 
-1. Start a branch in your fork from the latest `main`:
+For code changes, run `make check` and, for web or OpenAPI changes, `make check-web`. Push to your fork and open a pull request against `main` here. Leave **Allow edits by maintainers** ticked if you'd like help with small fixes on your branch.
 
-   ```bash
-   git fetch upstream
-   git switch -c fix/tcx-lap-times upstream/main
-   ```
+We aim to give a first review within a week. CI must pass and review threads must be resolved before merging. Pull requests are squash-merged, so the pull request title becomes the commit message on `main`.
 
-2. Run `make check`, push the branch to your fork, and open a pull request against `main` here.
-3. Leave **Allow edits by maintainers** ticked, so we can update your branch or push small fixes.
-4. We aim to give a first review within a week.
-5. CI must pass and review threads must be resolved before merging. Pull requests are squash-merged, so the pull request title becomes the commit message on `main`.
-
-Guidelines:
+### Review checklist
 
 - One concern per pull request.
 - Pull request titles and commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat(metrics): add grade-adjusted pace`.
 - UI changes include before and after screenshots, taken from `make demo` data so they never show your own runs and can be taken again.
 - A change a user, a CLI caller, a library caller or a JSON API client can see adds its entry under `[Unreleased]` in `CHANGELOG.md` in the same pull request, and corrects the entries it makes false. A breaking change starts with `**Breaking:**` and says what to do instead.
-- The decisions in `docs/adr/` are settled; pull requests that go against one will be closed. To propose revisiting one, start a Discussion that says what has changed since it was made.
+- Check the [architecture decisions](docs/adr) before proposing a different approach. Start a Discussion about what has changed since the original decision before implementing it.
 - New decisions that are hard to reverse get an ADR in `docs/adr/`.
 
 By contributing you agree that your contributions are licensed under the Apache License 2.0.
