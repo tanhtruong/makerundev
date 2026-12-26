@@ -2,6 +2,8 @@
 
 Merge the static site under `apps/landing/` into `main`. The Hetzner host checks GitHub about once a minute and publishes the latest version of that directory. A merge elsewhere in the repository leaves the site alone. No tag or package release is required.
 
+The [read-only demo](../demo/README.md) runs separately. The landing page links to it, and the static site publisher leaves its container and route alone.
+
 The [timer](makerun-landing.timer) starts an [unprivileged service](makerun-landing.service). It fetches the public branch without credentials. The [publisher](../../scripts/deploy_landing.py) reads Git objects directly and never runs code from a checkout. Only regular files in the landing page directory are eligible. It skips dotfiles, hidden directories and JSON files, including image prompts.
 
 Before publishing, it checks that `index.html` has content and that its local `src` and `href` targets exist. A failed fetch or check keeps the live page in place. The next run retries. The [deployment test](../../scripts/tests/test_deploy_landing.py) exercises this with a temporary Git repository.

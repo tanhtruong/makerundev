@@ -406,6 +406,10 @@ version = "0.0.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
+demo = [
+    { name = "fit-tool" },
+    { name = "makerundev-server" },
+]
 dev = [
     { name = "fit-tool" },
     { name = "httpx2" },
@@ -420,6 +424,10 @@ dev = [
 [package.metadata]
 
 [package.metadata.requires-dev]
+demo = [
+    { name = "fit-tool", specifier = ">=0.10.0" },
+    { name = "makerundev-server", editable = "apps/server" },
+]
 dev = [
     { name = "fit-tool", specifier = ">=0.10.0" },
     { name = "httpx2", specifier = ">=2.16" },

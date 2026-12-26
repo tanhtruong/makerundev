@@ -1,6 +1,6 @@
 # Run the read-only demo
 
-The demo opens the real dashboard on a simulated runner’s training week. Follow **6 x 800 m** from Recent runs to its full charts, choose **Create post** to try Studio, or search Activities for **Half marathon race**. Training load and Trends cover more than a year. Relative dates use 18 October 2026 in Copenhagen so the latest week and the “This month” filter stay in step.
+[Open the read-only demo](https://demo.makerun.dev/) to explore a simulated runner’s training week. Follow **6 x 800 m** from Recent runs to its full charts, choose **Create post** to try Studio, or search Activities for **Half marathon race**. Training load and Trends cover more than a year. Relative dates use 18 October 2026 in Copenhagen so the latest week and the “This month” filter stay in step.
 
 ## Start from a checkout
 
@@ -19,7 +19,7 @@ The demo creates its own temporary directory each time it starts, ignores the no
 
 ## Host it separately
 
-Keep [the project site](../deploy/landing/README.md) static. Run the demo as an unprivileged user on a separate origin such as `demo.makerun.dev`. Give the service a built checkout, writable temporary space and no access to a private instance, data directory or sync credentials. Use the same entry point as the Make target from the checkout root.
+Keep [the project site](../deploy/landing/README.md) static. The [deployment guide](../deploy/demo/README.md) covers the container on `demo.makerun.dev`. To host the demo from source instead, use an unprivileged user on a separate origin. Give the service a built checkout, writable temporary space and no access to a private instance, data directory or sync credentials. Use the same entry point as the Make target from the checkout root.
 
 ```sh
 .venv/bin/uvicorn public_demo:create --app-dir scripts --factory --host 127.0.0.1 --port 8010
