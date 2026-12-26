@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from makerundev import Sport, format, metrics
 from makerundev.model import Activity, LapIntensity, SourceFormat
-from pydantic import BaseModel
+from pydantic import BaseModel, computed_field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -46,6 +46,14 @@ class StudioTotals(BaseModel):
 
 class StudioRecap(StudioTotals):
     series: list[StudioTotals]
+
+    @computed_field
+    def peak(self) -> StudioTotals:
+        return StudioTotals(
+            activities=max(slot.activities for slot in self.series),
+            distance_m=max(slot.distance_m for slot in self.series),
+            moving_s=max(slot.moving_s for slot in self.series),
+        )
 
     @classmethod
     def period(cls, count: int) -> "StudioRecap":

@@ -11,4 +11,5 @@ export interface StudioRecap {
   distance_m: number;
   moving_s: number;
   series: StudioTotals[];
+  readonly peak: StudioTotals;
 }

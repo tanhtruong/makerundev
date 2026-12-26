@@ -22,7 +22,7 @@ Every route under `/api` follows these rules, so that the React app's client can
 
 The Studio story also returns stored running totals as `activities`, `distance_m` and `moving_s`. The athlete’s timezone, or UTC before settings are saved, determines each start date.
 
-- `month` and `year` cover the selected run’s whole calendar month and year, including later runs. Their `series` contain daily and monthly totals respectively, earliest first, including zeros for slots without logged runs.
+- `month` and `year` cover the selected run’s whole calendar month and year, including later runs. Their `series` contain daily and monthly totals respectively, earliest first, including zeros for slots without logged runs. Each recap’s `peak` gives the highest run count, distance and moving time in its series. These can come from different days or months.
 - `block` covers the 28 local dates ending on the selected run’s date. `previous_block` covers the preceding 28 dates and is null when that period contains no runs. These and the calendar totals include trail and treadmill runs.
 - `personal_best` contains `distance_m`, `elapsed_s` and the earlier best `previous_s` for the longest standard distance where the displayed elapsed time improved. It is null without a previous time to beat or a displayed improvement. Only runs and trail runs that count towards performance qualify, and only earlier starts provide the comparison.
 

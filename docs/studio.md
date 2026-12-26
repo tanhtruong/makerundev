@@ -1,6 +1,6 @@
 # Make a post from a run
 
-Open **Studio** to search your runs, or choose **Create post** on a run's full activity page. Studio uses the same [Garmin connection](../README.md#sync-from-garmin-connect) as Activities. Choose **Sync now** to bring in more runs. Imported files work too. On a phone, choose **More → Studio**, then **Choose run**. Search by name or use **Older** and **Newer** to browse the list.
+Open **Studio** to search your runs, or choose **Create post** on a run's full activity page. Studio uses the same [Garmin connection](../README.md#sync-from-garmin-connect) as Activities. Choose **Sync now** to bring in more runs. Studio updates the recap totals and keeps your selected run and edits open. Imported files work too. On a phone, choose **More → Studio**, then **Choose run**. Search by name or use **Older** and **Newer** to browse the list.
 
 ## Choose a story
 

@@ -5359,6 +5359,10 @@
             },
             "type": "array",
             "title": "Series"
+          },
+          "peak": {
+            "$ref": "#/components/schemas/StudioTotals",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -5366,7 +5370,8 @@
           "activities",
           "distance_m",
           "moving_s",
-          "series"
+          "series",
+          "peak"
         ],
         "title": "StudioRecap"
       },

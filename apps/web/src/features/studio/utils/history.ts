@@ -6,7 +6,7 @@ import { distance, distanceName, duration } from "@/lib/format";
 
 type Reading = keyof StudioTotals;
 export type HistoryGraphic =
-  | { series: number[]; step: string; format: (n: number) => string }
+  | { series: number[]; peak: number; step: string; format: (n: number) => string }
   | { pair: [string, string, number, number, (n: number) => string] };
 
 const km = (n: number) => distance(n) + " km";
@@ -21,7 +21,7 @@ function recap(period: "Month" | "Year", data: StudioRecap): Story {
       label,
       value: format[key](data[key]),
       description: label + " by " + step,
-      graphic: { series: data.series.map((point) => point[key]), step, format: format[key] },
+      graphic: { series: data.series.map((point) => point[key]), peak: data.peak[key], step, format: format[key] },
       footer,
     };
   }

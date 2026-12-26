@@ -135,8 +135,7 @@ export function graphics(c: CanvasRenderingContext2D, width: number, dark: boole
       pair(...graphic.pair, q);
       return;
     }
-    const { series, step, format } = graphic;
-    const max = Math.max(...series);
+    const { series, peak: max, step, format } = graphic;
     const dx = width / series.length;
     label("Peak " + step, 80, 726, 40, text, 580, width * 0.4);
     label(format(max), right, 726, 43, text, 720, width * 0.57, "right");

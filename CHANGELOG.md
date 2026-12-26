@@ -7,7 +7,7 @@ A change to a metric definition is always listed, with how results shift for exi
 ## [Unreleased]
 ### Studio
 
-- Share monthly and yearly running recaps, compare two consecutive 28-day blocks or celebrate a personal best. Studio leaves its signature off unless you choose to add makerun.dev to the slides, cover and video. `GET /api/activities/{activity_id}/studio` now includes `month`, `year`, `block`, `previous_block` and `personal_best` in the story.
+- Share monthly and yearly running recaps, compare two consecutive 28-day blocks or celebrate a personal best. Studio leaves its signature off unless you choose to add makerun.dev to the slides, cover and video. `GET /api/activities/{activity_id}/studio` now includes `month`, `year`, `block`, `previous_block` and `personal_best` in the story. Each recap includes a `peak` for run count, distance and moving time.
 
 ### Added
 

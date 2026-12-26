@@ -168,13 +168,14 @@ test("an open Studio year recap includes newly synced runs and signs only the ch
       files: {
         name: "private.gpx",
         mimeType: "application/gpx+xml",
-        buffer: Buffer.from(gpx("Private run", "2026-03-05T05:30:00Z", 2)),
+        buffer: Buffer.from(gpx("Private run", "2026-02-25T05:30:00Z", 2)),
       },
     },
   });
   await request.put("/api/garmin/key", { data: { key: TEST_KEY } });
   await page.goto("/studio");
   await page.getByRole("combobox", { name: "Story" }).selectOption({ label: "Year recap" });
+  await page.getByLabel("Cover headline").fill("Winter training");
   const caption = page.getByLabel("Caption", { exact: true });
   await expect(caption).toHaveValue(/2\.00 km/);
   await page.getByRole("button", { name: "Sync now" }).click();
@@ -191,6 +192,7 @@ test("an open Studio year recap includes newly synced runs and signs only the ch
   expect(strFromU8(unsigned["caption.txt"] ?? new Uint8Array())).toContain("3 runs");
   const alt = strFromU8(unsigned["alt-text.txt"] ?? new Uint8Array());
   expect(alt).toContain("3 runs");
+  expect(alt).toContain("Winter training");
   expect(alt).not.toMatch(/makerun\.dev|Private run|2026/);
   await page.getByRole("checkbox", { name: /makerun\.dev/ }).check();
   const signed = await collect();

@@ -72,7 +72,10 @@ export function StudioPage({ selected }: { selected: number | undefined }) {
   const [busy, setBusy] = useState(false);
   const recent = useListActivities({ sport: sports, limit: pageSize, offset: 0, q: "" });
   const runs = useListActivities({ sport: sports, limit: pageSize, offset, q });
-  const id = selected ?? recent.data?.items[0]?.id;
+  const latest = recent.data?.items[0]?.id;
+  const [initialRun, setInitialRun] = useState(latest);
+  if (initialRun === undefined && latest !== undefined) setInitialRun(latest);
+  const id = selected ?? initialRun;
   return (
     <Page>
       <PageHeading aside={<Connection />}>Studio</PageHeading>

@@ -62,19 +62,19 @@ def test_studio_recaps_the_local_calendar_and_compares_two_blocks_ending_on_the_
 ):
     client, store = app_with(tmp_path, FakeGarmin(make_fit, make_zip))
     client.put("/api/settings", json=SETTINGS)
-    for date, seconds, sport in [
-        ("2025-12-07", 100, Sport.RUNNING),
-        ("2025-12-08", 110, Sport.RUNNING),
-        ("2026-01-04", 120, Sport.RUNNING),
-        ("2026-01-05", 130, Sport.RUNNING),
-        ("2026-01-31", 150, Sport.CYCLING),
-        ("2026-02-02", 160, Sport.RUNNING),
-        ("2026-03-01", 170, Sport.RUNNING),
+    for date, seconds, speed, sport in [
+        ("2025-12-07", 100, 4, Sport.RUNNING),
+        ("2025-12-08", 110, 4, Sport.RUNNING),
+        ("2026-01-04", 120, 4, Sport.RUNNING),
+        ("2026-01-05", 130, 4, Sport.RUNNING),
+        ("2026-01-31", 150, 4, Sport.CYCLING),
+        ("2026-02-02", 160, 2, Sport.RUNNING),
+        ("2026-03-01", 170, 4, Sport.RUNNING),
     ]:
         store.import_file(
             "recording.fit",
             make_fit(
-                [dict(t=i, distance=i * 4) for i in range(seconds + 1)],
+                [dict(t=i, distance=i * speed) for i in range(seconds + 1)],
                 start=dt.datetime.fromisoformat(date + "T10:00:00Z"),
                 sport=sport,
             ),
@@ -87,12 +87,14 @@ def test_studio_recaps_the_local_calendar_and_compares_two_blocks_ending_on_the_
         ),
     )
     story = client.get(f"/api/activities/{anchor.activity_id}/studio").json()["story"]
-    assert story["month"]["distance_m"] == 1200
+    assert story["month"]["distance_m"] == 880
+    assert story["month"]["peak"] == {"activities": 1, "distance_m": 560, "moving_s": 160}
     assert story["month"]["activities"] == 2
     assert len(story["month"]["series"]) == 28
     assert story["month"]["series"][0] == {"activities": 1, "distance_m": 560, "moving_s": 140}
     assert story["year"]["moving_s"] == 720
-    assert story["year"]["series"][1]["distance_m"] == 1200
+    assert story["year"]["series"][1]["distance_m"] == 880
+    assert story["year"]["peak"] == {"activities": 2, "distance_m": 1000, "moving_s": 300}
     assert story["block"] == {"activities": 2, "distance_m": 1080, "moving_s": 270}
     assert story["previous_block"] == {"activities": 2, "distance_m": 920, "moving_s": 230}
 
