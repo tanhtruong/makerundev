@@ -18,6 +18,11 @@ export function render(canvas: HTMLCanvasElement, draft: Draft, view: View, valu
   const { run, slides, mark, photo } = draft;
   const ds = run.reps?.distances_m;
   const replay = view === "Reel" && draft.title === "Intervals" ? run.reps : null;
+  function signature(ctx: CanvasRenderingContext2D, g: ReturnType<typeof graphics>) {
+    if (!draft.signature) return;
+    ctx.drawImage(mark, 80, 73, 55, 55);
+    g.label("makerun.dev", 148, 115, 40, g.text, 660);
+  }
   function scene(ctx: CanvasRenderingContext2D, n: number, q: number) {
     const dark = n % 2 === 0;
     const g = graphics(ctx, w, dark);
@@ -40,6 +45,7 @@ export function render(canvas: HTMLCanvasElement, draft: Draft, view: View, valu
         shade.addColorStop(1, vertical ? night : "#0e0921f0");
         rect(0, -1, 1080, 1352, shade);
       } else if (draft.art === "Timer" && run.reps) g.timer(run.reps.duration_s, q);
+      else if (draft.art === "Training chart" && typeof slides[0].graphic === "object") g.history(slides[0].graphic, q);
       else g.plot(run, true, q);
       label(draft.headline, 73, 314, 137, white, 770);
       label(draft.line, 73, 457 + 18 * (1 - ease(q)), 137, white, 770);
@@ -49,48 +55,56 @@ export function render(canvas: HTMLCanvasElement, draft: Draft, view: View, valu
       label(slide.label, 78, 298, 70, dark ? g.tint : gray, 630);
       label(slide.value, 67, 520 + 23 * (1 - ease(q)), 230, dark ? white : iris, 775);
       label(slide.description, 80, 612, 48, text, 550);
-      switch (slide.graphic) {
-        case "pace":
-        case "distance":
-          g.plot(run, slide.graphic === "pace", q);
-          break;
-        case "splits":
-          g.splits(run, q);
-          break;
-        case "clocks":
-          g.clocks(run, q);
-          break;
-        case "reps":
-          if (ds) g.reps(ds, q);
-          break;
-        case "ends":
-          if (ds)
-            g.pair("Rep 1", "Rep " + String(ds.length), ds[0] ?? 0, ds[ds.length - 1] ?? 0, (v) => metres(v) + " m", q);
-          break;
-        case "totals":
-          g.pair(
-            "Garmin Connect",
-            "Recording",
-            run.connect_distance_m ?? 0,
-            run.distance_m,
-            (v) => distance(v) + " km",
-            q,
-          );
-          break;
-        case "kilometre":
-          g.pair(
-            "Split · moving",
-            "Best · elapsed",
-            run.split_times_s[(run.fastest_split ?? 1) - 1] ?? 0,
-            run.best_km_s ?? 0,
-            duration,
-            q,
-          );
-          break;
-      }
+      if (typeof slide.graphic === "object") g.history(slide.graphic, q);
+      else
+        switch (slide.graphic) {
+          case "pace":
+          case "distance":
+            g.plot(run, slide.graphic === "pace", q);
+            break;
+          case "splits":
+            g.splits(run, q);
+            break;
+          case "clocks":
+            g.clocks(run, q);
+            break;
+          case "reps":
+            if (ds) g.reps(ds, q);
+            break;
+          case "ends":
+            if (ds)
+              g.pair(
+                "Rep 1",
+                "Rep " + String(ds.length),
+                ds[0] ?? 0,
+                ds[ds.length - 1] ?? 0,
+                (v) => metres(v) + " m",
+                q,
+              );
+            break;
+          case "totals":
+            g.pair(
+              "Garmin Connect",
+              "Recording",
+              run.connect_distance_m ?? 0,
+              run.distance_m,
+              (v) => distance(v) + " km",
+              q,
+            );
+            break;
+          case "kilometre":
+            g.pair(
+              "Split · moving",
+              "Best · elapsed",
+              run.split_times_s[(run.fastest_split ?? 1) - 1] ?? 0,
+              run.best_km_s ?? 0,
+              duration,
+              q,
+            );
+            break;
+        }
     }
-    ctx.drawImage(mark, 80, 70, 68, 68);
-    label("makerundev", 164, 119, 48, text, 740);
+    signature(ctx, g);
     if (!vertical) label("0" + String(n + 1) + " / 04", right, 115, 31, text, 580, 180, "right");
     const bottom = vertical ? 1240 : 1260;
     if (n) line(80, bottom - 82, right, bottom - 82, dark ? "#ffffff66" : "#ccc9df");
@@ -117,8 +131,7 @@ export function render(canvas: HTMLCanvasElement, draft: Draft, view: View, valu
     const rep = Math.ceil(frame);
     const g = graphics(c, w, false);
     g.rect(0, -400, 1080, 2500, white);
-    c.drawImage(mark, 80, 70, 68, 68);
-    g.label("makerundev", 164, 119, 48, g.text, 740);
+    signature(c, g);
     g.label(`Rep ${rep + 1} / ${ds.length}`, 80, 297, 74);
     g.label(metres(ds[rep] ?? null) + " m", 66, 526, 231, iris, 770);
     g.label(duration(replay.duration_s) + " per work interval", 80, 621, 48);

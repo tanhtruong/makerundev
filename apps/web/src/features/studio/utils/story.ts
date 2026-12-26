@@ -1,9 +1,10 @@
+import { historyStories, type HistoryGraphic } from "@/features/studio/utils/history";
 import type { StudioStory } from "@/lib/api/model/studio-story.gen";
 import { distance, duration, metres, pace } from "@/lib/format";
 
 export type View = "Carousel" | "Reel" | "Cover";
-export type Art = "GPS watch" | "Runner" | "Pace chart" | "Timer" | "My photo";
-type Graphic = "pace" | "splits" | "reps" | "distance" | "clocks" | "totals" | "kilometre" | "ends";
+export type Art = "GPS watch" | "Runner" | "Pace chart" | "Timer" | "Training chart" | "My photo";
+type Graphic = HistoryGraphic | "pace" | "splits" | "reps" | "distance" | "clocks" | "totals" | "kilometre" | "ends";
 export interface Scene {
   label: string;
   value: string;
@@ -13,6 +14,8 @@ export interface Scene {
 }
 export interface Story {
   title: string;
+  scope?: string;
+  signature?: boolean;
   art: Art;
   headline: string;
   line: string;
@@ -38,7 +41,7 @@ export function stories(run: StudioStory) {
   const speed = run.pace_s_per_km ? pace(run.pace_s_per_km) + " /km" : null;
   const avg = speed ? "Average pace   " + speed : km + " covered";
   const basic = km + " in " + moving + " of moving time." + (speed ? " I averaged " + speed + "." : "");
-  const tags = "\n\n#makerundev #RunningData";
+  const tags = "\n\n#RunningData";
   const intro = km + "   /   " + moving + " moving";
   const { reps, fastest_split: split, best_km_s: best } = run;
   const fastest = split ? run.split_times_s[split - 1] : undefined;
@@ -90,12 +93,12 @@ export function stories(run: StudioStory) {
           metres(first) + " / " + metres(last),
           "Metres per work interval",
           "ends",
-          "Compare your laps in makerundev.",
+          "How did your intervals go?",
         ),
       ],
       caption:
         title +
-        ". Could I hold my pace?\n\nI compared the work laps from my recording in makerundev. The first rep covered " +
+        ". Could I hold my pace?\n\nI compared the work laps from my recording. The first rep covered " +
         metres(first) +
         " m and the last covered " +
         metres(last) +
@@ -121,13 +124,13 @@ export function stories(run: StudioStory) {
           reps ? "reps" : "pace",
           "Then I checked my recording.",
         ),
-        card(source, km, "What makerundev read from the run", "distance", "How far apart are the totals?"),
+        card(source, km, "Distance from the recording", "distance", "How far apart are the totals?"),
         card("The gap", gap, "Between the two displayed distances", "totals", "Do your distances match?"),
       ],
       caption:
         "One run, two places to check the distance.\n\nGarmin Connect shows " +
         connect +
-        ". I opened the recording in makerundev and found " +
+        ". I opened the recording and found " +
         km +
         ". The displayed totals differ by " +
         gap +
@@ -145,9 +148,7 @@ export function stories(run: StudioStory) {
       movingCard,
       splitCard ?? elapsedCard,
       bestCard ??
-        (splitCard
-          ? elapsedCard
-          : card("Distance", km, "From my recording", "distance", "Open your run in makerundev.")),
+        (splitCard ? elapsedCard : card("Distance", km, "From my recording", "distance", "How did your run go?")),
     ],
     caption:
       basic +
@@ -220,7 +221,7 @@ export function stories(run: StudioStory) {
     });
   const initial = results[0];
   if (!initial) throw new Error("Missing recap.");
-  return { initial, options: results };
+  return { initial, options: [...results, ...historyStories(run)] };
 }
 
 export function descriptions(draft: Draft) {
@@ -228,6 +229,6 @@ export function descriptions(draft: Draft) {
     [draft.headline, draft.line, draft.intro].join(" "),
     ...draft.slides.map((s) => s.label + " " + s.value + ". " + s.description + "."),
   ]
-    .map((s, i) => String(i + 1) + ". " + s)
+    .map((s, i) => String(i + 1) + ". " + s + (draft.signature ? " Signed makerun.dev." : ""))
     .join("\n");
 }

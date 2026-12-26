@@ -56,8 +56,9 @@ export function Editor({ data, heading, setBusy, manual, setManual }: Props) {
   const codec = video.data ?? null;
   const actual = codec ? format : "carousel";
   const busy = progress !== undefined;
-  const optionsArt: Art[] = ["GPS watch", "Runner", "Pace chart"];
-  if (data.reps) optionsArt.push("Timer");
+  const training = typeof template.slides[0].graphic === "object";
+  const optionsArt: Art[] = ["GPS watch", "Runner", training ? "Training chart" : "Pace chart"];
+  if (!training && data.reps) optionsArt.push("Timer");
   optionsArt.push("My photo");
   const draft: Draft | undefined = artwork.data
     ? {
@@ -166,6 +167,7 @@ export function Editor({ data, heading, setBusy, manual, setManual }: Props) {
               </select>
             </label>
           </div>
+          {template.scope && <p className="-mt-1 text-sm font-normal text-muted-foreground">{template.scope}</p>}
           {current.art === "My photo" && (
             <label>
               Choose a cover photo
@@ -234,7 +236,7 @@ export function Editor({ data, heading, setBusy, manual, setManual }: Props) {
             <div className="mt-1.5 rounded-md border border-input bg-background py-2 focus-within:ring-2 focus-within:ring-primary">
               <textarea
                 id="studio-caption"
-                rows={7}
+                rows={template.caption.length < 150 ? 5 : 7}
                 maxLength={2200}
                 className="block w-full resize-y px-2.5 text-[15px] leading-6 font-normal outline-none"
                 value={current.caption}
@@ -244,6 +246,17 @@ export function Editor({ data, heading, setBusy, manual, setManual }: Props) {
               />
             </div>
           </div>
+          <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={current.signature ?? false}
+              onChange={(event) => {
+                edit({ signature: event.target.checked });
+              }}
+            />
+            Add makerun.dev to slides, cover and video
+          </label>
           <div className="flex items-end gap-3">
             <label className="min-w-0 flex-1">
               Export
