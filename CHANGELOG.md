@@ -8,7 +8,12 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ### Added
 
+- From a checkout, run `make public-demo` after building the web app to explore more than a year of generated training in a read-only demo. It starts on http://127.0.0.1:8010 with its own temporary data, separate from your training log.
 - Search metric definitions on [makerun.dev](https://makerun.dev/guides.html) and download a synthetic interval session. Three guides use it to compare kilometre splits with best efforts, analyse watch data in Python and calculate training load.
+
+### Fixed
+
+- When you clear an activity search with no matches, the list shows loading rows until your activities arrive. Import and account setup links no longer flash during that wait.
 
 ## [0.11.0] - 2026-12-26
 

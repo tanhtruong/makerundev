@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 
+import { activityNow } from "@/lib/demo";
 import { Page, PageHeading } from "@/components/layouts/page";
 import { LoadError } from "@/components/load-error";
 import { ActivityFilters, type Change } from "@/features/activities/components/filter-bar";
@@ -26,7 +27,7 @@ export function ActivityTrends({ figure, search }: { figure: ActivityTrendFigure
   );
   const zone = useTimeZone();
   const query = useGetActivityTrend(
-    { figure, ...filterParams(search, zone.data ?? "UTC", new Date()) },
+    { figure, ...filterParams(search, zone.data ?? "UTC", activityNow()) },
     { query: { enabled: zone.isSuccess } },
   );
   const trend = query.data;
