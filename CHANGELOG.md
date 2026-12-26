@@ -6,6 +6,8 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-26
+
 ### Added
 
 - Search synced or imported runs in **Studio**, or choose **Create post** on a run. Edit and download a four-slide carousel, an animated reel with a cover, or both, with a caption. Studio uses your existing Garmin connection. `GET /api/activities/{activity_id}/studio` returns the figures for these posts and accepts an optional `connect_distance_m` for comparison when the synced total is missing.
@@ -250,7 +252,8 @@ A change to a metric definition is always listed, with how results shift for exi
 - `pacelab-server`: a self-hosted web app to import files, list activities and see pace, heart-rate and elevation charts, with a read-only JSON API.
 - Docker image `ghcr.io/tanhtruong/pacelab-server`, keeping its data in a volume.
 
-[Unreleased]: https://github.com/tanhtruong/makerundev/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/tanhtruong/makerundev/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/tanhtruong/makerundev/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/tanhtruong/makerundev/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/tanhtruong/makerundev/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/tanhtruong/makerundev/compare/v0.7.0...v0.8.0
