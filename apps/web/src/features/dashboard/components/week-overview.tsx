@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
+import { isDemo } from "@/lib/demo";
 import { MetricTerm } from "@/components/metric-term";
 import type { Dashboard } from "@/lib/api/model/dashboard.gen";
 import type { Sport } from "@/lib/api/model/sport.gen";
@@ -165,7 +166,7 @@ export function WeekOverview({ data, sport, metrics }: { data: Dashboard; sport?
             View week in Activities
           </Link>
         )}
-        {!totals.activities && (
+        {!totals.activities && !isDemo && (
           <Link to="/activities" search={{ upload: 1 }} className="font-medium text-primary hover:underline">
             Import files
           </Link>

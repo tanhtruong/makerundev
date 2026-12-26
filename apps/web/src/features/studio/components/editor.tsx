@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { isDemo } from "@/lib/demo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import mark from "@/features/studio/assets/mark.webp";
@@ -160,9 +161,11 @@ export function Editor({ data, heading, setBusy, manual, setManual }: Props) {
                   setError("");
                 }}
               >
-                {optionsArt.map((a) => (
-                  <option key={a}>{a}</option>
-                ))}
+                {optionsArt
+                  .filter((art) => !isDemo || art !== "My photo")
+                  .map((a) => (
+                    <option key={a}>{a}</option>
+                  ))}
               </select>
             </label>
           </div>

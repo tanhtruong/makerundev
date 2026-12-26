@@ -1,6 +1,6 @@
 [project]
 name = "makerundev-server"
-version = "0.10.0"
+version = "0.11.0"
 description = "Self-hosted web app for your running data, built on makerundev."
 readme = "README.md"
 license = "Apache-2.0"
@@ -16,7 +16,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Information Analysis",
 ]
 dependencies = [
-    "makerundev==0.10.0",
+    "makerundev==0.11.0",
     "alembic>=1.20.1",
     "fastapi>=0.165",
     "python-multipart>=0.0.34",
@@ -27,7 +27,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/tanhtruong/makerundev"
+Homepage = "https://makerun.dev"
 Documentation = "https://github.com/tanhtruong/makerundev/tree/main/apps/server#readme"
 Issues = "https://github.com/tanhtruong/makerundev/issues"
 Source = "https://github.com/tanhtruong/makerundev"
