@@ -6,7 +6,7 @@
 
 Open [127.0.0.1:8000](http://127.0.0.1:8000).
 
-1. Choose **Import** to add files, including gzipped files from a Strava export. Select as many as you like. The app skips files already imported. You can also sync from [Strava](#sync-from-strava) or [Garmin Connect](#sync-from-garmin-connect) under **Connections**. On a phone, open **More** for connections and Settings.
+1. Choose **Import** to add files, including gzipped files from a Strava export. Split large archives into batches of up to 1,000 files. The app skips files already imported. You can also sync from [Strava](#sync-from-strava) or [Garmin Connect](#sync-from-garmin-connect) under **Connections**. On a phone, open **More** for connections and Settings.
 2. In **Settings**, enter your maximum and resting heart rate, TRIMP coefficients, zones and timezone. makerundev calculates TRIMP for activities with usable heart-rate readings and updates past scores when you change the inputs. Add your body mass to see estimated power on runs with movement and altitude data. The app shows it alongside any power your watch recorded.
 3. **Open Training load** to see fitness, fatigue and form built from your daily TRIMP.
 
