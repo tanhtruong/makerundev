@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
+import { isDemo } from "@/lib/demo";
 import { Page, PageHeading } from "@/components/layouts/page";
 import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
@@ -78,7 +79,7 @@ export function StudioPage({ selected }: { selected: number | undefined }) {
   const id = selected ?? initialRun;
   return (
     <Page>
-      <PageHeading aside={<Connection />}>Studio</PageHeading>
+      <PageHeading aside={!isDemo && <Connection />}>Studio</PageHeading>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(13rem,22%)_minmax(0,1fr)] xl:gap-9">
         <aside>
           {id && (

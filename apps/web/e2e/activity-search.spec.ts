@@ -5,21 +5,23 @@ function day(index: number): string {
   return new Date(Date.UTC(2026, 0, 1 + index, 7)).toISOString().replace(".000", "");
 }
 
-test("a search, a sort and a page survive together in the URL and reopen as the same view", async ({ page }) => {
+test("a search, a sort and a page survive together in the URL and reopen as the same view", async ({
+  page,
+  request,
+}) => {
   const runs = [
     ...Array.from({ length: 52 }, (_, i) => ({ name: `Harbour ${i + 1}`, km: 1 + (i % 4) })),
     { name: "Harbour long run", km: 12 },
     ...Array.from({ length: 3 }, (_, i) => ({ name: `Canal ${i + 1}`, km: 15 })),
   ];
+  const files = new FormData();
+  for (const [i, run] of runs.entries()) {
+    const file = new File([gpx(run.name, day(i), run.km)], `run-${i}.gpx`, { type: "application/gpx+xml" });
+    files.append("files", file);
+  }
+  await request.post("/api/activities", { multipart: files, failOnStatusCode: true });
+
   await page.goto("/activities");
-  await page.getByLabel("Import activities").setInputFiles(
-    runs.map((run, i) => ({
-      name: `run-${i}.gpx`,
-      mimeType: "application/gpx+xml",
-      buffer: Buffer.from(gpx(run.name, day(i), run.km)),
-    })),
-  );
-  await page.getByRole("button", { name: "Import", exact: true }).click();
   await expect(page.getByText("56 activities")).toBeVisible();
   await page.getByRole("button", { name: "Customize" }).click();
   await page.getByLabel("Layout").selectOption({ label: "Table" });

@@ -13,7 +13,7 @@ Every route under `/api` follows these rules, so that the React app's client can
 ## Fields
 
 - Names are snake_case.
-- Values are in the canonical units of the record stream (listed in the README), with the unit at the end of the name: `distance_m`, `elapsed_s`, `pace_s_per_km`, `avg_heart_rate_bpm`. A unitless value, such as `trimp`, has no suffix.
+- Values use the [record stream's canonical units](python.md#record-columns). Put the unit at the end of the name, as in `distance_m`, `elapsed_s`, `pace_s_per_km` and `avg_heart_rate_bpm`. A unitless value, such as `trimp`, has no suffix.
 - Times are UTC in ISO 8601, `2026-03-01T07:00:00Z`; dates without a time are `2026-03-01`.
 - A value that can be missing is required and nullable (`float | None` with no default), so the client always gets the key.
 - The client formats pace, duration, distance and local time for display. Every other derived number, including chart series thinned to about 1,000 points, is computed in Python, where it is tested, and returned ready to draw. Activity overviews use that limit. An explicit request to `/api/activities/{id}/selection` returns every recorded sample within the inclusive elapsed-time range.

@@ -51,8 +51,9 @@ All definitions live in [GLOSSARY.md](../GLOSSARY.md). v1 ships:
 - Garmin sync page: save a Personal API key, sync by hand, see what was skipped, remove the key.
 - JSON API: `GET /api/activities` (paged, filtered and sorted), `POST /api/activities` (import files), `GET /api/activities/{id}` (what the activity page shows), `PUT /api/activities/{id}/exclusion`, `GET /api/activities/{id}/records`, `GET` and `PUT /api/settings` (athlete settings), `GET /api/training-load` (what the training load page shows), following the convention in [`docs/api.md`](api.md); the React app replaces the Jinja pages on top of it in 0.8.0 ([ADR 8](adr/0008-react-front-end.md)).
 - One process, SQLite, files on local disk. Runs with `uv run makerundev-server` or Docker.
+- Route shape by default. An optional [map](map.md) uses local tiles or a provider the owner selects.
 
-Next: map view, multi-user with login.
+Multi-user login remains a future design decision. See the [roadmap board](https://github.com/users/tanhtruong/projects/7) for work in progress.
 
 ## Non-goals
 
