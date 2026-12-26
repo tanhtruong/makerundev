@@ -5,7 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Activity files contain GPS tracks**, often starting at your home. Run `makerundev anonymize FILE OUTPUT` on the FIT, GPX or TCX file and attach the output instead: every position moves far away and the rest of the file stays as it was. The command lists what it could not check, such as unknown messages and developer fields in a FIT file; if you would rather not share those, the device, firmware and export path usually let us reproduce the problem with a generated file.
+        **You can report a bug without attaching a file.** The device, firmware and export path often let us reproduce it with a generated recording.
+
+        If you choose to share a FIT, GPX or TCX file, run `uvx makerundev anonymize FILE OUTPUT` first. It shifts recognised positions but preserves the rest, including timestamps, heart rate and possible identifiers. Read the warnings and check the output before sharing. Leave the file out if unsure.
   - type: textarea
     id: what-happened
     attributes:
