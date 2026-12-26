@@ -1,0 +1,33 @@
+name: makerun-demo
+services:
+  makerun-demo:
+    image: makerun-demo:${DEMO_VERSION:?set DEMO_VERSION}
+    pull_policy: never
+    container_name: makerun-demo
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=512m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 1
+    mem_limit: 1g
+    pids_limit: 128
+    environment:
+      POLARS_MAX_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+    healthcheck:
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - "import urllib.request as u, sys; sys.exit(b'data-demo=' not in u.urlopen('http://127.0.0.1:8010/', timeout=3).read())"
+      start_period: 5m
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [dokploy-network]
+networks:
+  dokploy-network:
+    external: true

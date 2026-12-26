@@ -1,0 +1,36 @@
+http:
+  routers:
+    makerun-demo-http:
+      rule: Host(`demo.makerun.dev`)
+      entryPoints: [web]
+      middlewares: [redirect-to-https]
+      service: makerun-demo
+    makerun-demo-https:
+      rule: Host(`demo.makerun.dev`) && (Method(`GET`) || Method(`HEAD`))
+      entryPoints: [websecure]
+      middlewares: [makerun-demo-limit, makerun-demo-size, makerun-demo-headers, makerun-demo-compress]
+      service: makerun-demo
+      tls:
+        certResolver: letsencrypt
+  middlewares:
+    makerun-demo-limit:
+      rateLimit:
+        average: 20
+        burst: 80
+    makerun-demo-size:
+      buffering:
+        maxRequestBodyBytes: 16384
+    makerun-demo-headers:
+      headers:
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: no-referrer
+        customResponseHeaders:
+          X-Robots-Tag: noindex
+    makerun-demo-compress:
+      compress: {}
+  services:
+    makerun-demo:
+      loadBalancer:
+        servers:
+          - url: http://makerun-demo:8010

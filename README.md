@@ -14,7 +14,9 @@
 
 makerundev is an open-source training log for runners. Import FIT, GPX and TCX files, or sync from Garmin Connect and Strava. Keep your recordings on your own disk and explore them in the web app, from the command line or in Python.
 
-[**Explore a sample run**](https://makerun.dev/#sample) · [Download the workout](https://makerun.dev/assets/intervals-6x800.tcx.gz) · [Run locally](#run-your-own-dashboard) · [Python and CLI](#using-the-library) · [Contribute](#contributing)
+[**Try the read-only demo**](https://demo.makerun.dev/) to explore 200 simulated activities, from interval sessions to a half marathon.
+
+[Explore a sample run](https://makerun.dev/#sample) · [Download the workout](https://makerun.dev/assets/intervals-6x800.tcx.gz) · [Run locally](#run-your-own-dashboard) · [Python and CLI](#using-the-library) · [Contribute](#contributing)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/activity-dark.jpg">

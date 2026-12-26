@@ -128,6 +128,7 @@ h1 {
 }
 .actions .primary { color: var(--navy); background: white; }
 .actions a:hover, .repo:hover { color: var(--violet); background: var(--tint); text-decoration: none; }
+#demo-note { display: block; margin-top: .75rem; font-size: clamp(.875rem, 1.05vw, 1rem); }
 header :focus-visible { outline-color: white; }
 
 .workout { font-variant-numeric: tabular-nums; padding-bottom: clamp(42px, 4.8vw, 76px); }
