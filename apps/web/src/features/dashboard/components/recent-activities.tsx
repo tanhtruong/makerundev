@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
+import { isDemo } from "@/lib/demo";
 import { LoadError } from "@/components/load-error";
 import { useListActivities } from "@/lib/api/endpoints/activities/activities.gen";
 import type { ActivitySummary } from "@/lib/api/model/activity-summary.gen";
@@ -84,18 +85,26 @@ export function RecentActivities({
       ) : !query.data.total ? (
         <p className="max-w-[65ch] text-muted-foreground">
           No {sport ? "runs" : "activities"} through this week.{" "}
-          <Link className="text-primary underline" to="/activities" search={{ upload: 1 }}>
-            Import a file
-          </Link>{" "}
-          or sync from{" "}
-          <Link className="text-primary underline" to="/garmin">
-            Garmin
-          </Link>{" "}
-          or{" "}
-          <Link className="text-primary underline" to="/strava">
-            Strava
-          </Link>
-          .
+          {isDemo ? (
+            <Link className="text-primary underline" to="/">
+              Return to the latest week
+            </Link>
+          ) : (
+            <>
+              <Link className="text-primary underline" to="/activities" search={{ upload: 1 }}>
+                Import a file
+              </Link>{" "}
+              or sync from{" "}
+              <Link className="text-primary underline" to="/garmin">
+                Garmin
+              </Link>{" "}
+              or{" "}
+              <Link className="text-primary underline" to="/strava">
+                Strava
+              </Link>
+              .
+            </>
+          )}
         </p>
       ) : (
         <>

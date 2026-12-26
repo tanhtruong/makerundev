@@ -2,6 +2,7 @@ import { keepPreviousData, type UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 
+import { activityNow, isDemo } from "@/lib/demo";
 import { activityStart } from "@/lib/activity-start";
 import { Page } from "@/components/layouts/page";
 import { LoadError } from "@/components/load-error";
@@ -30,7 +31,7 @@ export function ActivityList({ search }: { search: ListSearch }) {
   useEffect(() => {
     if (rail.current) rail.current.scrollTop = 0;
   }, [search.page]);
-  const params = apiParams(search, timeZone.data ?? "UTC", new Date());
+  const params = apiParams(search, timeZone.data ?? "UTC", activityNow());
   const query = useListActivities(params, {
     query: { placeholderData: keepPreviousData, enabled: !search.period || timeZone.isSuccess },
   });
@@ -95,7 +96,7 @@ export function ActivityList({ search }: { search: ListSearch }) {
   );
   return (
     <>
-      <ImportForm empty={empty} open={Boolean(search.upload)} />
+      {!isDemo && <ImportForm empty={empty} open={Boolean(search.upload)} />}
       {empty || table || query.isError || timeZone.isError ? (
         <Page>{list}</Page>
       ) : (

@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 
+import { isDemo } from "@/lib/demo";
 import { useMedia, usePreferences } from "@/hooks/use-preferences";
 import { useMotion } from "@/hooks/use-motion";
 import { useGarminHealthStatus } from "@/lib/api/endpoints/garmin/garmin.gen";
@@ -56,7 +57,7 @@ export function AppHeader() {
   const connected = path === "/garmin" || path === "/strava";
   const cache = useQueryClient();
   const health = useGarminHealthStatus({
-    query: { refetchInterval: (query) => (query.state.data?.syncing ? 2000 : false) },
+    query: { enabled: !isDemo, refetchInterval: (query) => (query.state.data?.syncing ? 2000 : false) },
   });
   useEffect(() => {
     if (health.data?.requests) {
@@ -72,6 +73,7 @@ export function AppHeader() {
         >
           <Link to="/" className="text-xl leading-[2.25rem] font-bold tracking-tight sm:text-2xl">
             makerundev
+            {isDemo && <span className="block text-xs font-medium tracking-normal text-white/85">Read-only demo</span>}
           </Link>
           <nav
             aria-label="Main"
@@ -97,7 +99,7 @@ export function AppHeader() {
             <Link to="/trends" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
               Trends
             </Link>
-            {!small && (
+            {(!small || isDemo) && (
               <Link to="/studio" className={ITEM} activeOptions={ACTIVE} activeProps={{ "aria-current": "page" }}>
                 Studio
               </Link>
@@ -107,81 +109,83 @@ export function AppHeader() {
                 Health
               </Link>
             )}
-            <Popover open={connections} onOpenChange={setConnections}>
-              <PopoverTrigger
-                className={ITEM}
-                aria-current={
-                  connected || (small && (path === "/settings" || path === "/health" || path === "/studio"))
-                    ? "page"
-                    : undefined
-                }
-              >
-                {small ? "More" : "Connections"}
-                <svg
-                  aria-hidden="true"
-                  className="hidden sm:block"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
+            {!isDemo && (
+              <Popover open={connections} onOpenChange={setConnections}>
+                <PopoverTrigger
+                  className={ITEM}
+                  aria-current={
+                    connected || (small && (path === "/settings" || path === "/health" || path === "/studio"))
+                      ? "page"
+                      : undefined
+                  }
                 >
-                  <path d="m3 6 5 5 5-5" />
-                </svg>
-              </PopoverTrigger>
-              <PopoverContent aria-label={small ? "More" : "Connections"} className="w-44 p-1.5">
-                {small && (
-                  <>
-                    <Link
-                      to="/studio"
-                      className={MENU}
-                      onClick={() => {
-                        setConnections(false);
-                      }}
-                    >
-                      Studio
-                    </Link>
-                    {health.data?.available && (
+                  {small ? "More" : "Connections"}
+                  <svg
+                    aria-hidden="true"
+                    className="hidden sm:block"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  >
+                    <path d="m3 6 5 5 5-5" />
+                  </svg>
+                </PopoverTrigger>
+                <PopoverContent aria-label={small ? "More" : "Connections"} className="w-44 p-1.5">
+                  {small && (
+                    <>
                       <Link
-                        to="/health"
+                        to="/studio"
                         className={MENU}
                         onClick={() => {
                           setConnections(false);
                         }}
                       >
-                        Health
+                        Studio
                       </Link>
-                    )}
+                      {health.data?.available && (
+                        <Link
+                          to="/health"
+                          className={MENU}
+                          onClick={() => {
+                            setConnections(false);
+                          }}
+                        >
+                          Health
+                        </Link>
+                      )}
+                      <Link
+                        to="/settings"
+                        className={MENU}
+                        onClick={() => {
+                          setConnections(false);
+                        }}
+                      >
+                        Settings
+                      </Link>
+                      <span className="mt-1 block border-t px-3 pt-3 pb-1 text-xs text-muted-foreground">
+                        Connections
+                      </span>
+                    </>
+                  )}
+                  {(["garmin", "strava"] as const).map((name) => (
                     <Link
-                      to="/settings"
                       className={MENU}
+                      to={`/${name}`}
+                      key={name}
                       onClick={() => {
                         setConnections(false);
                       }}
                     >
-                      Settings
+                      {name === "garmin" ? "Garmin" : "Strava"}
                     </Link>
-                    <span className="mt-1 block border-t px-3 pt-3 pb-1 text-xs text-muted-foreground">
-                      Connections
-                    </span>
-                  </>
-                )}
-                {(["garmin", "strava"] as const).map((name) => (
-                  <Link
-                    className={MENU}
-                    to={`/${name}`}
-                    key={name}
-                    onClick={() => {
-                      setConnections(false);
-                    }}
-                  >
-                    {name === "garmin" ? "Garmin" : "Strava"}
-                  </Link>
-                ))}
-              </PopoverContent>
-            </Popover>
-            {!small && (
+                  ))}
+                </PopoverContent>
+              </Popover>
+            )}
+            {!small && !isDemo && (
               <Link to="/settings" className={ITEM} activeProps={{ "aria-current": "page" }}>
                 Settings
               </Link>
@@ -215,27 +219,36 @@ export function AppHeader() {
               </svg>
               <span className="max-sm:sr-only">Customize</span>
             </button>
-            <Link
-              to="/activities"
-              search={(previous) => ({ ...(path === "/activities" ? previous : {}), upload: 1 })}
-              aria-label="Import files"
-              className="flex items-center gap-2 rounded-md bg-white/95 px-3 py-2 text-shell hover:bg-white focus-visible:outline-offset-2"
-            >
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            {isDemo ? (
+              <a
+                className="rounded-md bg-white/95 px-3 py-2 text-shell hover:bg-white focus-visible:outline-offset-2"
+                href="https://makerun.dev/#install"
               >
-                <path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4" />
-              </svg>
-              Import
-            </Link>
+                Install
+              </a>
+            ) : (
+              <Link
+                to="/activities"
+                search={(previous) => ({ ...(path === "/activities" ? previous : {}), upload: 1 })}
+                aria-label="Import files"
+                className="flex items-center gap-2 rounded-md bg-white/95 px-3 py-2 text-shell hover:bg-white focus-visible:outline-offset-2"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4" />
+                </svg>
+                Import
+              </Link>
+            )}
           </div>
         </div>
       </header>
