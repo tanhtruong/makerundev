@@ -9,7 +9,7 @@ COPY glossary /src/glossary
 COPY apps/server/openapi.json /src/apps/server/openapi.json
 RUN pnpm build
 
-FROM ghcr.io/astral-sh/uv:0.13-python3.13-trixie-slim AS runtime
+FROM ghcr.io/astral-sh/uv:0.14-python3.13-trixie-slim AS runtime
 
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
