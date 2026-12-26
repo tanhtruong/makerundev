@@ -231,6 +231,17 @@ tbody tr:hover { background: var(--tint); }
 .time i { width: clamp(50px, 7vw, 110px); transform-origin: left; }
 .time i::before { content: ""; display: block; width: var(--width); height: 6px; background: #795ce1; border-radius: 3px; }
 
+.workout-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem 1.5rem;
+  margin-top: 1.5rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--rule);
+}
+.workout-links .text-link { margin: 0; min-height: 44px; font-size: 1rem; }
 .tint { background: var(--tint); }
 .columns {
   display: grid;

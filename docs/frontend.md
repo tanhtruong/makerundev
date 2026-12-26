@@ -10,6 +10,33 @@ For public hosting, serve only the contents of `apps/landing/` over HTTPS. Keep 
 
 The sample uses the demo generator's `intervals-6x800` workout. [sample.js](../apps/landing/sample.js) stores a snapshot of the activity detail response with every third chart point in metres, seconds, seconds per kilometre and bpm, plus the splits, laps and best efforts. The [landing page tests](../apps/web/e2e/landing.spec.ts) open the static files directly as part of `make check-web`.
 
+The [running guides](../apps/landing/guides.html) share the web app’s glossary parser. After editing a definition under `glossary/`, run `node scripts/guide-terms.mjs` from the repository root and include any change to `apps/landing/terms.js`. The script reads metric entries, including the workout definition from Activities. `make check-web` checks the snapshot before building the web app. Visitors search it locally, with no build step on the public server.
+
+The downloadable TCX is the same planned workout sampled every three seconds, with GPS omitted. To reproduce it from the repository root after `make sync`, run the following. The exact gzip bytes may vary with the Python version. `make check` checks the guide’s figures from the file itself.
+
+```bash
+PYTHONPATH=scripts uv run python - <<'PY'
+import gzip
+from dataclasses import replace
+from datetime import date
+from pathlib import Path
+from random import Random
+
+from demo_files import speeds, tcx
+from demo_plan import showcase
+from demo_runs import samples
+
+runs = showcase(date(2026, 12, 26), Random(2026))
+session = next(r for r in runs if r.slug == "intervals-6x800")
+run = replace(session, step_s=3, route=None)
+rng = Random(2026)
+rows = samples(run, rng)
+data = tcx(run, rows, [None] * len(rows), speeds(rows, rng))
+target = Path("apps/landing/assets/intervals-6x800.tcx.gz")
+target.write_bytes(gzip.compress(data, mtime=0))
+PY
+```
+
 ## Set up
 
 You need Node (the version in `apps/web/.nvmrc`) and pnpm. Corepack installs the pnpm version pinned in `apps/web/package.json`:

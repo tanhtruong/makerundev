@@ -6,6 +6,7 @@ import pytest
 from demo import fill
 from demo_runs import Route, Run, Segment
 from fastapi.testclient import TestClient
+from makerundev import load, metrics
 from makerundev_server import create_app
 
 RUN = Run(
@@ -104,3 +105,12 @@ def test_a_demo_run_shows_the_figures_it_was_built_with(tmp_path: Path) -> None:
     assert efforts(ride_detail["best_efforts"]) == pytest.approx(RIDE_EFFORTS, abs=0.05)
     assert laps(tcx["expected"]["laps"]) == pytest.approx(WHOLE_RUN_LAP)
     assert laps(tcx_detail["laps"]) == pytest.approx(WHOLE_RUN_LAP, abs=0.05)
+
+
+def test_public_workout_reproduces_the_guides_split_effort_and_training_load() -> None:
+    run = load(Path(__file__).parents[2] / "apps/landing/assets/intervals-6x800.tcx.gz")
+    best_split = min(split.moving_s for split in metrics.splits(run) if split.distance_m == 1000)
+    assert round(best_split) == 253
+    assert round(metrics.best_efforts(run)[1000]) == 236
+    load_score = metrics.trimp(run, resting_hr=48, max_hr=190)
+    assert load_score is not None and round(load_score) == 106

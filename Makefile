@@ -29,6 +29,7 @@ build-web:
 	cd apps/web && pnpm build
 
 check-web:
+	node scripts/guide-terms.mjs --check
 	cd apps/web && pnpm lint && pnpm typecheck && pnpm test
 	cd apps/web && pnpm generate && pnpm exec vite build
 	@test -z "$$(git status --porcelain -- apps/web/src/lib/api apps/web/src/app/route-tree.gen.ts)" \
