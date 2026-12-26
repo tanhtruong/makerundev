@@ -36,7 +36,10 @@ function Connection() {
   const busy = !!status.data?.sync?.syncing || start.isPending;
   const wasSyncing = useRef(false);
   useEffect(() => {
-    if (wasSyncing.current && !busy) void cache.invalidateQueries({ queryKey: getListActivitiesQueryKey() });
+    if (wasSyncing.current && !busy) {
+      void cache.invalidateQueries({ queryKey: getListActivitiesQueryKey() });
+      void cache.invalidateQueries({ predicate: (query) => query.meta?.studio === true });
+    }
     wasSyncing.current = busy;
   }, [busy, cache]);
   const connected = status.data?.key_saved;
@@ -70,7 +73,10 @@ export function StudioPage({ selected }: { selected: number | undefined }) {
   const [busy, setBusy] = useState(false);
   const recent = useListActivities({ sport: sports, limit: pageSize, offset: 0, q: "" });
   const runs = useListActivities({ sport: sports, limit: pageSize, offset, q });
-  const id = selected ?? recent.data?.items[0]?.id;
+  const latest = recent.data?.items[0]?.id;
+  const [initialRun, setInitialRun] = useState(latest);
+  if (initialRun === undefined && latest !== undefined) setInitialRun(latest);
+  const id = selected ?? initialRun;
   return (
     <Page>
       <PageHeading aside={!isDemo && <Connection />}>Studio</PageHeading>
@@ -196,7 +202,9 @@ export function StudioPage({ selected }: { selected: number | undefined }) {
 
 function SelectedRun({ id, zone, setBusy }: { id: number; zone: string | null; setBusy: (busy: boolean) => void }) {
   const [manual, setManual] = useState<number>();
-  const query = useGetStudioRun(id, manual ? { connect_distance_m: manual } : undefined, { query: { retry: false } });
+  const query = useGetStudioRun(id, manual ? { connect_distance_m: manual } : undefined, {
+    query: { retry: false, meta: { studio: true } },
+  });
   if (query.isPending) return <p role="status">Loading preview…</p>;
   if (query.isError)
     return (

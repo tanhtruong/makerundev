@@ -4,11 +4,19 @@
  * makerundev
  * OpenAPI spec version: pre-1.0
  */
+import type { StudioBest } from "./studio-best.gen";
 import type { StudioPoint } from "./studio-point.gen";
+import type { StudioRecap } from "./studio-recap.gen";
 import type { StudioReps } from "./studio-reps.gen";
 import type { StudioStorySourceFormat } from "./studio-story-source-format.gen";
+import type { StudioTotals } from "./studio-totals.gen";
 
 export interface StudioStory {
+  month: StudioRecap;
+  year: StudioRecap;
+  block: StudioTotals;
+  previous_block: StudioTotals | null;
+  personal_best: StudioBest | null;
   distance_m: number;
   moving_s: number;
   elapsed_s: number;

@@ -324,7 +324,10 @@ def router(store: Store) -> APIRouter:
             raise HTTPException(status_code=404, detail="run not found")
         distance = store.garmin.listed_distance(row.garmin_id)
         return studio_run(
-            row, store.facts.read(row), distance if distance is not None else connect_distance_m
+            store,
+            row,
+            store.facts.read(row),
+            distance if distance is not None else connect_distance_m,
         )
 
     @api.put(

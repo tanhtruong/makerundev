@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { strFromU8, unzipSync } from "fflate";
 
+import { gpx } from "./gpx";
 import { expect, test } from "./server";
 
 const TEST_KEY = "personal-api-key-0123456789";
@@ -156,4 +157,46 @@ test("a saved key syncs from Garmin while the page follows its progress in the a
   expect(files["04.png"]?.byteLength).toBeGreaterThan(1000);
   expect((files["reel.mp4"] ?? files["reel.webm"])?.byteLength).toBeGreaterThan(10000);
   expect([...origins]).toEqual([new URL(page.url()).origin]);
+});
+
+test("an open Studio year recap includes newly synced runs and signs only the chosen export", async ({
+  page,
+  request,
+}) => {
+  await request.post("/api/activities", {
+    multipart: {
+      files: {
+        name: "private.gpx",
+        mimeType: "application/gpx+xml",
+        buffer: Buffer.from(gpx("Private run", "2026-02-25T05:30:00Z", 2)),
+      },
+    },
+  });
+  await request.put("/api/garmin/key", { data: { key: TEST_KEY } });
+  await page.goto("/studio");
+  await page.getByRole("combobox", { name: "Story" }).selectOption({ label: "Year recap" });
+  await page.getByLabel("Cover headline").fill("Winter training");
+  const caption = page.getByLabel("Caption", { exact: true });
+  await expect(caption).toHaveValue(/2\.00 km/);
+  await page.getByRole("button", { name: "Sync now" }).click();
+  await expect(page.getByRole("button", { name: "Syncing…" })).toBeDisabled();
+  await request.post("/e2e/garmin/release");
+  await expect(caption).toHaveValue(/3 runs/);
+  await page.getByRole("combobox", { name: "Export" }).selectOption("carousel");
+  async function collect() {
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export ZIP" }).click();
+    return unzipSync(await readFile(await (await download).path()));
+  }
+  const unsigned = await collect();
+  expect(strFromU8(unsigned["caption.txt"] ?? new Uint8Array())).toContain("3 runs");
+  const alt = strFromU8(unsigned["alt-text.txt"] ?? new Uint8Array());
+  expect(alt).toContain("3 runs");
+  expect(alt).toContain("Winter training");
+  expect(alt).not.toMatch(/makerun\.dev|Private run|2026/);
+  await page.getByRole("checkbox", { name: /makerun\.dev/ }).check();
+  const signed = await collect();
+  expect(strFromU8(signed["alt-text.txt"] ?? new Uint8Array())).toContain("makerun.dev");
+  expect(signed["01.png"]?.byteLength).toBeGreaterThan(1000);
+  expect(Buffer.from(unsigned["01.png"] ?? []).equals(Buffer.from(signed["01.png"] ?? []))).toBe(false);
 });

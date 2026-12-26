@@ -5281,6 +5281,29 @@
         ],
         "title": "StravaStatus"
       },
+      "StudioBest": {
+        "properties": {
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "elapsed_s": {
+            "type": "number",
+            "title": "Elapsed S"
+          },
+          "previous_s": {
+            "type": "number",
+            "title": "Previous S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_m",
+          "elapsed_s",
+          "previous_s"
+        ],
+        "title": "StudioBest"
+      },
       "StudioPoint": {
         "properties": {
           "distance_m": {
@@ -5315,6 +5338,42 @@
           "pace_s_per_km"
         ],
         "title": "StudioPoint"
+      },
+      "StudioRecap": {
+        "properties": {
+          "activities": {
+            "type": "integer",
+            "title": "Activities"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "moving_s": {
+            "type": "number",
+            "title": "Moving S"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/StudioTotals"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "peak": {
+            "$ref": "#/components/schemas/StudioTotals",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "activities",
+          "distance_m",
+          "moving_s",
+          "series",
+          "peak"
+        ],
+        "title": "StudioRecap"
       },
       "StudioReps": {
         "properties": {
@@ -5373,6 +5432,35 @@
       },
       "StudioStory": {
         "properties": {
+          "month": {
+            "$ref": "#/components/schemas/StudioRecap"
+          },
+          "year": {
+            "$ref": "#/components/schemas/StudioRecap"
+          },
+          "block": {
+            "$ref": "#/components/schemas/StudioTotals"
+          },
+          "previous_block": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudioTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "personal_best": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudioBest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "distance_m": {
             "type": "number",
             "title": "Distance M"
@@ -5486,6 +5574,11 @@
         },
         "type": "object",
         "required": [
+          "month",
+          "year",
+          "block",
+          "previous_block",
+          "personal_best",
           "distance_m",
           "moving_s",
           "elapsed_s",
@@ -5502,6 +5595,29 @@
           "source_format"
         ],
         "title": "StudioStory"
+      },
+      "StudioTotals": {
+        "properties": {
+          "activities": {
+            "type": "integer",
+            "title": "Activities"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "moving_s": {
+            "type": "number",
+            "title": "Moving S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activities",
+          "distance_m",
+          "moving_s"
+        ],
+        "title": "StudioTotals"
       },
       "SwimLength": {
         "properties": {

@@ -1,3 +1,4 @@
+import type { HistoryGraphic } from "@/features/studio/utils/history";
 import type { StudioStory } from "@/lib/api/model/studio-story.gen";
 import { distance, duration, metres } from "@/lib/format";
 
@@ -129,6 +130,26 @@ export function graphics(c: CanvasRenderingContext2D, width: number, dark: boole
       rect(80, y + 30, (width * n * ease(q)) / max, 50, i ? accent : tint);
     }
   }
+  function history(graphic: HistoryGraphic, q: number) {
+    if ("pair" in graphic) {
+      pair(...graphic.pair, q);
+      return;
+    }
+    const { series, peak: max, step, format } = graphic;
+    const dx = width / series.length;
+    label("Peak " + step, 80, 726, 40, text, 580, width * 0.4);
+    label(format(max), right, 726, 43, text, 720, width * 0.57, "right");
+    line(80, 794, right, 794, rule);
+    line(80, 1050, right, 1050, rule);
+    series.forEach((value, i) => {
+      const h = max ? (value / max) * 256 * ease(q * 2 - i / series.length) : 0;
+      const peak = max > 0 && value === max;
+      rect(80 + (i + 0.1) * dx, 1050 - h, 0.8 * dx, h, peak ? accent : tint);
+      if (peak && h > 0) dot(80 + (i + 0.5) * dx, 1026 - h, 8, accent);
+    });
+    label("First " + step, 80, 1115, 37, text, 560, width * 0.45);
+    label("Last " + step, right, 1115, 37, text, 560, width * 0.45, "right");
+  }
   function clocks(r: StudioStory, q: number) {
     pair("Moving", "Elapsed", r.moving_s, r.elapsed_s, duration, q);
   }
@@ -222,5 +243,22 @@ export function graphics(c: CanvasRenderingContext2D, width: number, dark: boole
     label("Rep 1", x, 1115, 36, text, 560, 150, "center");
     label("Rep " + String(ds.length), right, 1115, 36, text, 560, 200, "right");
   }
-  return { label, rect, line, underline, lanes, timer, clocks, pair, plot, splits, reps, right, text, tint, accent };
+  return {
+    label,
+    rect,
+    line,
+    underline,
+    lanes,
+    timer,
+    history,
+    clocks,
+    pair,
+    plot,
+    splits,
+    reps,
+    right,
+    text,
+    tint,
+    accent,
+  };
 }
