@@ -6,6 +6,10 @@ A change to a metric definition is always listed, with how results shift for exi
 
 ## [Unreleased]
 
+### Added
+
+- Search metric definitions on [makerun.dev](https://makerun.dev/guides.html) and download a synthetic interval session. Three guides use it to compare kilometre splits with best efforts, analyse watch data in Python and calculate training load.
+
 ## [0.11.0] - 2026-12-26
 
 ### Added

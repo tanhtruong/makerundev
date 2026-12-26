@@ -31,3 +31,16 @@ test("the sample expands all splits and resets the table for each breakdown", as
   await expect(rows.last()).toHaveText("10 km");
   await expect(page.getByRole("button", { name: /Show all|Show fewer/ })).toHaveCount(0);
 });
+
+test("the public guide finds metrics by name and definition and clears the search", async ({ page }) => {
+  await page.getByRole("link", { name: "Guides", exact: true }).click();
+  const search = page.getByRole("searchbox", { name: "Search metrics" });
+  const metric = page.getByRole("term");
+  await search.fill("Flat Ground");
+  await expect(metric).toHaveText(["Grade-adjusted pace"]);
+  await search.fill("trimp");
+  await expect(metric.filter({ hasText: /^TRIMP$/ })).toBeVisible();
+  await expect(metric.filter({ hasText: /^Grade-adjusted pace$/ })).toHaveCount(0);
+  await search.fill("");
+  await expect(metric.filter({ hasText: /^Grade-adjusted pace$/ })).toBeVisible();
+});

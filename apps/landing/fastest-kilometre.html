@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your fastest kilometre and your fastest split · makerundev</title>
+    <meta name="description" content="Find the 17 seconds between a 4:13 split and a 3:56 best kilometre with a free sample workout.">
+    <link rel="icon" href="assets/runner.png">
+    <link rel="stylesheet" href="site.css">
+    <link rel="stylesheet" href="guides.css">
+  </head>
+  <body>
+    <a class="skip" href="#article">Skip to article</a>
+    <header>
+      <nav class="wrap" aria-label="Main">
+        <a class="brand" href="index.html"><img src="assets/runner.png" width="50" height="50" alt="">makerundev</a>
+        <a href="index.html#sample">Sample run</a>
+        <a href="index.html#install">Installation</a>
+        <a class="repo" href="guides.html">Guides</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <article id="article">
+        <h1>Where did the extra 17 seconds go?</h1>
+        <p class="lead">In our <a href="index.html#sample">sample interval session</a>, the fastest complete kilometre split took 4:13. Switch from Splits to Best efforts and the same run has a 3:56 kilometre. Both clocks are right.</p>
+        <a class="download" href="assets/intervals-6x800.tcx.gz" download>Download sample run (TCX.gz)</a>
+        <h2>One run, two starting lines</h2>
+        <p>Imagine a volunteer with a stopwatch at every kilometre marker. They can time you from the third marker to the fourth, or the fourth to the fifth. Those are your <a href="guides.html?q=split#search">splits</a>. A fast stretch that crosses a marker gets divided between two readings.</p>
+        <p>Now imagine starting a watch at every recorded point on the route and stopping it 1,000 metres later. The quickest time wins. That’s your <a href="guides.html?q=best+effort#search">best effort</a>. If the finish falls between two samples, makerundev estimates the crossing time from the distance covered between them.</p>
+        <table aria-label="Two timing windows in the sample workout">
+          <thead><tr><th scope="col">Kilometre</th><th scope="col">Start</th><th scope="col">Finish</th><th scope="col">Time</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Split 4</th><td>3,000 m</td><td>4,000 m</td><td>4:13</td></tr>
+            <tr><th scope="row">Best effort</th><td>2,443 m</td><td>3,443 m</td><td>3:56</td></tr>
+          </tbody>
+        </table>
+        <h2>Look just before the first repeat</h2>
+        <p>The warm-up ends at 2,646 m. The first 800 m repeat starts there, at about 3:30 per kilometre. The fastest kilometre begins 203 m before that change of pace and ends just before the first recovery.</p>
+        <p>Split 4 starts almost halfway through the first repeat. It catches all 90 seconds of the easy jog between repeats. Shifting that window earlier swaps a slow recovery for the quicker end of the warm-up.</p>
+        <h2>Check it on your own machine</h2>
+        <p>The download is a synthetic version sampled every three seconds, with GPS coordinates omitted. With <a href="https://docs.astral.sh/uv/getting-started/installation/">uv installed</a>, open a terminal in your downloads folder. Use the saved filename if your browser unpacked it.</p>
+        <pre><code>uvx makerundev splits intervals-6x800.tcx.gz
+uvx makerundev efforts intervals-6x800.tcx.gz
+uvx makerundev laps intervals-6x800.tcx.gz</code></pre>
+        <p>Splits 4 through 8 each show 4:13. The final row covers only 510 m, so leave it out of the comparison. Look for 3:56 beside 1 km in the second result. The third command shows the 15-minute warm-up and the six work laps of 2:48 each.</p>
+        <p>On a run with stops there’s a second difference. Splits show moving time. Best efforts include pauses, so stopping at a crossing can cost you a personal best even if your moving pace looks quick.</p>
+        <p class="next"><a href="python.html">Next, measure the six repeats in Python</a></p>
+      </article>
+    </main>
+    <footer><div class="wrap">
+      <a class="brand" href="index.html">makerundev</a>
+      <a href="index.html#sample">Sample run</a>
+      <a href="index.html#install">Installation</a>
+      <a href="guides.html#search">Search metrics</a>
+    </div></footer>
+  </body>
+</html>
