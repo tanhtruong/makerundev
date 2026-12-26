@@ -1,6 +1,7 @@
 import { Link, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 
+import { isDemo } from "@/lib/demo";
 import { Page, PageHeading } from "@/components/layouts/page";
 import { Button } from "@/components/ui/button";
 import { ActivityCharts } from "@/features/activities/components/activity-charts";
@@ -156,7 +157,7 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
       )}
       {activity.workout && <WorkoutTable workout={activity.workout} showsSpeed={activity.shows_speed} />}
       <ActivityBreakdown activity={activity} />
-      {activity.counts_for_performance ? (
+      {activity.counts_for_performance && !isDemo ? (
         <ExclusionToggle activityId={activity.id} excluded={activity.excluded_from_performance} />
       ) : (
         activity.sport === "treadmill_running" && (

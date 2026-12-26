@@ -1,15 +1,17 @@
 ## What and why
 
-<!-- What changes for a user or developer, and why. Link the issue: "Closes #123". -->
+What changes for a runner or developer? Link the issue with `Closes #123` if applicable.
 
 ## Proof
 
-- [ ] `make check` passes
-- [ ] New or changed tests were seen failing before the change (say which line you reverted)
-- [ ] A changed metric updates its entry under `glossary/` and says how results shift for existing users
-- [ ] A change people can see includes before and after screenshots
-- [ ] A change a user, CLI caller, library caller or API client can see has its entry under `[Unreleased]` in `CHANGELOG.md`, and the entries it makes false are corrected
+For prose alone, describe what you previewed or tried. CI runs the checks. Delete any lines below that do not apply.
+
+- Code changes - give the results of `make check` and, for web or OpenAPI changes, `make check-web`.
+- Tests - name the behaviour you broke and the assertion that failed.
+- Metrics - link the updated glossary entry and explain how existing results change.
+- UI - show before and after screenshots with generated data, or just after for a new view.
+- User-facing changes - include the entry under `[Unreleased]` in `CHANGELOG.md` and correct any affected entries.
 
 ## Still pending
 
-<!-- Anything not done or not verified yet. Write "Nothing" if so. -->
+List anything you couldn't verify and where you need help.

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Running guides and metric definitions · makerundev</title>
+    <meta name="description" content="Look up running metrics and work through a sample interval session. Compare your best kilometre with your splits, analyse watch data in Python and calculate training load.">
+    <link rel="icon" href="assets/runner.png">
+    <link rel="stylesheet" href="site.css">
+    <link rel="stylesheet" href="guides.css">
+    <script defer src="terms.js"></script>
+    <script defer src="guide.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#search">Skip to metric search</a>
+    <header>
+      <nav class="wrap" aria-label="Main">
+        <a class="brand" href="index.html"><img src="assets/runner.png" width="50" height="50" alt="">makerundev</a>
+        <a href="index.html#sample">Sample run</a>
+        <a href="index.html#install">Installation</a>
+        <a class="repo" href="https://github.com/tanhtruong/makerundev">GitHub</a>
+      </nav>
+    </header>
+    <main class="wrap library">
+      <section class="reading">
+        <h1>Running guides</h1>
+        <p>One sample run, six 800 m repeats. Follow the numbers from the watch to your training log.</p>
+        <a class="mobile-search" href="#search">Search metrics</a>
+        <ul>
+          <li><a href="fastest-kilometre.html">Why the best kilometre beats the split</a>
+            <p>Find a 3:56 kilometre in a run whose fastest full split took 4:13.</p></li>
+          <li><a href="python.html">Read a watch file in Python</a>
+            <p>Use Polars to measure time and distance in the hard efforts.</p></li>
+          <li><a href="training-load.html">What a rest day does to training load</a>
+            <p>Calculate TRIMP and follow fitness, fatigue and form for three days.</p></li>
+        </ul>
+        <a class="download" href="assets/intervals-6x800.tcx.gz" download>Download sample run (TCX.gz)</a>
+        <p class="note">Synthetic data · 13 KB · No GPS coordinates</p>
+      </section>
+      <section class="reference" aria-labelledby="definitions-title">
+        <h2 id="definitions-title">Metric definitions</h2>
+        <p>From the <a href="https://github.com/tanhtruong/makerundev/blob/main/GLOSSARY.md">glossary</a> used in the app.</p>
+        <noscript>Enable JavaScript to search, or open the glossary to browse by topic.</noscript>
+        <div id="metrics" hidden>
+          <div class="lookup">
+            <label for="search">Search metrics</label>
+            <input id="search" type="search" placeholder="Try pace, TRIMP or heart rate" aria-controls="definitions">
+            <span id="matches" role="status"></span>
+          </div>
+          <dl id="definitions"></dl>
+        </div>
+      </section>
+    </main>
+    <footer><div class="wrap">
+      <a class="brand" href="index.html">makerundev</a>
+      <a href="index.html#sample">Sample run</a>
+      <a href="index.html#install">Installation</a>
+      <a href="#search">Search metrics</a>
+    </div></footer>
+  </body>
+</html>

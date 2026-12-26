@@ -31,4 +31,4 @@ makerundev anonymize morning.fit shifted.fit
 
 `anonymize` moves every position in a FIT, GPX or TCX file far away and keeps the rest byte for byte. It lists what it could not check, such as names, a device serial, and in a FIT file unknown messages and developer fields.
 
-See the [project README](https://github.com/tanhtruong/makerundev) for the full documentation.
+[Python examples and record columns](https://github.com/tanhtruong/makerundev/blob/main/docs/python.md) · [CLI guide](https://github.com/tanhtruong/makerundev/blob/main/docs/cli.md) · [Explore a sample run](https://makerun.dev/#sample)
