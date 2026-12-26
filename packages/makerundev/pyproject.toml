@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/tanhtruong/makerundev"
+Homepage = "https://makerun.dev"
 Documentation = "https://github.com/tanhtruong/makerundev#readme"
 Issues = "https://github.com/tanhtruong/makerundev/issues"
 Source = "https://github.com/tanhtruong/makerundev"

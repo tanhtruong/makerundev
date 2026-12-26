@@ -1,6 +1,6 @@
 # makerundev-server
 
-A self-hosted web app for your running data, built on the [`makerundev`](https://pypi.org/project/makerundev/) library. Import FIT, GPX and TCX files, browse your activities and see pace, heart-rate and elevation charts, time in heart-rate zones and training load. Everything stays on your machine: there are no accounts, no external services and no CDN assets.
+A self-hosted web app for your running data, built on the [`makerundev`](https://pypi.org/project/makerundev/) library. Import FIT, GPX and TCX files, browse your activities and see pace, heart-rate and elevation charts, time in heart-rate zones and training load. Local file import works offline. Garmin and Strava sync and remote map tiles are optional. [Explore a sample run](https://makerun.dev/#sample) before installing.
 
 ## Run it
 
@@ -18,14 +18,16 @@ With Docker, from the image published with each release:
 docker run --name makerundev -p 127.0.0.1:8000:8000 -v makerundev-data:/data ghcr.io/tanhtruong/makerundev-server
 ```
 
-From a clone of the repository, to work on it:
+To work on a clone, build the web pages with Node and pnpm before starting the server.
 
 ```bash
-uv sync
-uv run makerundev-server
+make sync
+make sync-web
+make build-web
+make serve
 ```
 
-The React pages, the activity list for now, need the web app built once with `make sync-web` and `make build-web`, which need Node and pnpm; until then they say so, and the other pages work. `docker compose up` in the clone builds the image, web app included, from the checkout instead.
+The JSON API also works without building the web app. `docker compose up` in the clone builds the image, web app included, from the checkout instead.
 
 ## Configuration
 
