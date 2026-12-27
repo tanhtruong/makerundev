@@ -21,10 +21,11 @@ from fitdecode import profile
 from fitdecode.utils import compute_crc
 from makerundev import ActivityFileError, Lap, Sport, load
 from makerundev.io import unzip
-from makerundev.model import LapIntensity, LapTrigger
+from makerundev.model import DeviceFigures, LapIntensity, LapTrigger
 
 FIXTURES = Path(__file__).parent / "fixtures"
 START = dt.datetime(2026, 3, 1, 7, 0, tzinfo=dt.UTC)
+FIT_EPOCH = dt.datetime(1989, 12, 31, tzinfo=dt.UTC)
 ONE_ROW = [{"t": 0.0, "distance": 0.0}]
 REGIONS = {
     "asia",
@@ -383,6 +384,37 @@ def test_a_damaged_fit_file_is_read_or_refused_but_never_breaks_the_reader(make_
             causes.add(type(error.__cause__))
 
     assert {TypeError, pl.exceptions.ComputeError} <= causes
+
+
+@pytest.mark.parametrize(
+    ("size_and_type", "cause"), [(b"\x08\x8f", OSError), (b"\x08\x89", OverflowError)]
+)
+def test_a_timestamp_out_of_range_is_refused(make_fit, size_and_type, cause):
+    # Eight bytes wide, the timestamp swallows the distance, whose size puts it out of range.
+    original = make_fit([{"t": 0.0, "distance": 21_400_000.0}])
+    timestamp_field = b"\xfd\x04\x86"
+    damaged = original[:-2].replace(timestamp_field, b"\xfd" + size_and_type, 1)
+
+    with pytest.raises(ActivityFileError, match="damaged data") as refused:
+        load(damaged + compute_crc(damaged).to_bytes(2, "little"))
+
+    assert isinstance(refused.value.__cause__, cause)
+
+
+def test_device_figures_and_a_start_that_are_not_numbers_or_times_are_left_out(make_fit):
+    rows = [{"t": float(i), "distance": i * 3.0} for i in range(30)]
+    original = make_fit(rows, session_fields={"total_calories": 300, "total_training_effect": 3.1})
+    session = original.rindex(b"\x0b\x02\x84")
+    calories_as_bytes = original[:session] + b"\x0b\x02\x02" + original[session + 3 :]
+    start = int((START - FIT_EPOCH).total_seconds()).to_bytes(4, "little")
+    before_the_clock_was_set = start[:3] + b"\x05"
+    head, _, tail = calories_as_bytes[:-2].rpartition(start)
+    damaged = head + before_the_clock_was_set + tail
+    activity = load(damaged + compute_crc(damaged).to_bytes(2, "little"))
+
+    assert load(original).device_figures == DeviceFigures(3.1, None, None, 300)
+    assert activity.device_figures == DeviceFigures(3.1, None, None, None)
+    assert activity.start_time == START
 
 
 def test_single_activity_zip_is_read_as_the_file_inside(steady_run_fit, make_zip, tmp_path):

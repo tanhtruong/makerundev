@@ -13,6 +13,7 @@ import polars as pl
 from makerundev.errors import ActivityFileError
 from makerundev.io.fit_stryd import APPLICATION_ID, read_stryd
 from makerundev.io.fit_swim import LengthMessage, pool_swim
+from makerundev.io.fit_values import count, moment, number, text
 from makerundev.io.fit_workout import intensity, read_workout
 from makerundev.model import Activity, DeviceFigures, Lap, LapTrigger, Pause, Sensor, Sport
 
@@ -92,13 +93,17 @@ GARMIN_ACRONYMS = {
     "nfc",
     "id",
 }
-# What fitdecode and the stream raise when a value has the wrong type, size or range.
+# What fitdecode and the stream raise when a value has the wrong type, size or range. The
+# OSError is a timestamp out of range, since the data is already in memory.
 _DAMAGED = (
     AssertionError,
     IndexError,
     KeyError,
+    OSError,
+    OverflowError,
     TypeError,
     ValueError,
+    pl.exceptions.PanicException,
     pl.exceptions.PolarsError,
     struct.error,
 )
@@ -166,21 +171,20 @@ def read_fit(data: bytes) -> Activity:
                         pauses.append(Pause(stopped, when))
                     stopped = None
             elif frame.name == "workout":
-                workout_name = _value(frame, "wkt_name")
+                workout_name = text(_value(frame, "wkt_name"))
             elif frame.name == "workout_step":
                 steps.append(frame)
             elif frame.name == "length" and _value(frame, "length_type") in {"active", "idle"}:
                 rest = _value(frame, "length_type") == "idle"
-                stroke = _value(frame, "swim_stroke")
                 lengths.append(
                     LengthMessage(
-                        start=_value(frame, "start_time"),
-                        end=_value(frame, "timestamp"),
+                        start=moment(_value(frame, "start_time")),
+                        end=moment(_value(frame, "timestamp")),
                         rest=rest,
-                        stroke=stroke if isinstance(stroke, str) else None,
-                        strokes=_value(frame, "total_strokes"),
-                        seconds=_value(frame, "total_timer_time"),
-                        elapsed=_value(frame, "total_elapsed_time"),
+                        stroke=text(_value(frame, "swim_stroke")),
+                        strokes=count(_value(frame, "total_strokes")),
+                        seconds=number(_value(frame, "total_timer_time")),
+                        elapsed=number(_value(frame, "total_elapsed_time")),
                     )
                 )
             elif frame.name == "lap":
@@ -189,16 +193,18 @@ def read_fit(data: bytes) -> Activity:
                     laps.append(lap)
             elif frame.name == "session" and not session_seen:
                 session_seen = True
-                pool_length = _value(frame, "pool_length")
+                pool_length = number(_value(frame, "pool_length"))
                 open_water = _value(frame, "sub_sport") == "open_water"
                 figures = DeviceFigures(
-                    aerobic_training_effect=_value(frame, "total_training_effect"),
-                    anaerobic_training_effect=_value(frame, "total_anaerobic_training_effect"),
-                    exercise_load=_value(frame, "training_load_peak"),
-                    calories_kcal=_value(frame, "total_calories"),
+                    aerobic_training_effect=number(_value(frame, "total_training_effect")),
+                    anaerobic_training_effect=number(
+                        _value(frame, "total_anaerobic_training_effect")
+                    ),
+                    exercise_load=number(_value(frame, "training_load_peak")),
+                    calories_kcal=count(_value(frame, "total_calories")),
                 )
                 sport = _sport(_value(frame, "sport"), _value(frame, "sub_sport"))
-                start_time = _value(frame, "start_time")
+                start_time = moment(_value(frame, "start_time"))
             elif frame.name == "device_info":
                 index = _value(frame, "device_index")
                 if isinstance(index, int) and index > 0:
@@ -261,8 +267,8 @@ def _lap(frame: Any) -> Lap | None:
     start_time = _value(frame, "start_time")
     if not isinstance(start_time, dt.datetime):
         return None
-    elapsed = _value(frame, "total_elapsed_time")
-    distance = _value(frame, "total_distance")
+    elapsed = number(_value(frame, "total_elapsed_time"))
+    distance = number(_value(frame, "total_distance"))
     return Lap(
         trigger=_trigger(_value(frame, "lap_trigger")),
         intensity=intensity(_value(frame, "intensity")),

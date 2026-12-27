@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Any
 
+from makerundev.io.fit_values import number
 from makerundev.model import LapIntensity, Sport, Workout, WorkoutStep, WorkoutTarget
 
 MAX_REPEAT_DEPTH = 16
@@ -38,8 +39,8 @@ def read_workout(name: str | None, frames: list[Any], sport: Sport) -> Workout |
             starts[index] = len(steps)
         step = WorkoutStep(
             intensity=intensity(frame.get_value("intensity", fallback=None)),
-            duration_s=frame.get_value("duration_time", fallback=None),
-            distance_m=frame.get_value("duration_distance", fallback=None),
+            duration_s=number(frame.get_value("duration_time", fallback=None)),
+            distance_m=number(frame.get_value("duration_distance", fallback=None)),
             open_end=duration == "open",
             target=_target(frame, sport),
             repeat_count=None,
@@ -82,14 +83,9 @@ def _target(frame: Any, sport: Sport) -> WorkoutTarget | None:
     zone = "hr" if kind == "heart_rate" else kind
     if frame.get_value(f"target_{zone}_zone", fallback=None):
         return None
-    low = frame.get_value(f"custom_target_{kind}_low", fallback=None)
-    high = frame.get_value(f"custom_target_{kind}_high", fallback=None)
-    if (
-        not isinstance(low, (int, float))
-        or not isinstance(high, (int, float))
-        or low > high
-        or high <= 0
-    ):
+    low = number(frame.get_value(f"custom_target_{kind}_low", fallback=None))
+    high = number(frame.get_value(f"custom_target_{kind}_high", fallback=None))
+    if low is None or high is None or low > high or high <= 0:
         return None
     if kind == "speed" and low > 0:
         return WorkoutTarget("m/s", low, high)
