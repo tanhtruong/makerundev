@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from makerundev_server.db import ActivityRow
 from makerundev_server.settings import AthleteSettings
 
-FACTS_VERSION = 5
+FACTS_VERSION = 6
 PARSER_VERSION = 8
 PROGRESS_EVERY = 100
 

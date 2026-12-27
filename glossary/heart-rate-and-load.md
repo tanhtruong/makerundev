@@ -1,6 +1,6 @@
 # Heart rate and training load
 
-**Heart rate** - Beats per minute at the time of a recorded sample.
+**Heart rate** - Beats per minute at the time of a recorded sample. A zero is a dropout, not a measurement, so it counts as no reading.
 
 **Average heart rate** - Heart rate averaged over an activity's moving intervals, each weighted by its duration, so a pause does not pull it down.
 

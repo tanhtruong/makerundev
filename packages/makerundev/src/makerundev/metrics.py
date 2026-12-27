@@ -140,7 +140,7 @@ def summarize(activity: Activity) -> Summary:
     moving_weights = np.where(steps.moving, steps.seconds, 0.0)
     distance = float(np.nansum(steps.meters))
     moving_s = float(moving_weights.sum())
-    heart_rate = _column(activity, "heart_rate")
+    heart_rate = _measured(activity, "heart_rate")
     cadence = _column(activity, "cadence")
     power = _column(activity, "power")
     altitude = _column(activity, "altitude")
@@ -408,7 +408,7 @@ def zone_boundaries_bpm(
 
 def _heart_rate_intervals(activity: Activity) -> tuple[FloatArray, FloatArray] | None:
     steps = _intervals(activity)
-    heart_rate = _column(activity, "heart_rate")[:-1]
+    heart_rate = _measured(activity, "heart_rate")[:-1]
     mask = steps.recording & ~np.isnan(heart_rate) & (steps.seconds > 0)
     if not mask.any():
         return None
@@ -444,14 +444,12 @@ def aerobic_decoupling(activity: Activity) -> float | None:
     if not activity.sport.is_running:
         return None
     steps = _intervals(activity)
-    heart_rate = _column(activity, "heart_rate")[:-1]
-    mask = steps.moving & ~np.isnan(heart_rate)
-    if not mask.any():
-        return None
-    seconds, meters, heart_rate = steps.seconds[mask], steps.meters[mask], heart_rate[mask]
-    started = np.cumsum(seconds) - seconds
-    first = started < seconds.sum() / 2
-    halves = [first, ~first]
+    heart_rate = _measured(activity, "heart_rate")[:-1]
+    seconds, meters = steps.seconds[steps.moving], steps.meters[steps.moving]
+    heart_rate = heart_rate[steps.moving]
+    first = np.cumsum(seconds) - seconds < seconds.sum() / 2
+    measured = ~np.isnan(heart_rate)
+    halves = [measured & first, measured & ~first]
     if not all(half.any() for half in halves):
         return None
     efficiency = [

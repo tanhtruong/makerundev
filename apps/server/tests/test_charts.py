@@ -150,19 +150,22 @@ def test_each_bucket_keeps_the_order_of_its_extremes_at_its_first_and_last_sampl
     assert (second.distance_m, second.elapsed_s, second.heart_rate_bpm) == (36.0, 9.0, 120.0)
 
 
-def test_a_stretch_without_heart_rate_is_null_while_pace_goes_on():
+@pytest.mark.parametrize("dropout", [None, 0.0])
+def test_a_stretch_without_heart_rate_is_null_while_pace_goes_on(dropout):
     def heart_rate(i: int) -> float | None:
         if i == 2001:
             return 175.0
-        return None if 2003 <= i < 3000 else 140.0
+        return dropout if 2003 <= i < 3000 else 140.0
 
-    rows = charts.chart_series(stream(5000, heart_rate=heart_rate))
+    frame = stream(5000, heart_rate=heart_rate)
+    rows = charts.chart_series(frame)
 
     assert 175.0 in [row.heart_rate_bpm for row in rows if row.distance_m < 8100.0]
     gap = [row for row in rows if 8100.0 <= row.distance_m <= 11900.0]
     assert gap
     assert {row.heart_rate_bpm for row in gap} == {None}
     assert {row.pace_s_per_km for row in gap} == {250.0}
+    assert charts.series_bounds(frame).heart_rate_bpm == charts.Bounds(low=140.0, high=175.0)
 
 
 def test_without_distance_the_series_still_has_the_readings_over_time():

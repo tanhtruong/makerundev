@@ -192,7 +192,7 @@ def chart_frame(activity: Activity) -> pl.DataFrame:
         elapsed_s=pl.col("elapsed_s"),
         pace_s_per_km=pl.when(moving_speed).then(1000 / pl.col("smoothed_speed")),
         speed_mps=pl.when(moving_speed).then(pl.col("smoothed_speed")),
-        heart_rate_bpm=pl.col("heart_rate"),
+        heart_rate_bpm=pl.when(pl.col("heart_rate") != 0).then(pl.col("heart_rate")),
         altitude_m=pl.col("altitude"),
         cadence_spm=pl.col("cadence")
         if sport.cadence_unit == "steps/min"

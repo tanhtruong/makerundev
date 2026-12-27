@@ -44,7 +44,7 @@ const guideTerms = [
   {"name":"Grade-adjusted pace","meaning":"The flat-ground pace with the same energy cost as a run's moving pace, by the running cost model of Minetti et al. (2002).","alias":"GAP"},
   {"name":"Ground contact balance","meaning":"The left foot's share of total ground contact time, in percent. At 50% the two feet spend equal time on the ground."},
   {"name":"Ground contact time","meaning":"How long a foot stays on the ground in one step, in milliseconds. FIT calls it stance time."},
-  {"name":"Heart rate","meaning":"Beats per minute at the time of a recorded sample."},
+  {"name":"Heart rate","meaning":"Beats per minute at the time of a recorded sample. A zero is a dropout, not a measurement, so it counts as no reading."},
   {"name":"Heart-rate zone","meaning":"A heart-rate band bounded by user-chosen thresholds. A heart rate equal to a threshold belongs to the higher zone. Thresholds default to 60, 70, 80 and 90 % (the starts of zones 2 to 5). They are percentages of max heart rate or of heart-rate reserve, as the zone model says. A fixed start in bpm overrides that zone’s percentage. A fixed start for zone 1 puts lower readings in a separate band below zone 1."},
   {"name":"Humidity","meaning":"Relative humidity measured at the Stryd foot pod, as a percentage."},
   {"name":"Interval","meaning":"The span between two consecutive records. Metrics are computed over intervals, not samples: an interval's duration and distance are the differences between its two records, and its heart rate, cadence and power are those of its first record."},

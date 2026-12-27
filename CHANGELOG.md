@@ -18,6 +18,7 @@ A change to a metric definition is always listed, with how results shift for exi
 
 - Activity charts draw a steady reading as steady. Heart rate, elevation, cadence, power, running dynamics, respiration rate, temperature and the Stryd readings now keep a minimum range on the value axis, as pace and speed already did. A cadence that moves between 174 and 176 steps/min no longer fills the plot.
 - Time in zones, the split bars beside the activity list and the distance bars under Recent runs match the bars in the activity table: one height, one shape and your accent colour.
+- A heart rate of 0 counts as no reading. Some straps write 0 when they lose contact, which pulled down average heart rate, added time in or below zone 1, and skewed aerobic decoupling. `makerundev summary --long` stopped with an error when the whole first half was 0. Decoupling now splits the moving time in half before it leaves out missing readings, as the glossary defines it, so it shifts for runs with heart rate gaps and shows `-` when either half has no reading. Charts show those stretches as gaps. Existing activities are worked out again the first time the app starts: average heart rate rises for affected ones, TRIMP stays the same, and an activity with only zeros now has no heart rate or TRIMP.
 
 ### Fixed
 

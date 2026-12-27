@@ -239,6 +239,47 @@ def test_aerobic_decoupling_compares_efficiency_of_both_halves_of_a_run():
     assert aerobic_decoupling(run(rows)) == pytest.approx((1 - 140 / 147) * 100, abs=0.01)
 
 
+@pytest.mark.parametrize(("dropout_s", "expected_decoupling"), [(300, 0.0), (700, None)])
+def test_a_heart_rate_of_zero_counts_as_no_reading(dropout_s, expected_decoupling):
+    def figures(dropout):
+        rows = steady(1200, 3.0, heart_rate=150)
+        for row in rows[:dropout_s]:
+            row["heart_rate"] = dropout
+        activity = run(rows)
+        return (
+            summarize(activity),
+            time_in_zones(activity, boundaries_bpm=(130, 160)),
+            trimp(activity, resting_hr=50, max_hr=200),
+            aerobic_decoupling(activity),
+        )
+
+    summary, zones, _, decoupling = figures(0.0)
+
+    assert figures(0.0) == figures(None)
+    assert (summary.avg_heart_rate, summary.max_heart_rate) == (150.0, 150.0)
+    assert zones == [0.0, 1200.0 - dropout_s, 0.0]
+    assert decoupling == (expected_decoupling and pytest.approx(expected_decoupling))
+
+
+def test_aerobic_decoupling_halves_the_moving_time_even_where_heart_rate_is_missing():
+    rows = steady(600, 3.0, heart_rate=140) + steady(
+        600, 3.0, start_t=601.0, start_d=1803.0, heart_rate=147
+    )
+    for row in rows[:400]:
+        row["heart_rate"] = None
+
+    assert aerobic_decoupling(run(rows)) == pytest.approx((1 - 140 / 147) * 100, abs=0.01)
+
+
+def test_a_run_with_only_zero_heart_rates_has_no_heart_rate_figures():
+    activity = run(steady(600, 3.0, heart_rate=0.0))
+
+    assert summarize(activity).avg_heart_rate is None
+    assert summarize(activity).max_heart_rate is None
+    assert trimp(activity, resting_hr=50, max_hr=200) is None
+    assert aerobic_decoupling(activity) is None
+
+
 def test_training_load_fills_rest_days_and_reports_form_after_the_day():
     day0 = dt.date(2026, 3, 1)
 
