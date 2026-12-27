@@ -164,13 +164,14 @@ def test_trimp_prints_the_banister_score_as_a_whole_number(tmp_path, make_fit):
     assert result.output == "50\n"
 
 
+@pytest.mark.parametrize("reading", [{}, {"hr": 0}], ids=["absent", "zero"])
 @pytest.mark.parametrize(
     "arguments",
     [["zones", "--max-hr", "190"], ["trimp", "--max-hr", "190", "--resting-hr", "50"]],
 )
-def test_heart_rate_commands_fail_on_a_file_without_heart_rate(tmp_path, make_fit, arguments):
+def test_heart_rate_commands_fail_without_usable_readings(tmp_path, make_fit, arguments, reading):
     path = tmp_path / "run.fit"
-    path.write_bytes(make_fit([{"t": float(t), "distance": t * 3.0} for t in range(60)]))
+    path.write_bytes(make_fit([{"t": float(t), "distance": t * 3.0, **reading} for t in range(60)]))
 
     result = CliRunner().invoke(app, [arguments[0], str(path), *arguments[1:]])
 
@@ -231,6 +232,19 @@ def test_laps_and_splits_print_a_single_lap_and_split(tmp_path, make_fit):
 
     assert laps.output.splitlines() == [" 1  0.80 km  3:20  4:10 /km"]
     assert splits.output.splitlines() == [" 1  0.80 km  3:20  4:10 /km"]
+
+
+@pytest.mark.parametrize(("first", "second"), [(0, 150), (150, 0)])
+def test_long_summary_when_one_half_has_only_zero_heart_rates(tmp_path, make_fit, first, second):
+    path = tmp_path / "dropout.fit"
+    rows = [dict(t=i, distance=i * 3, hr=first if i < 60 else second) for i in range(121)]
+    path.write_bytes(make_fit(rows))
+
+    result = CliRunner().invoke(app, ["summary", "--long", str(path)])
+
+    assert result.exit_code == 0
+    assert "150 bpm" in result.output
+    assert "aerobic decoupling -" in result.output
 
 
 def test_summary_prints_each_readable_file_and_long_adds_gap_decoupling_and_estimated_power(
