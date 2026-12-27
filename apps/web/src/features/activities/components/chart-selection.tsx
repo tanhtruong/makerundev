@@ -20,11 +20,9 @@ export function ChartSelection({
   const first = view?.series[0];
   const last = view?.series.at(-1);
   useEffect(() => {
-    if (view || error) {
-      clear.current?.focus({ preventScroll: true });
-      ref.current?.scrollIntoView({ block: "start" });
-    }
-  }, [view, error]);
+    clear.current?.focus({ preventScroll: true });
+    ref.current?.scrollIntoView({ block: "start" });
+  }, []);
   return (
     <section ref={ref} aria-label="Selection" className="mb-5 scroll-mt-4 border-y border-rule py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

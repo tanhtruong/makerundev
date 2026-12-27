@@ -1,3 +1,4 @@
+import { keepPreviousData } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback } from "react";
 
@@ -10,10 +11,11 @@ export function useSelection(activity: ActivityDetail) {
   const navigate = useNavigate({ from: FROM });
   const { start_s, end_s, axis } = useSearch({ from: FROM });
   const active = start_s !== undefined && end_s !== undefined;
+  // ActivityCharts is keyed by activity and range. Only an axis change can reuse this view.
   const query = useGetActivitySelection(
     activity.id,
     { start_s: start_s ?? 0, end_s: end_s ?? 0, axis },
-    { query: { enabled: active, retry: false, gcTime: 0 } },
+    { query: { enabled: active, retry: false, gcTime: 0, placeholderData: keepPreviousData } },
   );
   const select = useCallback(
     (start?: number, end?: number) => {

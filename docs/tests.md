@@ -54,7 +54,7 @@ In `apps/web/src`, next to the code they test.
 
 - `app/routes/activities.$activityId.test.tsx` - an activity's title from its name or its sport and start in the athlete's timezone, which sensors and summary figures a ride and a run show, a ride's speed in place of pace and in which group, the headings and figures of splits, laps and best efforts, a group with no figures left out, grade-adjusted pace marked as an estimate, the pool length table and swim pace
 - `app/routes/activity-charts.test.tsx` - the pace chart's caption names the paces beyond its axis, the keys step the charts' crosshair and readouts, and the route shape marks its start at the first point and its finish at the last
-- `app/routes/index.test.tsx` - the activity list, the unit each row's pace or speed names on a page of runs and rides, its times in the athlete's timezone (UTC before Settings are saved), its paging, and the filters, sort and page it reads from the URL
+- `app/routes/index.test.tsx` - the activity list, the unit each row's pace or speed names on a page of runs and rides, its times in the athlete's timezone (UTC before Settings are saved), focus when paging or moving to Search while a page loads, and the filters, sort and page it reads from the URL
 - `app/routes/page-titles.test.tsx` - every route names itself in the browser title, and the page for an unknown address links to the activity list without calling it the current page
 - `features/activities/utils/plot.test.ts` - a chart's value axis keeps a minimum span around a steady reading and stops at zero
 - `features/activities/utils/trend-axis.test.ts` - the trend chart's value range, and month boundaries at local midnight on both sides of daylight saving
@@ -70,9 +70,9 @@ In `apps/web/src`, next to the code they test.
 
 In `apps/web/e2e`, each page's path against a real server ([how the harness works](frontend.md#tests)).
 
-- `activity-detail.spec.ts` - an activity's route, charts on a shared cursor, the chosen axis and a zoomed range kept across a reload, and excluding the run from VDOT
+- `activity-detail.spec.ts` - an activity's route, charts on a shared cursor, keyboard focus when changing axes at full range and when zoomed in, the cursor reset when a selection loads, the chosen axis and a zoomed range kept across a reload, and excluding the run from VDOT
 - `activity-list.spec.ts` - importing files with a result for each, the list and its preview, one pane or two, long names kept inside the list, the preview's metric kept when its axis changes, the selected activity and display preferences restored on reload, and that the preview loads neither the map nor the chart library
-- `activity-search.spec.ts` - a search, sort and page kept together in the URL, and a new page of the list opening at its top
+- `activity-search.spec.ts` - a search, sort and page kept together in the URL, a new page of the list opening at its top, and keyboard focus on the page number or the first activity when a paging control becomes disabled
 - `dashboard.spec.ts` - the week, day and activity return path, and saved widgets, metrics, widths and order by drag and keyboard
 - `garmin-settings.spec.ts` - only the chosen Garmin readings reach the settings that are saved
 - `garmin.spec.ts` - a saved key, a sync followed in the athlete's timezone, the synced activity's pause marks, sparse temperature, shared chart cursor and workout plan, removing the key, and Studio after a sync, on `garmin_e2e_server.py`

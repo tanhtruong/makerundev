@@ -140,7 +140,7 @@ function Loaded({ activity, timeZone, route }: { activity: Detail; timeZone: str
               id="activity-charts"
               tabIndex={-1}
             >
-              <ActivityCharts activity={activity} />
+              <ActivityCharts key={`${activity.id}-${search.start_s}-${search.end_s}`} activity={activity} />
             </div>
           )}
         </div>

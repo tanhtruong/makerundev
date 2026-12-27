@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import type { Page } from "@playwright/test";
 
 import { gpx } from "./gpx";
 import { expect, test } from "./server";
@@ -96,9 +97,13 @@ test("an activity page draws the run, links its charts on hover and excludes it 
 
   const axis = page.getByRole("navigation", { name: "Chart axis" });
   const count = await page.getByRole("slider").count();
-  await axis.getByRole("link", { name: "Moving time" }).click();
+  const moving = axis.getByRole("link", { name: "Moving time" });
+  await moving.press("Enter");
   await expect(page).toHaveURL(/\?axis=time$/);
   await expect(page.getByRole("slider", { name: /over moving time/ })).toHaveCount(count);
+  await expect(moving).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(axis.getByRole("link", { name: "Elapsed time" })).toBeFocused();
   await page.reload();
   await expect(axis.getByRole("link", { name: "Moving time" })).toHaveAttribute("aria-current", "page");
   await expect(axis.locator('[aria-current="page"]')).toHaveCount(1);
@@ -114,6 +119,26 @@ test("an activity page draws the run, links its charts on hover and excludes it 
   await page.reload();
   await expect(page.getByRole("button", { name: "Include in VDOT and critical speed" })).toBeVisible();
 });
+
+async function whileSelectionLoads(page: Page, check: () => Promise<void>) {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/selection?*",
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    await check();
+  } finally {
+    release();
+  }
+}
 
 test("a range zooms every chart, survives sharing and clears by keyboard or button", async ({ page, request }) => {
   const result = await request.post("/api/activities", {
@@ -135,16 +160,37 @@ test("a range zooms every chart, survives sharing and clears by keyboard or butt
   await page.keyboard.press("Enter");
   const selection = page.getByRole("region", { name: "Selection" });
   await expect(selection).toContainText("0.40 km");
+  await expect(selection.getByRole("button", { name: "Clear selection" })).toBeFocused();
   await expect(selection.getByText("140 bpm")).toBeVisible();
   await expect(selection.getByText("2:00", { exact: true }).first()).toBeVisible();
   await expect(selection.getByText("250 W")).toBeVisible();
   await expect(pace).toHaveAttribute("aria-valuemax", "4");
   await expect(hr).toHaveAttribute("aria-valuemax", "4");
   await expect(page).toHaveURL(/start_s=0.*end_s=120/);
-  await page.getByRole("navigation", { name: "Chart axis" }).getByRole("link", { name: "Moving time" }).click();
-  await expect(page.getByRole("slider", { name: "Heart rate over moving time" })).toHaveAttribute("aria-valuemax", "4");
-  await page.reload();
+  const axis = page.getByRole("navigation", { name: "Chart axis" });
+  const elapsed = axis.getByRole("link", { name: "Elapsed time" });
+  await whileSelectionLoads(page, async () => {
+    await elapsed.press("Enter");
+    await expect(elapsed).toHaveAttribute("aria-current", "page");
+    await expect(axis.locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(selection).toContainText("0.40 km");
+  });
+  const slider = page.getByRole("slider", { name: "Heart rate over elapsed time" });
+  await expect(slider).toHaveAttribute("aria-valuemax", "4");
+  await expect(elapsed).toBeFocused();
+
+  // On a shared link the full run is interactive while the selection loads.
+  await whileSelectionLoads(page, async () => {
+    await page.reload();
+    await expect(selection.getByRole("status")).toBeVisible();
+    await slider.press("End");
+    await slider.press("Enter");
+    await expect(slider).toHaveAttribute("aria-valuenow", "30");
+  });
   await expect(selection).toContainText("0.40 km");
+  await expect(slider).toHaveAttribute("aria-valuemax", "4");
+  await expect(slider).toHaveAttribute("aria-valuenow", "0");
+  await expect(slider).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(selection).toHaveCount(0);
   await page.getByRole("link", { name: "Distance (km)" }).click();

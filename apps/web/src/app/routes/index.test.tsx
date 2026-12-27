@@ -181,14 +181,19 @@ describe("the activity list", () => {
     expect(row && within(row).getAllByRole("cell")[0]).toHaveTextContent("1 Mar 202623:30 UTC");
   });
 
-  it("pages through activities fifty at a time", async () => {
+  it("pages fifty activities at a time and keeps focus unless the user moves it", async () => {
     const offsets: (string | null)[] = [];
+    let release!: () => void;
+    const lastPage = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     server.use(
       settingsIn(null),
-      http.get("/api/activities", ({ request }) => {
+      http.get("/api/activities", async ({ request }) => {
         const url = new URL(request.url);
         offsets.push(url.searchParams.get("offset"));
         const offset = Number(url.searchParams.get("offset"));
+        if (offset === 100) await lastPage;
         const count = Math.min(50, 120 - offset);
         return HttpResponse.json({
           items: Array.from({ length: count }, (_, i) => activity(120 - offset - i, {})),
@@ -205,9 +210,17 @@ describe("the activity list", () => {
 
     await user.click(within(pages).getByRole("link", { name: "Next" }));
     expect(await within(pages).findByText("51-100 of 120")).toBeInTheDocument();
-    await user.click(within(pages).getByRole("link", { name: "Next" }));
-
+    expect(within(pages).getByRole("link", { name: "Next" })).toHaveFocus();
+    const search = screen.getByLabelText("Search");
+    try {
+      await user.keyboard("{Enter}");
+      expect(await within(pages).findByText("Loading page 3")).toBeInTheDocument();
+      await user.click(search);
+    } finally {
+      release();
+    }
     expect(await within(pages).findByText("101-120 of 120")).toBeInTheDocument();
+    expect(search).toHaveFocus();
     expect(within(pages).getByRole("button", { name: "Next" })).toBeDisabled();
     expect(offsets).toEqual(["0", "50", "100"]);
   });

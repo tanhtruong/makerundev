@@ -26,16 +26,19 @@ test("a search, a sort and a page survive together in the URL and reopen as the 
   const pages = page.getByRole("navigation", { name: "Pages" });
   const log = page.getByRole("complementary");
   await page.setViewportSize({ width: 1280, height: 400 });
-  const lastRun = page.getByRole("navigation", { name: "Activity list" }).getByRole("link").last();
+  const runsInList = page.getByRole("navigation", { name: "Activity list" }).getByRole("link");
+  const lastRun = runsInList.last();
   await lastRun.click();
   await expect(lastRun).toHaveAttribute("aria-current", "true");
-  await pages.getByRole("link", { name: "Next" }).click();
+  await pages.getByRole("link", { name: "Next" }).press("Enter");
   await expect(pages.getByText("51-56 of 56")).toBeVisible();
   await expect(pages.locator('[aria-current="page"]')).toHaveText("2");
   expect(await log.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(100);
   await expect(log.getByRole("heading", { name: "Activities" })).toBeInViewport();
-  await pages.getByRole("link", { name: "Previous" }).click();
+  await expect(runsInList.first()).toBeFocused();
+  await pages.getByRole("link", { name: "Previous" }).press("Enter");
   await expect(pages.getByText("1-50 of 56")).toBeVisible();
+  await expect(runsInList.first()).toBeFocused();
   await page.setViewportSize({ width: 1280, height: 720 });
 
   await page.getByRole("button", { name: "Customize" }).click();
@@ -51,8 +54,16 @@ test("a search, a sort and a page survive together in the URL and reopen as the 
   await expect(rows.nth(1)).toContainText("Harbour long run");
   await expect(page.getByRole("columnheader", { name: "Distance" })).toHaveAttribute("aria-sort", "descending");
 
-  await pages.getByRole("link", { name: "Page 2" }).click();
+  await pages.getByRole("link", { name: "Next" }).press("Enter");
   await expect(pages.getByText("51-53 of 53")).toBeVisible();
+  await expect(rows.nth(1).getByRole("link")).toBeFocused();
+  await pages.getByRole("link", { name: "Previous" }).press("Enter");
+  await expect(pages.getByText("1-50 of 53")).toBeVisible();
+
+  const secondPage = pages.getByRole("link", { name: "Page 2" });
+  await secondPage.press("Enter");
+  await expect(pages.getByText("51-53 of 53")).toBeVisible();
+  await expect(secondPage).toBeFocused();
   await expect(page).toHaveURL(/\?q=harbour&sort=-distance_m&page=2$/);
 
   await page.reload();

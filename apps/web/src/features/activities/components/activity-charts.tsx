@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useMemo, useState, useEffect } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
@@ -20,10 +20,12 @@ import { tickProps, VALUE_AXIS_WIDTH, VALUE_TICKS } from "@/lib/ticks";
 const OPTIONS: ChartAxis[] = ["distance", "time", "elapsed"];
 
 function AxisNav({ activity }: { activity: ActivityDetail }) {
+  const { axis: requested = "distance" } = useSearch({ from: "/activities/$activityId" });
   const options = OPTIONS.filter((axis) =>
     axis === "distance" ? activity.distance_m > 0 : axis === "time" ? activity.moving_s > 0 : true,
   );
   if (options.length === 1) return <span>Elapsed time</span>;
+  const current = options.includes(requested) ? requested : activity.series_axis;
   return (
     <nav
       aria-label="Chart axis"
@@ -37,7 +39,7 @@ function AxisNav({ activity }: { activity: ActivityDetail }) {
           resetScroll={false}
           search={(previous) => ({ ...previous, axis: axis === "distance" ? undefined : axis })}
           activeOptions={{ exact: true }}
-          aria-current={activity.series_axis === axis ? "page" : undefined}
+          aria-current={current === axis ? "page" : undefined}
           className="border-b-2 border-transparent py-1 whitespace-nowrap hover:border-rule/40 hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-primary"
         >
           {AXES[axis].label}
@@ -69,11 +71,7 @@ export function ActivityCharts({ activity, className }: { activity: ActivityDeta
   return (
     <div className={cn("min-w-0", className)}>
       {active && <ChartSelection activity={activity} selection={selection} />}
-      <Plots
-        key={`${activity.id}-${view?.series[0]?.elapsed_s}-${view?.series.at(-1)?.elapsed_s}-${plotted.series_axis}`}
-        activity={plotted}
-        selection={selection}
-      />
+      <Plots activity={plotted} selection={selection} />
     </div>
   );
 }
@@ -89,6 +87,14 @@ function Plots({ activity, selection }: { activity: ActivityDetail; selection: R
   const { key, description } = AXES[activity.series_axis];
   const cursor = useChartCursor(series.length);
   const [anchor, setAnchor] = useState<{ row: SeriesRow; keyboard: boolean } | null>(null);
+  // A new axis or a loaded selection invalidates the cursor, but the axis links must stay mounted.
+  const view = `${activity.series_axis}-${selection.view ? "selection" : "full"}`;
+  const [previousView, setPreviousView] = useState(view);
+  if (previousView !== view) {
+    setPreviousView(view);
+    setAnchor(null);
+    cursor.setIndex(null);
+  }
   const { select, active } = selection;
   function finish(end: SeriesRow | undefined) {
     setAnchor(null);
