@@ -1,5 +1,6 @@
-import math
 from typing import Any
+
+from makerundev.io.fit_values import number
 
 APPLICATION_ID = tuple(bytes.fromhex("18fb2cf01a4b430dad66988c847421f4"))
 FIELDS = {
@@ -22,8 +23,8 @@ def read_stryd(frame: Any, indices: set[int], row: dict[str, Any]) -> None:
             continue
         key = (field.def_num, field.name, field.units, field.field.type.name)
         column = FIELDS.get(key)
-        value = field.value
-        if not column or not isinstance(value, (int, float)) or not math.isfinite(value):
+        value = number(field.value)
+        if not column or value is None:
             continue
         if column == "stryd_vertical_oscillation":
             value *= 10

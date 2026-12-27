@@ -13,7 +13,7 @@ import polars as pl
 from makerundev.errors import ActivityFileError
 from makerundev.io.fit_stryd import APPLICATION_ID, read_stryd
 from makerundev.io.fit_swim import LengthMessage, pool_swim
-from makerundev.io.fit_values import count, moment, number, text
+from makerundev.io.fit_values import count, moment, number, text, within_range
 from makerundev.io.fit_workout import intensity, read_workout
 from makerundev.model import Activity, DeviceFigures, Lap, LapTrigger, Pause, Sensor, Sport
 
@@ -293,8 +293,7 @@ def _record(frame: Any) -> dict[str, Any]:
     if cadence is not None and fractional is not None:
         cadence += fractional
     step_length = _value(frame, "step_length")
-    return {
-        "timestamp": _value(frame, "timestamp"),
+    readings = {
         "latitude": lat * SEMICIRCLE_TO_DEGREES if lat is not None else None,
         "longitude": lon * SEMICIRCLE_TO_DEGREES if lon is not None else None,
         "distance": _value(frame, "distance"),
@@ -310,6 +309,10 @@ def _record(frame: Any) -> dict[str, Any]:
         "vertical_ratio": _value(frame, "vertical_ratio"),
         "ground_contact_balance": _value(frame, "stance_time_balance"),
         "respiration_rate": _respiration_rate(frame),
+    }
+    return {
+        "timestamp": _value(frame, "timestamp"),
+        **{name: within_range(value) for name, value in readings.items()},
     }
 
 

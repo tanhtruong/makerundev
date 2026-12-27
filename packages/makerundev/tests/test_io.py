@@ -1,6 +1,7 @@
 import datetime as dt
 import gzip
 import random
+import struct
 import zipfile
 from pathlib import Path
 
@@ -399,6 +400,21 @@ def test_a_timestamp_out_of_range_is_refused(make_fit, size_and_type, cause):
         load(damaged + compute_crc(damaged).to_bytes(2, "little"))
 
     assert isinstance(refused.value.__cause__, cause)
+
+
+@pytest.mark.parametrize("value", [float("inf"), 1e30])
+def test_a_reading_no_fit_field_can_hold_is_left_out(make_fit, value):
+    rows = [{"t": float(i), "distance": i * 3.0, "altitude": 12.0} for i in range(30)]
+    original = make_fit(rows)
+    altitude_field, altitude = b"\x4e\x04\x86", round((12.0 + 500) * 5).to_bytes(4, "little")
+    head, _, tail = original[:-2].replace(altitude_field, b"\x4e\x04\x88").rpartition(altitude)
+    damaged = head + struct.pack("<f", value) + tail
+
+    records = load(damaged + compute_crc(damaged).to_bytes(2, "little")).records
+
+    assert load(original).records["altitude"].to_list() == [12.0] * 30
+    assert records["altitude"][-1] is None
+    assert records["distance"].to_list() == load(original).records["distance"].to_list()
 
 
 def test_device_figures_and_a_start_that_are_not_numbers_or_times_are_left_out(make_fit):
