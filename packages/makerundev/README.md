@@ -29,6 +29,6 @@ makerundev anonymize morning.fit shifted.fit
 
 `summary --long` includes recorded cadence, power, running dynamics, breathing, temperature, descent and device figures. `laps` shows available readings for each lap alongside its trigger and intensity.
 
-`anonymize` moves every position in a FIT, GPX or TCX file far away and keeps the rest byte for byte. It lists what it could not check, such as names, a device serial, and in a FIT file unknown messages and developer fields.
+`anonymize` moves every recorded position in a FIT, GPX or TCX file far away and keeps the rest byte for byte. It lists what may still identify you: names, a device serial, coordinates left in the text or extra fields of a GPX or TCX file, and unknown messages and developer fields in a FIT file. Inspect the copy before you share it.
 
 [Python examples and record columns](https://github.com/tanhtruong/makerundev/blob/main/docs/python.md) · [CLI guide](https://github.com/tanhtruong/makerundev/blob/main/docs/cli.md) · [Explore a sample run](https://makerun.dev/#sample)

@@ -330,7 +330,8 @@ def export(file: File, output: Annotated[Path, typer.Argument(dir_okay=False)]) 
 
 @app.command(
     "anonymize",
-    help="Write a copy with every position moved far away, safe to attach to a bug report.",
+    help="Write a copy with every recorded position moved far away, "
+    "and list what may still identify you.",
 )
 def anonymize_command(file: File, output: Annotated[Path, typer.Argument(dir_okay=False)]) -> None:
     try:

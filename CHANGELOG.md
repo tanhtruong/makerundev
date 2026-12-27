@@ -30,6 +30,7 @@ A change to a metric definition is always listed, with how results shift for exi
 - Changing page in the activity list beside the preview starts at the top of the new page. It used to open partway down, and screen readers announced Previous as the current page.
 - Saving Settings shows the result beside Save, and a refused value moves you to its field. Both messages used to appear at the top of the form, out of view.
 - Clicking on a chart's line, grid or labels selects the chart, so the arrow keys step through its readings. Only a click on empty space did before.
+- `makerundev anonymize` warns when a GPX or TCX copy still holds coordinates near the recording in a comment, free text or an extra field, and when it holds keywords. It moves only the positions it recognises and used to say nothing about the rest. `anonymize()` reports them as `Identifying.COORDINATES` and `Identifying.NAMES`.
 - A damaged FIT file is reported as unreadable, with its name, and the rest of the import carries on. Some used to stop the whole import with a server error, end a Garmin sync, or print a traceback in the command line. `load()` now raises `ActivityFileError` for them.
 
 ## [0.11.0] - 2026-12-26

@@ -363,6 +363,24 @@ def test_anonymize_writes_a_shifted_copy_and_never_overwrites_a_file(tmp_path):
     assert output.read_bytes() == written
 
 
+def test_anonymize_names_the_coordinates_left_in_the_copy(tmp_path):
+    source, output = tmp_path / "home.gpx", tmp_path / "shifted.gpx"
+    source.write_bytes(
+        b"""<gpx><metadata><keywords>start 55.600000,12.500000</keywords></metadata><trk><trkseg>
+        <trkpt lat="55.600000" lon="12.500000"><time>2026-03-01T07:00:00Z</time></trkpt>
+        <trkpt lat="55.600030" lon="12.500000"><time>2026-03-01T07:00:01Z</time></trkpt>
+        </trkseg></trk></gpx>"""
+    )
+
+    result = CliRunner().invoke(app, ["anonymize", str(source), str(output)])
+
+    assert result.exit_code == 0
+    assert result.output.splitlines()[-1] == (
+        "Still in the file: coordinates near the recording, names and notes. "
+        "Check them before attaching it."
+    )
+
+
 def test_summary_and_each_lap_print_recorded_figures_at_glossary_precision(tmp_path, make_fit):
     path = tmp_path / "track.fit"
     rows = [

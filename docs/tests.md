@@ -9,7 +9,7 @@ Strava and Garmin tests run against the fakes in `apps/server/tests`, never the 
 In `packages/makerundev/tests`.
 
 - `test_analysis.py` - the activity analysis, and when each of its numbers is absent
-- `test_anonymize.py` - an anonymized FIT, GPX or TCX copy moves every position and keeps every other byte, which FIT files are refused, and what a FIT copy is said to still hold
+- `test_anonymize.py` - an anonymized FIT, GPX or TCX copy moves every position and keeps every other byte, which FIT files are refused, and what a copy is said to still hold, coordinates in text and extra fields included
 - `test_cli.py` - the CLI commands
 - `test_format.py` - every figure reads as the table in `glossary/precision.md` says, from the cases in `format_cases.json`, and the table and the cases name the same metrics and units
 - `test_io.py` - parsing, and that a damaged FIT file is read or refused with `ActivityFileError`

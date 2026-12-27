@@ -87,7 +87,7 @@ You can report a problem without sharing the recording. If you choose to attach 
 uvx makerundev anonymize run.fit shifted.fit
 ```
 
-Read the warnings and inspect the output before sharing. Names, device serials and coordinates in unrecognised fields can still identify you. For FIT files the command flags unknown messages, unknown fields and developer fields.
+Read the warnings and inspect the output before sharing. Names, device serials and coordinates in unrecognised fields can still identify you. For GPX and TCX files the command flags coordinates near the recording that it left in text, comments or extra fields. For FIT files it flags unknown messages, unknown fields and developer fields.
 
 Prefer pip? `pip install makerundev` gives you the same `makerundev` command and the library.
 

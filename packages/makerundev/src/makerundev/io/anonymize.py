@@ -18,20 +18,26 @@ MIN_SHIFT_M = 1_000_000.0
 MAX_LANDING_LATITUDE = 60.0
 MAX_LANDING_LONGITUDE = 150.0
 MAX_ATTEMPTS = 1000
+NEARBY_DEGREES = 0.05
+MAX_PAIR_GAP_BYTES = 80
 
 _START_TAG = re.compile(rb"""<[^\s/>]+(?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*\s*/?>""")
 _ATTRIBUTE = re.compile(rb"""\s([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 _NUMBER = re.compile(rb"\s*([-+]?\d+(?:\.(\d*))?)\s*")
+# Not the seconds of a clock time, but still the number in geo:55.676,12.568.
+_PRECISE_NUMBER = re.compile(rb"(?<![\d.])(?<!\d:)[-+]?\d+\.\d{3,}")
 _OFFSET = re.compile(rb"[+-](?!00:00)\d\d:\d\d\s*")
 _BOUNDS = ("minlat", "maxlat", "minlon", "maxlon")
 _AXES = {"LatitudeDegrees": "latitude", "LongitudeDegrees": "longitude"}
 
 Point = tuple[float, float]
+Cell = tuple[int, int]
 Vector = tuple[float, float, float]
 Matrix = tuple[Vector, Vector, Vector]
 
 
 class Identifying(StrEnum):
+    COORDINATES = "coordinates near the recording"
     NAMES = "names and notes"
     AUTHOR = "author and links"
     SERIAL = "device serial"
@@ -46,12 +52,34 @@ _IDENTIFYING_ELEMENTS = {
     "desc": Identifying.NAMES,
     "cmt": Identifying.NAMES,
     "Notes": Identifying.NAMES,
+    "keywords": Identifying.NAMES,
     "author": Identifying.AUTHOR,
     "Author": Identifying.AUTHOR,
     "email": Identifying.AUTHOR,
     "link": Identifying.AUTHOR,
     "UnitId": Identifying.SERIAL,
 }
+
+
+_READINGS = frozenset(
+    {
+        "altitude",
+        "altitudemeters",
+        "course",
+        "distance",
+        "distancemeters",
+        "ele",
+        "geoidheight",
+        "hacc",
+        "hdop",
+        "maximumspeed",
+        "pdop",
+        "speed",
+        "totaltimeseconds",
+        "vacc",
+        "vdop",
+    }
+)
 
 
 class Anonymized(NamedTuple):
@@ -105,6 +133,9 @@ def shift_positions(data: bytes, rng: random.Random) -> Anonymized:
     decimals = max(number.decimals for position in scan.positions for number in position)
     shifted = _replace(data, replacements, decimals)
     _check_every_position_moved(data, shifted, len(scan.positions))
+    known = scan.readings | {number.start for number, _ in replacements}
+    if _holds_nearby_coordinates(data, scan.positions, known):
+        scan.identifying.add(Identifying.COORDINATES)
     identifying = tuple(label for label in Identifying if label in scan.identifying)
     return Anonymized(shifted, len(points), identifying)
 
@@ -114,6 +145,7 @@ class _Scan:
         self.data = data
         self.positions: list[_Position] = []
         self.bounds: list[tuple[str, _Number]] = []
+        self.readings: set[int] = set()
         self.identifying: set[Identifying] = set()
         self._stack: list[_OpenElement] = []
         self._expat: Any = ElementTree.DefusedXMLParser().parser
@@ -151,6 +183,9 @@ class _Scan:
             if axis in parent.coordinates:
                 raise ActivityFileError(f"position on line {parent.line} has more than one {axis}")
             parent.coordinates[axis] = self._number(element.content_start, content)
+        reading = self._number(element.content_start, content)
+        if reading is not None and element.name.lower() in _READINGS:
+            self.readings.add(reading.start)
         if element.name.lower() == "time" and _OFFSET.search(content):
             self.identifying.add(Identifying.TIME_ZONE)
         coordinates = element.coordinates
@@ -205,6 +240,30 @@ def _check_every_position_moved(original: bytes, shifted: bytes, positions: int)
         or set(before) & set(after)
     ):
         raise ActivityFileError("some positions could not be shifted, so nothing was written")
+
+
+def _holds_nearby_coordinates(data: bytes, positions: list[_Position], known: set[int]) -> bool:
+    recorded = {_cell(position.latitude.value, position.longitude.value) for position in positions}
+    recorded.discard((0, 0))  # 0, 0 is a lost fix
+    # It takes a pair, since a value of 12.561 alone reads like a longitude.
+    pairs = itertools.pairwise(
+        number for number in _PRECISE_NUMBER.finditer(data) if number.start() not in known
+    )
+    return any(
+        second.start() - first.end() <= MAX_PAIR_GAP_BYTES
+        and (_near(first, second, recorded) or _near(second, first, recorded))
+        for first, second in pairs
+    )
+
+
+def _near(latitude: re.Match[bytes], longitude: re.Match[bytes], recorded: set[Cell]) -> bool:
+    row, column = _cell(float(latitude[0]), float(longitude[0]))
+    return any((row + up, column + right) in recorded for up in (-1, 0, 1) for right in (-1, 0, 1))
+
+
+def _cell(latitude: float, longitude: float) -> Cell:
+    # Without the sign, since text can write a hemisphere as a letter: 74.006 W.
+    return round(abs(latitude) / NEARBY_DEGREES), round(abs(longitude) / NEARBY_DEGREES)
 
 
 def _parsed_positions(data: bytes) -> tuple[list[Point], int]:

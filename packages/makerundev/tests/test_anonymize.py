@@ -287,6 +287,72 @@ def test_anonymize_moves_every_position_and_keeps_everything_else(source):
         assert bounds == pytest.approx(extremes, abs=1e-7)
 
 
+@pytest.mark.parametrize(
+    "leftover",
+    [
+        "<extensions><latitude>55.676200</latitude><longitude>12.568400</longitude></extensions>",
+        "<extensions><x:start y='55.676200' x='12.568400'/></extensions>",
+        "<!-- parked at 55.676, 12.568 -->",
+        "<desc>start 12.5684 / 55.6762</desc>",
+        "<x:pos>+55.6762+012.5684/</x:pos>",
+        "<!-- geo:55.6762,12.5684 -->",
+        '<desc>{"lat":55.6762,"lon":12.5684}</desc>',
+    ],
+    ids=["elements", "attributes", "comment", "longitude first", "iso 6709", "geo uri", "json"],
+)
+def test_anonymize_names_coordinates_it_left_near_the_recording(leftover):
+    source = _gpx().replace(b"<trk>", b"<trk>" + leftover.encode())
+
+    result = anonymize(source, rng=random.Random(7))
+
+    assert leftover.encode() in result.data
+    assert Identifying.COORDINATES in result.identifying
+
+
+@pytest.mark.parametrize(
+    "leftover", ["40.7128 N, 74.0060 W", "N40.7128 W74.0060", "-74.0060,40.7128"]
+)
+def test_anonymize_names_coordinates_written_with_a_hemisphere(leftover):
+    source = f"""<gpx><!-- parked at {leftover} --><trk><trkseg>
+    <trkpt lat="40.712800" lon="-74.006000"/><trkpt lat="40.712900" lon="-74.006000"/>
+    </trkseg></trk></gpx>""".encode()
+
+    assert Identifying.COORDINATES in anonymize(source, rng=random.Random(7)).identifying
+
+
+@pytest.mark.parametrize(
+    "readings",
+    [
+        "<ele>12.568</ele><time>2026-03-01T07:35:55.676Z</time>",
+        "<ele>55.676</ele><speed>12.568</speed>",
+        "<extensions><hAcc>12.568</hAcc><vAcc>55.676</vAcc></extensions>",
+        "<extensions><x:altitude>12.568</x:altitude><x:cadence>55.7</x:cadence></extensions>",
+        "<extensions><x:grade>0.012</x:grade><x:strain>3.012</x:strain></extensions>",
+    ],
+    ids=[
+        "time with milliseconds",
+        "altitude and speed",
+        "accuracy",
+        "too coarse",
+        "beside a lost fix",
+    ],
+)
+def test_anonymize_does_not_mistake_readings_for_coordinates(readings):
+    lost_fix = b'<trkpt lat="0.0" lon="0.0"></trkpt></trkseg>'
+    source = _gpx().replace(b"</trkpt>", readings.encode() + b"</trkpt>")
+
+    for data in (source, source.replace(b"</trkseg>", lost_fix), _tcx()):
+        assert Identifying.COORDINATES not in anonymize(data, rng=random.Random(7)).identifying
+
+
+def test_anonymize_flags_keywords_like_other_free_text():
+    plain = _gpx().replace(b"<name>", b"<x:tag>").replace(b"</name>", b"</x:tag>")
+    tagged = plain.replace(b"<bounds", b"<keywords>commute</keywords><bounds")
+
+    assert Identifying.NAMES not in anonymize(plain, rng=random.Random(7)).identifying
+    assert Identifying.NAMES in anonymize(tagged, rng=random.Random(7)).identifying
+
+
 @pytest.mark.parametrize("endian", [Endian.LITTLE, Endian.BIG], ids=["little", "big"])
 def test_anonymize_moves_every_fit_position_and_keeps_every_other_byte(endian):
     source = _fit(endian, _fit_extras())
