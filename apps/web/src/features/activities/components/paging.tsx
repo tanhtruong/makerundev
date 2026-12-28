@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback, useLayoutEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { PAGE_SIZE } from "@/features/activities/utils/list-search";
@@ -26,11 +26,13 @@ export function Paging({
   shown,
   total,
   loading,
+  focusFirstActivity,
 }: {
   page: number;
   shown: number;
   total: number;
   loading: boolean;
+  focusFirstActivity: () => void;
 }) {
   const offset = (page - 1) * PAGE_SIZE;
   const last = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -41,7 +43,7 @@ export function Paging({
         {loading ? `Loading page ${page}` : `${offset + 1}-${offset + shown} of ${total}`}
       </span>
       <div className="flex items-center gap-2">
-        <PageLink page={page - 1} enabled={page > 1 && !loading}>
+        <PageLink page={page - 1} enabled={page > 1} loading={loading} focusFirstActivity={focusFirstActivity}>
           Previous
         </PageLink>
         {last > 1 && (
@@ -68,7 +70,12 @@ export function Paging({
             )}
           </ol>
         )}
-        <PageLink page={page + 1} enabled={offset + shown < total && !loading}>
+        <PageLink
+          page={page + 1}
+          enabled={offset + shown < total}
+          loading={loading}
+          focusFirstActivity={focusFirstActivity}
+        >
           Next
         </PageLink>
       </div>
@@ -76,13 +83,46 @@ export function Paging({
   );
 }
 
-function PageLink({ page, enabled, children }: { page: number; enabled: boolean; children: ReactNode }) {
-  if (!enabled) {
+function PageLink({
+  page,
+  enabled,
+  loading,
+  focusFirstActivity,
+  children,
+}: {
+  page: number;
+  enabled: boolean;
+  loading: boolean;
+  focusFirstActivity: () => void;
+  children: ReactNode;
+}) {
+  const link = useRef<HTMLAnchorElement>(null);
+  const restore = useRef(false);
+  // Loading and reaching the end of the list both replace the link with a button.
+  const rememberLink = useCallback((node: HTMLAnchorElement | null) => {
+    if (!node) return;
+    link.current = node;
+    return () => {
+      restore.current = node === document.activeElement;
+      link.current = null;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (loading || !restore.current) return;
+    restore.current = false;
+    // Leave focus alone if the user moved on while the page loaded.
+    if (document.activeElement !== document.body) return;
+    if (link.current) link.current.focus({ preventScroll: true });
+    else focusFirstActivity();
+  }, [enabled, loading, focusFirstActivity]);
+
+  if (!enabled || loading) {
     return <Button disabled>{children}</Button>;
   }
   return (
     <Button asChild>
       <Link
+        ref={rememberLink}
         to="/activities"
         search={(previous) => ({ ...previous, activity: undefined, page: page > 1 ? page : undefined })}
         activeOptions={{ exact: true }}

@@ -164,6 +164,10 @@ function ListBody({
   table: boolean;
   selected?: number;
 }): ReactNode {
+  const results = useRef<HTMLDivElement>(null);
+  function focusFirstActivity() {
+    results.current?.querySelector<HTMLAnchorElement>(table ? "tbody a" : "nav a")?.focus({ preventScroll: true });
+  }
   if (query.isError || timeZone.isError) {
     return (
       <LoadError
@@ -197,7 +201,7 @@ function ListBody({
     );
   }
   return (
-    <div aria-busy={query.isPlaceholderData} className="transition-opacity aria-busy:opacity-60">
+    <div ref={results} aria-busy={query.isPlaceholderData} className="transition-opacity aria-busy:opacity-60">
       {table ? (
         <ActivityTable activities={items} timeZone={timeZone.data} sort={search.sort ?? DEFAULT_SORT} />
       ) : (
@@ -252,7 +256,13 @@ function ListBody({
           ))}
         </nav>
       )}
-      <Paging page={page} shown={items.length} total={total} loading={query.isPlaceholderData} />
+      <Paging
+        page={page}
+        shown={items.length}
+        total={total}
+        loading={query.isPlaceholderData}
+        focusFirstActivity={focusFirstActivity}
+      />
     </div>
   );
 }
