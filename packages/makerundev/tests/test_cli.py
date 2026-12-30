@@ -3,7 +3,7 @@ from pathlib import Path
 
 import polars as pl
 import pytest
-from fit_tool.profile.profile_type import Intensity, LapTrigger, Sport
+from fit_tool.profile.profile_type import Intensity, LapTrigger, LengthType, Sport, SubSport
 from makerundev.cli import app
 from makerundev.io import load
 from makerundev.model import STREAM_SCHEMA
@@ -304,6 +304,64 @@ def test_summary_prints_each_readable_file_and_long_adds_gap_decoupling_and_esti
     ]
     assert without_long.exit_code == 2
     assert without_long.stdout == ""
+
+
+@pytest.mark.parametrize("args", [[], ["--units", "mi"], ["--long"]])
+def test_summary_prints_pool_swim_pace_per_100_metres(tmp_path, make_fit, args):
+    path = tmp_path / "pool.fit"
+    path.write_bytes(
+        make_fit(
+            [],
+            sport=Sport.SWIMMING,
+            sub_sport=SubSport.LAP_SWIMMING,
+            session_fields={"pool_length": 25},
+            lengths=[
+                dict(start=0, end=31, length_type=LengthType.ACTIVE, total_timer_time=22.062),
+                dict(start=31, end=41, length_type=LengthType.IDLE, total_timer_time=0),
+                dict(start=41, end=66, length_type=LengthType.ACTIVE, total_timer_time=25),
+            ],
+        )
+    )
+
+    result = CliRunner().invoke(app, ["summary", *args, str(path)])
+
+    assert result.exit_code == 0
+    assert "  1:34 /100 m  " in result.output  # 47.062 seconds over 50 metres, excluding rest
+
+
+def test_summary_does_not_invent_pool_pace_without_pool_length(tmp_path, make_fit):
+    path = tmp_path / "pool.fit"
+    path.write_bytes(
+        make_fit(
+            [dict(t=0, distance=0), dict(t=31, distance=25)],
+            sport=Sport.SWIMMING,
+            sub_sport=SubSport.LAP_SWIMMING,
+            lengths=[dict(start=0, end=31, length_type=LengthType.ACTIVE, total_timer_time=22.062)],
+        )
+    )
+
+    result = CliRunner().invoke(app, ["summary", str(path)])
+
+    assert result.exit_code == 0
+    assert result.output.split("  ")[5] == "-"
+
+
+def test_summary_keeps_open_water_swim_pace_per_kilometre(tmp_path, make_fit):
+    path = tmp_path / "open.fit"
+    path.write_bytes(
+        make_fit(
+            [dict(t=t, distance=t) for t in range(101)],
+            sport=Sport.SWIMMING,
+            sub_sport=SubSport.OPEN_WATER,
+        )
+    )
+
+    result = CliRunner().invoke(app, ["summary", str(path)])
+
+    assert result.exit_code == 0
+    assert result.output.splitlines() == [
+        "open.fit  2026-03-01 07:00 UTC  Swim  0.10 km  1:40  16:40 /km  -  -"
+    ]
 
 
 def test_efforts_prints_the_fastest_time_and_its_pace_over_each_distance_the_run_covers(
