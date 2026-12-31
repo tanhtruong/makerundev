@@ -73,8 +73,10 @@ BodyMass = Annotated[
 ]
 
 
-def _pace_or_speed(sport: Sport, pace_s_per_km: float | None, units: format.Unit) -> str:
-    if sport.shows_speed:
+def _pace_or_speed(activity: Activity, pace_s_per_km: float | None, units: format.Unit) -> str:
+    if activity.pool_swim is not None:
+        return format.swim_pace(None if pace_s_per_km is None else pace_s_per_km / 10)
+    if activity.sport.shows_speed:
         return format.speed(speed_mps(pace_s_per_km), units)
     return format.pace(pace_s_per_km, units)
 
@@ -103,15 +105,18 @@ def summary(
             continue
         analysis = analyse(activity, body_mass_kg=body_mass)
         result = analysis.summary
+        duration = (
+            activity.pool_swim.active_s if activity.pool_swim is not None else result.moving_s
+        )
         pace = (
             format.swim_pace(activity.pool_swim.pace_s_per_100m)
             if activity.pool_swim is not None
-            else _pace_or_speed(activity.sport, result.pace_s_per_km, units)
+            else _pace_or_speed(activity, result.pace_s_per_km, units)
         )
         line = (
             f"{path.name}  {activity.start_time:%Y-%m-%d %H:%M} UTC  "
             f"{format.sport(activity.sport)}  "
-            f"{format.distance(result.distance_m, units)}  {format.duration(result.moving_s)}  "
+            f"{format.distance(result.distance_m, units)}  {format.duration(duration)}  "
             f"{pace}  "
             f"{format.heart_rate(result.avg_heart_rate)}  {format.metres(result.elevation_gain_m)}"
         )
@@ -203,7 +208,7 @@ def efforts(file: File, units: Units = format.Unit.KM) -> None:
         (
             format.distance_name(distance),
             format.duration(seconds),
-            _pace_or_speed(activity.sport, seconds_per_km(seconds, distance), units),
+            _pace_or_speed(activity, seconds_per_km(seconds, distance), units),
         )
         for distance, seconds in best_efforts(activity).items()
     ]
@@ -223,7 +228,7 @@ def splits_command(file: File, units: Units = format.Unit.KM) -> None:
         (
             format.distance(split.distance_m, units),
             format.duration(split.moving_s),
-            _pace_or_speed(activity.sport, split.pace_s_per_km, units),
+            _pace_or_speed(activity, split.pace_s_per_km, units),
         )
         for split in splits(activity, every_m=split_length_m(activity.sport, units.metres))
     ]
@@ -243,7 +248,7 @@ def laps(file: File, units: Units = format.Unit.KM) -> None:
         (
             format.distance(lap.distance_m, units),
             format.duration(lap.elapsed_s),
-            _pace_or_speed(activity.sport, lap.pace_s_per_km, units),
+            _pace_or_speed(activity, lap.pace_s_per_km, units),
             _lap_readings(activity.sport, lap, recording, units),
         )
         for lap, recording in lap_ranges(activity)

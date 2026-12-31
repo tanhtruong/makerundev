@@ -326,7 +326,57 @@ def test_summary_prints_pool_swim_pace_per_100_metres(tmp_path, make_fit, args):
     result = CliRunner().invoke(app, ["summary", *args, str(path)])
 
     assert result.exit_code == 0
-    assert "  1:34 /100 m  " in result.output  # 47.062 seconds over 50 metres, excluding rest
+    assert "  0:47  1:34 /100 m  " in result.output  # 47.062 seconds over 50 metres, excluding rest
+
+
+def test_summary_shows_unknown_swim_time_without_length_durations(tmp_path, make_fit):
+    path = tmp_path / "untimed.fit"
+    path.write_bytes(
+        make_fit(
+            [],
+            sport=Sport.SWIMMING,
+            sub_sport=SubSport.LAP_SWIMMING,
+            session_fields={"pool_length": 25},
+            lengths=[dict(start=0, end=35, length_type=LengthType.ACTIVE)],
+        )
+    )
+    result = CliRunner().invoke(app, ["summary", str(path)])
+    assert result.exit_code == 0
+    assert result.output.split("  ")[4:6] == ["-", "-"]
+
+
+@pytest.mark.parametrize("units", ["km", "mi"])
+def test_pool_swim_paces_keep_each_commands_time_basis(tmp_path, make_fit, units):
+    path = tmp_path / "pool.fit"
+    lengths = []
+    t = 0
+    for i in range(40):
+        if i and i % 4 == 0:
+            lengths.append(dict(start=t, end=t + 40, length_type=LengthType.IDLE))
+            t += 40
+        lengths.append(
+            dict(start=t, end=t + 35, length_type=LengthType.ACTIVE, total_timer_time=35)
+        )
+        t += 35
+    path.write_bytes(
+        make_fit(
+            [dict(t=second) for second in range(t + 1)],
+            sport=Sport.SWIMMING,
+            sub_sport=SubSport.LAP_SWIMMING,
+            session_fields={"pool_length": 25},
+            lengths=lengths,
+            laps=[dict(t=0, elapsed=t, distance=1000)],
+        )
+    )
+    for command, expected in [
+        ("summary", "23:20  2:20 /100 m"),
+        ("laps", "29:20  2:56 /100 m"),
+        ("splits", "23:20  2:20 /100 m"),
+        ("efforts", "400 m  11:20  2:50 /100 m"),
+    ]:
+        result = CliRunner().invoke(app, [command, "--units", units, str(path)])
+        assert result.exit_code == 0
+        assert expected in result.output
 
 
 def test_summary_does_not_invent_pool_pace_without_pool_length(tmp_path, make_fit):
